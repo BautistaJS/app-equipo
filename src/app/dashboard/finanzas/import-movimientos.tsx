@@ -21,6 +21,7 @@ type ParsedRow = {
   categoria: string;
   descripcion: string;
   monto: string;
+  ahorroPct: string;
 };
 
 const MATCHERS: Record<string, string[]> = {
@@ -28,6 +29,7 @@ const MATCHERS: Record<string, string[]> = {
   fecha: ["fecha", "date"],
   categoria: ["categoria", "categoría", "rubro"],
   descripcion: ["descripcion", "descripción", "detalle", "concepto"],
+  ahorroPct: ["de ahorro", "ahorro pct", "pct ahorro", "porcentaje de ahorro", "porcentaje ahorro"],
   monto: ["monto", "importe", "valor"],
 };
 
@@ -36,6 +38,7 @@ const CAMPO_LABEL: Record<string, string> = {
   fecha: "Fecha",
   categoria: "Categoría",
   descripcion: "Descripción",
+  ahorroPct: "% de ahorro",
   monto: "Monto",
 };
 
@@ -87,12 +90,18 @@ export default function ImportMovimientos({ userId, onDone }: { userId: string; 
         const descripcion = cleanTextStr(get("descripcion"));
         const monto = cleanNumericStr(get("monto"));
         if (!descripcion || !monto) continue;
+        const tipo = toTipo(get("tipo"));
+        const ahorroPct = cleanNumericStr(get("ahorroPct"));
         parsed.push({
-          tipo: toTipo(get("tipo")),
+          tipo,
           fecha: toDateStr(get("fecha")),
           categoria: cleanTextStr(get("categoria")),
-          descripcion,
+          descripcion:
+            tipo === "ahorro" && ahorroPct && !descripcion.includes("%")
+              ? `${descripcion} (${ahorroPct}% ahorro)`
+              : descripcion,
           monto,
+          ahorroPct,
         });
       }
 

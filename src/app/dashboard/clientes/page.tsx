@@ -19,6 +19,7 @@ export default function ClientesPage() {
   const [estado, setEstado] = useState<EstadoFiltro>("todos");
   const [mesFiltro, setMesFiltro] = useState("todos");
   const [busqueda, setBusqueda] = useState("");
+  const [orden, setOrden] = useState<"reciente" | "pendientes_primero" | "calificados_primero">("reciente");
 
   const [qualifyTarget, setQualifyTarget] = useState<Cliente | null>(null);
   const [qualifyMes, setQualifyMes] = useState(currentMonthKey());
@@ -163,8 +164,13 @@ export default function ClientesPage() {
         (c) => c.nombre.toLowerCase().includes(q) || String(c.cuenta || "").toLowerCase().includes(q),
       );
     }
+    if (orden === "pendientes_primero") {
+      rows = rows.map((c, i) => ({ c, i })).sort((a, b) => Number(a.c.calificado) - Number(b.c.calificado) || a.i - b.i).map((x) => x.c);
+    } else if (orden === "calificados_primero") {
+      rows = rows.map((c, i) => ({ c, i })).sort((a, b) => Number(b.c.calificado) - Number(a.c.calificado) || a.i - b.i).map((x) => x.c);
+    }
     return rows;
-  }, [clientes, estado, mesFiltro, busqueda]);
+  }, [clientes, estado, mesFiltro, busqueda, orden]);
 
   function toggleSelectAll() {
     setSelected((prev) => {
@@ -289,6 +295,15 @@ export default function ClientesPage() {
                 {monthLabel(m)}
               </option>
             ))}
+          </select>
+          <select
+            value={orden}
+            onChange={(e) => setOrden(e.target.value as typeof orden)}
+            className="input w-auto"
+          >
+            <option value="reciente">Más recientes primero</option>
+            <option value="pendientes_primero">Sin calificar arriba</option>
+            <option value="calificados_primero">Calificados arriba</option>
           </select>
           <input
             value={busqueda}

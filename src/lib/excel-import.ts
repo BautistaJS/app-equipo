@@ -41,6 +41,14 @@ export function toDateStr(v: unknown): string {
     return v.toISOString().slice(0, 10);
   }
   const s = String(v ?? "").trim();
+  // AAAA-MM-DD / AAAA/MM/DD (ISO — lo que exportan apps que escriben la
+  // fecha como texto plano en vez de como celda de fecha de Excel)
+  const iso = s.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
+  if (iso) {
+    const [, y, mo, d] = iso;
+    return `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  }
+  // DD/MM/AAAA o DD-MM-AAAA, formato común en planillas argentinas
   const m = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
   if (m) {
     const [, d, mo, y] = m;

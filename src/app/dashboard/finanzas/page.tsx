@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Finanza, Ingreso, TeamIncomeRow, UserSettings } from "@/lib/database.types";
 import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
+import Modal from "@/components/modal";
 import ImportMovimientos from "./import-movimientos";
 import ImportIngresos from "./import-ingresos";
 
@@ -57,6 +58,7 @@ export default function FinanzasPage() {
   const [mesFiltro, setMesFiltro] = useState("todos");
   const [categoriaFiltro, setCategoriaFiltro] = useState("todas");
   const [busqueda, setBusqueda] = useState("");
+  const [editTarget, setEditTarget] = useState<Finanza | null>(null);
 
   const [form, setForm] = useState<{
     tipo: "gasto" | "ahorro" | "inversion" | "sueno";
@@ -154,6 +156,23 @@ export default function FinanzasPage() {
     load();
   }
 
+  async function saveEdit(e: React.FormEvent) {
+    e.preventDefault();
+    if (!editTarget) return;
+    await supabase
+      .from("finanzas")
+      .update({
+        tipo: editTarget.tipo,
+        fecha: editTarget.fecha,
+        categoria: editTarget.categoria,
+        descripcion: editTarget.descripcion,
+        monto: editTarget.monto,
+      })
+      .eq("id", editTarget.id);
+    setEditTarget(null);
+    load();
+  }
+
   const spreadPct =
     spreadForm.pctModo === "custom" ? Number(spreadForm.pctCustom) || 0 : userSettings.ahorro_pct_default;
   const spreadMontoArs = toArs(Number(spreadForm.monto) || 0, spreadForm.moneda);
@@ -222,6 +241,7 @@ export default function FinanzasPage() {
     () => Array.from(new Set(finanzas.map((f) => monthKey(f.fecha)).filter(Boolean) as string[])).sort().reverse(),
     [finanzas],
   );
+  const sinFechaCount = useMemo(() => finanzas.filter((f) => !f.fecha).length, [finanzas]);
 
   const categoriasPresentes = useMemo(
     () => Array.from(new Set(finanzas.map((f) => f.categoria).filter(Boolean) as string[])).sort((a, b) => a.localeCompare(b, "es")),
@@ -231,7 +251,8 @@ export default function FinanzasPage() {
   const filtrados = useMemo(() => {
     let rows = finanzas.slice();
     if (tipoFiltro !== "todos") rows = rows.filter((f) => f.tipo === tipoFiltro);
-    if (mesFiltro !== "todos") rows = rows.filter((f) => monthKey(f.fecha) === mesFiltro);
+    if (mesFiltro === "sin_fecha") rows = rows.filter((f) => !f.fecha);
+    else if (mesFiltro !== "todos") rows = rows.filter((f) => monthKey(f.fecha) === mesFiltro);
     if (categoriaFiltro !== "todas") rows = rows.filter((f) => f.categoria === categoriaFiltro);
     if (busqueda.trim()) {
       const q = busqueda.trim().toLowerCase();
@@ -729,6 +750,7 @@ export default function FinanzasPage() {
                   {monthLabel(m)}
                 </option>
               ))}
+              {sinFechaCount > 0 && <option value="sin_fecha">Sin fecha ({sinFechaCount})</option>}
             </select>
             <input
               value={busqueda}
@@ -737,6 +759,15 @@ export default function FinanzasPage() {
               className="input min-w-[160px] flex-1"
             />
           </div>
+          {sinFechaCount > 0 && mesFiltro !== "sin_fecha" && (
+            <div className="mx-[18px] mb-3 rounded-lg px-3 py-2 text-[12px]" style={{ background: "var(--warn-soft)", color: "var(--warn)" }}>
+              {sinFechaCount} movimiento{sinFechaCount === 1 ? "" : "s"} sin fecha — no entra{sinFechaCount === 1 ? "" : "n"} en
+              los rankings ni gráficos mensuales aunque sí en los totales.{" "}
+              <button onClick={() => setMesFiltro("sin_fecha")} className="font-semibold underline">
+                Ver y corregir
+              </button>
+            </div>
+          )}
           <div className="overflow-x-auto border-t border-line">
             <table className="w-full text-[13px]">
               <thead>
@@ -765,7 +796,15 @@ export default function FinanzasPage() {
                 ) : (
                   filtrados.map((f) => (
                     <tr key={f.id} className="border-t border-line hover:bg-surface-2">
-                      <Td>{fmtDate(f.fecha)}</Td>
+                      <Td>
+                        {f.fecha ? (
+                          fmtDate(f.fecha)
+                        ) : (
+                          <span className="font-semibold" style={{ color: "var(--warn)" }}>
+                            Sin fecha
+                          </span>
+                        )}
+                      </Td>
                       <Td>
                         <TipoBadge tipo={f.tipo} />
                       </Td>
@@ -775,13 +814,18 @@ export default function FinanzasPage() {
                         ${fmtMoney(f.monto)}
                       </Td>
                       <Td>
-                        <button
-                          onClick={() => handleDelete(f.id)}
-                          className="icon-btn text-danger"
-                          title="Eliminar"
-                        >
-                          🗑
-                        </button>
+                        <div className="flex justify-end gap-1">
+                          <button onClick={() => setEditTarget(f)} className="icon-btn" title="Editar">
+                            ✎
+                          </button>
+                          <button
+                            onClick={() => handleDelete(f.id)}
+                            className="icon-btn text-danger"
+                            title="Eliminar"
+                          >
+                            🗑
+                          </button>
+                        </div>
                       </Td>
                     </tr>
                   ))
@@ -818,6 +862,68 @@ export default function FinanzasPage() {
           )}
         </div>
       </div>
+
+      <Modal open={!!editTarget} title="Editar movimiento" onClose={() => setEditTarget(null)}>
+        {editTarget && (
+          <form onSubmit={saveEdit} className="flex flex-col gap-3">
+            <Field label="Tipo">
+              <select
+                value={editTarget.tipo}
+                onChange={(e) => setEditTarget({ ...editTarget, tipo: e.target.value as Finanza["tipo"] })}
+                className="input"
+              >
+                <option value="gasto">Gasto</option>
+                <option value="ahorro">Ahorro</option>
+                <option value="inversion">Inversión</option>
+                <option value="sueno">Sueño</option>
+              </select>
+            </Field>
+            <Field label="Fecha">
+              <input
+                type="date"
+                required
+                value={editTarget.fecha ?? ""}
+                onChange={(e) => setEditTarget({ ...editTarget, fecha: e.target.value })}
+                className="input"
+              />
+            </Field>
+            <Field label="Categoría">
+              <input
+                list="categorias"
+                value={editTarget.categoria ?? ""}
+                onChange={(e) => setEditTarget({ ...editTarget, categoria: e.target.value })}
+                className="input"
+              />
+            </Field>
+            <Field label="Descripción">
+              <input
+                required
+                value={editTarget.descripcion}
+                onChange={(e) => setEditTarget({ ...editTarget, descripcion: e.target.value })}
+                className="input"
+              />
+            </Field>
+            <Field label="Monto">
+              <input
+                type="number"
+                step="0.01"
+                required
+                value={editTarget.monto}
+                onChange={(e) => setEditTarget({ ...editTarget, monto: Number(e.target.value) })}
+                className="input"
+              />
+            </Field>
+            <div className="mt-2 flex justify-between">
+              <button type="button" onClick={() => setEditTarget(null)} className="btn-ghost">
+                Cancelar
+              </button>
+              <button type="submit" className="btn-primary">
+                Guardar cambios
+              </button>
+            </div>
+          </form>
+        )}
+      </Modal>
     </section>
   );
 }

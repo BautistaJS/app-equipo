@@ -93,6 +93,12 @@ function toDateStr(v: unknown): string {
     return v.toISOString().slice(0, 10);
   }
   const s = String(v ?? "").trim();
+  // aaaa-mm-dd / aaaa/mm/dd (ISO, texto plano)
+  const iso = s.match(/^(\d{4})[/-](\d{1,2})[/-](\d{1,2})/);
+  if (iso) {
+    const [, y, mo, d] = iso;
+    return `${y}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  }
   // dd/mm/yyyy o dd-mm-yyyy, formato común en planillas argentinas
   const m = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
   if (m) {
