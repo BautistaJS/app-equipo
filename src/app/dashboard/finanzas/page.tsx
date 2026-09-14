@@ -15,6 +15,30 @@ const TIPO_LABEL: Record<string, string> = {
   sueno: "Sueño",
 };
 
+const TIPO_BADGE: Record<string, string> = {
+  gasto: "bg-danger-soft text-danger",
+  ahorro: "bg-success-soft text-success",
+  inversion: "bg-accent-soft text-accent",
+  sueno: "bg-warn-soft text-warn",
+};
+
+function TipoBadge({ tipo }: { tipo: string }) {
+  return (
+    <span
+      className={`rounded-full px-2.5 py-0.5 text-[11px] font-semibold ${TIPO_BADGE[tipo] ?? "bg-surface-2 text-ink-soft"}`}
+    >
+      {TIPO_LABEL[tipo] ?? tipo}
+    </span>
+  );
+}
+
+const TIPO_MONTO_COLOR: Record<string, string> = {
+  gasto: "var(--danger)",
+  ahorro: "var(--success)",
+  inversion: "var(--accent)",
+  sueno: "var(--warn)",
+};
+
 export default function FinanzasPage() {
   const supabase = createClient();
   const [finanzas, setFinanzas] = useState<Finanza[]>([]);
@@ -742,10 +766,14 @@ export default function FinanzasPage() {
                   filtrados.map((f) => (
                     <tr key={f.id} className="border-t border-line hover:bg-surface-2">
                       <Td>{fmtDate(f.fecha)}</Td>
-                      <Td>{TIPO_LABEL[f.tipo] ?? f.tipo}</Td>
+                      <Td>
+                        <TipoBadge tipo={f.tipo} />
+                      </Td>
                       <Td className="text-ink-faint">{f.categoria || "—"}</Td>
                       <Td className="font-semibold">{f.descripcion}</Td>
-                      <Td className="num">${fmtMoney(f.monto)}</Td>
+                      <Td className="num font-semibold" style={{ color: TIPO_MONTO_COLOR[f.tipo] }}>
+                        ${fmtMoney(f.monto)}
+                      </Td>
                       <Td>
                         <button
                           onClick={() => handleDelete(f.id)}
