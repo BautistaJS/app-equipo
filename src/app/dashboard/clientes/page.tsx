@@ -409,11 +409,24 @@ export default function ClientesPage() {
             </p>
             <div className="flex flex-col gap-3">
               <Field label="Mes de calificación">
-                <input type="month" value={qualifyMes} disabled className="input opacity-70" />
-                <p className="mt-1 text-[11.5px] text-ink-faint">
-                  Siempre es el mes actual — la comisión solo cuenta si calificó ahora, no con fecha
-                  pasada.
-                </p>
+                <input
+                  type="month"
+                  value={qualifyMes}
+                  max={currentMonthKey()}
+                  onChange={(e) => setQualifyMes(e.target.value || currentMonthKey())}
+                  className="input"
+                />
+                {qualifyMes === currentMonthKey() ? (
+                  <p className="mt-1 text-[11.5px] text-ink-faint">
+                    Es el mes actual — la comisión cuenta normalmente para vos y para tu equipo.
+                  </p>
+                ) : (
+                  <p className="mt-1 text-[11.5px]" style={{ color: "var(--warn)" }}>
+                    Calificó en un mes anterior: queda marcado como calificado (ya no cuenta como
+                    pendiente), pero esa comisión no se acredita a nadie — solo se acreditan
+                    calificaciones del mes en curso.
+                  </p>
+                )}
               </Field>
               <Field label="Comisión (USD)">
                 <input
