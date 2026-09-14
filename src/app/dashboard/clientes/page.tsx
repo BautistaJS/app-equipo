@@ -6,6 +6,7 @@ import type { Cliente } from "@/lib/database.types";
 import { commissionForFondeo, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
+import ImportExcel from "./import-excel";
 
 type EstadoFiltro = "todos" | "nuevo" | "calificado";
 
@@ -155,9 +156,12 @@ export default function ClientesPage() {
 
   return (
     <section>
-      <div className="mb-6">
-        <h2 className="font-display text-[26px] font-semibold">Clientes</h2>
-        <div className="mt-1 text-[13px] text-ink-soft">Pipeline de referidos: nuevos → calificados</div>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-[26px] font-semibold">Clientes</h2>
+          <div className="mt-1 text-[13px] text-ink-soft">Pipeline de referidos: nuevos → calificados</div>
+        </div>
+        {userId && <ImportExcel userId={userId} onDone={load} />}
       </div>
 
       <form
