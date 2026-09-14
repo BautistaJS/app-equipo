@@ -1,3 +1,7 @@
+export function initials(nombre: string) {
+  return nombre.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+}
+
 export function fmtMoney(n: number | null | undefined) {
   if (n == null || Number.isNaN(n)) return "—";
   return Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });

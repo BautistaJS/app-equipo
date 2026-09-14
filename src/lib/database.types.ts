@@ -2,6 +2,7 @@ export type Profile = {
   id: string;
   nombre: string;
   referred_by: string | null;
+  avatar_url: string | null;
   created_at: string;
 };
 

@@ -18,5 +18,9 @@ export default async function DashboardLayout({ children }: { children: React.Re
 
   if (!profile) redirect("/onboarding");
 
-  return <DashboardShell nombre={profile.nombre}>{children}</DashboardShell>;
+  return (
+    <DashboardShell userId={user.id} nombre={profile.nombre} avatarUrl={profile.avatar_url}>
+      {children}
+    </DashboardShell>
+  );
 }

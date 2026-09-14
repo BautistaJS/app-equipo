@@ -1,8 +1,10 @@
 "use client";
 
+import { useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import AvatarUpload from "@/components/avatar-upload";
 
 const NAV = [
   { href: "/dashboard", label: "Resumen" },
@@ -12,26 +14,21 @@ const NAV = [
   { href: "/dashboard/equipo", label: "Equipo" },
 ];
 
-function initials(nombre: string) {
-  return nombre
-    .trim()
-    .split(/\s+/)
-    .slice(0, 2)
-    .map((w) => w[0])
-    .join("")
-    .toUpperCase();
-}
-
 export default function DashboardShell({
+  userId,
   nombre,
+  avatarUrl,
   children,
 }: {
+  userId: string;
   nombre: string;
+  avatarUrl: string | null;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
   const router = useRouter();
   const supabase = createClient();
+  const [avatar, setAvatar] = useState(avatarUrl);
 
   async function handleSignOut() {
     await supabase.auth.signOut();
@@ -67,9 +64,7 @@ export default function DashboardShell({
         </nav>
 
         <div className="mt-auto flex items-center gap-2.5 border-t border-line pt-3.5">
-          <div className="flex h-[30px] w-[30px] flex-none items-center justify-center rounded-full bg-accent-soft font-display text-[13px] font-bold text-accent">
-            {initials(nombre)}
-          </div>
+          <AvatarUpload userId={userId} nombre={nombre} url={avatar} size={30} onUploaded={setAvatar} />
           <div className="min-w-0 flex-1">
             <div className="truncate text-[12.5px] font-semibold">{nombre}</div>
             <button

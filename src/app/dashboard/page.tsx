@@ -7,11 +7,8 @@ import type { Cliente, Finanza, Ingreso, Profile, TeamCommissionRow } from "@/li
 import { currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabelShort } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import MonthlyBarChart from "@/components/monthly-bar-chart";
+import Avatar from "@/components/avatar";
 import ImportTodo from "./import-todo";
-
-function initials(nombre: string) {
-  return nombre.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-}
 
 function lastNMonthKeys(n: number) {
   const out: string[] = [];
@@ -223,9 +220,7 @@ export default function ResumenPage() {
                       key={r.id}
                       className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
                     >
-                      <span className="flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full bg-accent-soft font-display text-xs font-bold text-accent">
-                        {initials(r.nombre)}
-                      </span>
+                      <Avatar nombre={r.nombre} url={r.avatar_url} size={26} />
                       <div>
                         <div className="text-[13.5px] font-semibold">{r.nombre}</div>
                         <div className="text-[11.5px] text-ink-faint">
