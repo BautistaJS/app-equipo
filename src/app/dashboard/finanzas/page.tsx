@@ -31,6 +31,8 @@ export default function FinanzasPage() {
 
   const [tipoFiltro, setTipoFiltro] = useState("todos");
   const [mesFiltro, setMesFiltro] = useState("todos");
+  const [categoriaFiltro, setCategoriaFiltro] = useState("todas");
+  const [busqueda, setBusqueda] = useState("");
 
   const [form, setForm] = useState<{
     tipo: "gasto" | "ahorro" | "inversion" | "sueno";
@@ -197,15 +199,39 @@ export default function FinanzasPage() {
     [finanzas],
   );
 
+  const categoriasPresentes = useMemo(
+    () => Array.from(new Set(finanzas.map((f) => f.categoria).filter(Boolean) as string[])).sort((a, b) => a.localeCompare(b, "es")),
+    [finanzas],
+  );
+
   const filtrados = useMemo(() => {
     let rows = finanzas.slice();
     if (tipoFiltro !== "todos") rows = rows.filter((f) => f.tipo === tipoFiltro);
     if (mesFiltro !== "todos") rows = rows.filter((f) => monthKey(f.fecha) === mesFiltro);
+    if (categoriaFiltro !== "todas") rows = rows.filter((f) => f.categoria === categoriaFiltro);
+    if (busqueda.trim()) {
+      const q = busqueda.trim().toLowerCase();
+      rows = rows.filter((f) => f.descripcion.toLowerCase().includes(q));
+    }
     return rows;
-  }, [finanzas, tipoFiltro, mesFiltro]);
+  }, [finanzas, tipoFiltro, mesFiltro, categoriaFiltro, busqueda]);
 
   const totalPorTipo = (tipo: string) =>
     finanzas.filter((f) => f.tipo === tipo).reduce((s, f) => s + Number(f.monto || 0), 0);
+
+  const gastosPorCategoria = useMemo(() => {
+    const map = new Map<string, number>();
+    finanzas
+      .filter((f) => f.tipo === "gasto")
+      .forEach((f) => {
+        const cat = f.categoria || "Sin categoría";
+        map.set(cat, (map.get(cat) || 0) + Number(f.monto || 0));
+      });
+    return Array.from(map.entries())
+      .map(([categoria, monto]) => ({ categoria, monto }))
+      .sort((a, b) => b.monto - a.monto);
+  }, [finanzas]);
+  const maxGastoCategoria = Math.max(1, ...gastosPorCategoria.map((c) => c.monto));
 
   const spreadEntries = ingresos.filter((i) => i.tipo === "spread").sort((a, b) => (b.fecha < a.fecha ? -1 : 1));
   const cpaEntries = ingresos.filter((i) => i.tipo === "cpa").sort((a, b) => (b.mes < a.mes ? -1 : 1));
@@ -636,71 +662,132 @@ export default function FinanzasPage() {
         <KpiTile label="Total sueños" value={"$" + fmtMoney(totalPorTipo("sueno"))} />
       </div>
 
-      <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
-        <div className="flex flex-wrap items-center gap-2.5 p-[18px] pb-3">
-          <select value={tipoFiltro} onChange={(e) => setTipoFiltro(e.target.value)} className="input w-auto">
-            <option value="todos">Todos los tipos</option>
-            <option value="gasto">Gastos</option>
-            <option value="ahorro">Ahorros</option>
-            <option value="inversion">Inversión</option>
-            <option value="sueno">Sueños</option>
-          </select>
-          <select value={mesFiltro} onChange={(e) => setMesFiltro(e.target.value)} className="input w-auto">
-            <option value="todos">Todos los meses</option>
-            {meses.map((m) => (
-              <option key={m} value={m}>
-                {monthLabel(m)}
-              </option>
-            ))}
-          </select>
-        </div>
-        <div className="overflow-x-auto border-t border-line">
-          <table className="w-full text-[13px]">
-            <thead>
-              <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
-                <Th>Fecha</Th>
-                <Th>Tipo</Th>
-                <Th>Categoría</Th>
-                <Th>Descripción</Th>
-                <Th>Monto</Th>
-                <Th></Th>
-              </tr>
-            </thead>
-            <tbody>
-              {loading ? (
-                <tr>
-                  <td colSpan={6} className="p-8 text-center text-ink-faint">
-                    Cargando…
-                  </td>
+      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
+        <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+          <div className="flex flex-wrap items-center gap-2.5 p-[18px] pb-3">
+            <div className="flex gap-0.5 rounded-lg bg-surface-2 p-[3px]">
+              {(
+                [
+                  ["todos", "Todos"],
+                  ["gasto", "Gastos"],
+                  ["ahorro", "Ahorros"],
+                  ["inversion", "Inversión"],
+                  ["sueno", "Sueños"],
+                ] as [string, string][]
+              ).map(([v, label]) => (
+                <button
+                  key={v}
+                  onClick={() => setTipoFiltro(v)}
+                  className={`rounded-md px-3 py-1.5 text-[12.5px] font-semibold ${
+                    tipoFiltro === v ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
+                  }`}
+                >
+                  {label}
+                </button>
+              ))}
+            </div>
+            <select
+              value={categoriaFiltro}
+              onChange={(e) => setCategoriaFiltro(e.target.value)}
+              className="input w-auto"
+            >
+              <option value="todas">Todas las categorías</option>
+              {categoriasPresentes.map((c) => (
+                <option key={c} value={c}>
+                  {c}
+                </option>
+              ))}
+            </select>
+            <select value={mesFiltro} onChange={(e) => setMesFiltro(e.target.value)} className="input w-auto">
+              <option value="todos">Todos los meses</option>
+              {meses.map((m) => (
+                <option key={m} value={m}>
+                  {monthLabel(m)}
+                </option>
+              ))}
+            </select>
+            <input
+              value={busqueda}
+              onChange={(e) => setBusqueda(e.target.value)}
+              placeholder="Buscar descripción…"
+              className="input min-w-[160px] flex-1"
+            />
+          </div>
+          <div className="overflow-x-auto border-t border-line">
+            <table className="w-full text-[13px]">
+              <thead>
+                <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
+                  <Th>Fecha</Th>
+                  <Th>Tipo</Th>
+                  <Th>Categoría</Th>
+                  <Th>Descripción</Th>
+                  <Th>Monto</Th>
+                  <Th></Th>
                 </tr>
-              ) : filtrados.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-8 text-center text-ink-faint">
-                    Sin movimientos con estos filtros.
-                  </td>
-                </tr>
-              ) : (
-                filtrados.map((f) => (
-                  <tr key={f.id} className="border-t border-line hover:bg-surface-2">
-                    <Td>{fmtDate(f.fecha)}</Td>
-                    <Td>{TIPO_LABEL[f.tipo] ?? f.tipo}</Td>
-                    <Td className="text-ink-faint">{f.categoria || "—"}</Td>
-                    <Td className="font-semibold">{f.descripcion}</Td>
-                    <Td className="num">${fmtMoney(f.monto)}</Td>
-                    <Td>
-                      <button
-                        onClick={() => handleDelete(f.id)}
-                        className="icon-btn text-danger"
-                        title="Eliminar"
-                      >
-                        🗑
-                      </button>
-                    </Td>
+              </thead>
+              <tbody>
+                {loading ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-ink-faint">
+                      Cargando…
+                    </td>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
+                ) : filtrados.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-8 text-center text-ink-faint">
+                      Sin movimientos con estos filtros.
+                    </td>
+                  </tr>
+                ) : (
+                  filtrados.map((f) => (
+                    <tr key={f.id} className="border-t border-line hover:bg-surface-2">
+                      <Td>{fmtDate(f.fecha)}</Td>
+                      <Td>{TIPO_LABEL[f.tipo] ?? f.tipo}</Td>
+                      <Td className="text-ink-faint">{f.categoria || "—"}</Td>
+                      <Td className="font-semibold">{f.descripcion}</Td>
+                      <Td className="num">${fmtMoney(f.monto)}</Td>
+                      <Td>
+                        <button
+                          onClick={() => handleDelete(f.id)}
+                          className="icon-btn text-danger"
+                          title="Eliminar"
+                        >
+                          🗑
+                        </button>
+                      </Td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+          <h3 className="mb-3.5 text-[15px] font-semibold">Gastos por categoría</h3>
+          {gastosPorCategoria.length === 0 ? (
+            <p className="text-[13px] text-ink-faint">Todavía no cargaste gastos.</p>
+          ) : (
+            <div className="flex flex-col gap-2.5">
+              {gastosPorCategoria.map((c) => (
+                <div key={c.categoria}>
+                  <div className="mb-1 flex items-center justify-between text-[12.5px]">
+                    <span className="font-semibold">{c.categoria}</span>
+                    <span className="num text-ink-soft">${fmtMoney(c.monto)}</span>
+                  </div>
+                  <div className="h-2 rounded-full bg-surface-2">
+                    <div
+                      className="h-2 rounded-full"
+                      style={{
+                        width: `${Math.max(4, (c.monto / maxGastoCategoria) * 100)}%`,
+                        background: "var(--danger)",
+                      }}
+                    />
+                  </div>
+                </div>
+              ))}
+            </div>
+          )}
         </div>
       </div>
     </section>
