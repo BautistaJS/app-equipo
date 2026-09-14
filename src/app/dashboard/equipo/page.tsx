@@ -127,7 +127,7 @@ export default function EquipoPage() {
                       <div>
                         <div className="text-[13.5px] font-semibold">{r.nombre}</div>
                         <div className="text-[10.5px] font-semibold text-ink-faint">
-                          Nivel {r.depth + 1} · US${r.rate}/calificado
+                          Nivel {r.depth} · US${r.rate}/calificado
                         </div>
                       </div>
                       <div className="ml-auto text-right text-[12px] text-ink-soft">
@@ -146,15 +146,17 @@ export default function EquipoPage() {
               </div>
               <div className="p-[18px]">
                 <p className="mb-3.5 text-[13px] text-ink-soft">
-                  Nivel 1 es lo que cada uno cobra por sus propios clientes calificados. Acá configurás
-                  cuánto cobrás vos por cada nivel de tu equipo.
+                  Lo que cada uno cobra por sus propios clientes calificados es aparte (se ve en
+                  Clientes). Acá configurás cuánto cobrás vos por nivel de tu equipo: Nivel 1 son los
+                  clientes de la gente que invitaste directo, Nivel 2 los de quienes invitó tu gente,
+                  y así.
                 </p>
                 <div className="mb-3 flex flex-col gap-2.5">
                   {nivelKeys.map((k) => (
                     <div key={k} className="flex items-end gap-2.5">
                       <div className="w-[110px] flex-none">
                         <div className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
-                          Nivel {k + 1}
+                          Nivel {k}
                         </div>
                         <div className="mt-1.5 text-[11.5px] text-ink-faint">
                           a {k} salto{k > 1 ? "s" : ""}
