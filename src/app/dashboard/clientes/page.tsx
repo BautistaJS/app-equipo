@@ -26,6 +26,8 @@ export default function ClientesPage() {
 
   const [editTarget, setEditTarget] = useState<Cliente | null>(null);
   const [deleteTarget, setDeleteTarget] = useState<Cliente | null>(null);
+  const [selected, setSelected] = useState<Set<string>>(new Set());
+  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
 
   const [form, setForm] = useState({
     nombre: "",
@@ -44,6 +46,7 @@ export default function ClientesPage() {
     setUserId(user?.id ?? null);
     const { data } = await supabase.from("clientes").select("*").order("fecha", { ascending: false });
     setClientes(data ?? []);
+    setSelected(new Set());
     setLoading(false);
   }
 
@@ -124,6 +127,23 @@ export default function ClientesPage() {
     load();
   }
 
+  function toggleSelected(id: string) {
+    setSelected((prev) => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  }
+
+  async function confirmBulkDeleteAction() {
+    if (selected.size === 0) return;
+    await supabase.from("clientes").delete().in("id", Array.from(selected));
+    setSelected(new Set());
+    setConfirmBulkDelete(false);
+    load();
+  }
+
   const meses = useMemo(
     () => Array.from(new Set(clientes.map((c) => monthKey(c.fecha)).filter(Boolean) as string[])).sort().reverse(),
     [clientes],
@@ -145,6 +165,13 @@ export default function ClientesPage() {
     }
     return rows;
   }, [clientes, estado, mesFiltro, busqueda]);
+
+  function toggleSelectAll() {
+    setSelected((prev) => {
+      if (filtrados.every((c) => prev.has(c.id))) return new Set();
+      return new Set(filtrados.map((c) => c.id));
+    });
+  }
 
   const mk = currentMonthKey();
   const nuevos = clientes.filter((c) => !c.calificado).length;
@@ -269,12 +296,26 @@ export default function ClientesPage() {
             placeholder="Buscar nombre o cuenta…"
             className="input min-w-[180px] flex-1"
           />
+          {selected.size > 0 && (
+            <button onClick={() => setConfirmBulkDelete(true)} className="btn-ghost text-danger">
+              Eliminar {selected.size} seleccionado{selected.size === 1 ? "" : "s"}
+            </button>
+          )}
         </div>
 
         <div className="overflow-x-auto border-t border-line">
           <table className="w-full text-[13px]">
             <thead>
               <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
+                <Th>
+                  <input
+                    type="checkbox"
+                    checked={filtrados.length > 0 && filtrados.every((c) => selected.has(c.id))}
+                    onChange={toggleSelectAll}
+                    className="h-4 w-4 accent-accent"
+                    title="Seleccionar todos"
+                  />
+                </Th>
                 <Th>Nombre</Th>
                 <Th>Teléfono</Th>
                 <Th>Fecha</Th>
@@ -289,19 +330,27 @@ export default function ClientesPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-ink-faint">
+                  <td colSpan={10} className="p-8 text-center text-ink-faint">
                     Cargando…
                   </td>
                 </tr>
               ) : filtrados.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-ink-faint">
+                  <td colSpan={10} className="p-8 text-center text-ink-faint">
                     Sin clientes con estos filtros.
                   </td>
                 </tr>
               ) : (
                 filtrados.map((c) => (
                   <tr key={c.id} className="border-t border-line hover:bg-surface-2">
+                    <Td>
+                      <input
+                        type="checkbox"
+                        checked={selected.has(c.id)}
+                        onChange={() => toggleSelected(c.id)}
+                        className="h-4 w-4 accent-accent"
+                      />
+                    </Td>
                     <Td className="font-semibold">{c.nombre}</Td>
                     <Td>{c.telefono || "—"}</Td>
                     <Td>{fmtDate(c.fecha)}</Td>
@@ -454,6 +503,24 @@ export default function ClientesPage() {
             Cancelar
           </button>
           <button onClick={confirmDelete} className="rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-accent-ink">
+            Eliminar
+          </button>
+        </div>
+      </Modal>
+
+      <Modal open={confirmBulkDelete} title="Confirmar" onClose={() => setConfirmBulkDelete(false)}>
+        <p className="text-[13px] text-ink-soft">
+          ¿Eliminar {selected.size} cliente{selected.size === 1 ? "" : "s"} seleccionado
+          {selected.size === 1 ? "" : "s"}? Esta acción no se puede deshacer.
+        </p>
+        <div className="mt-5 flex justify-between">
+          <button onClick={() => setConfirmBulkDelete(false)} className="btn-ghost">
+            Cancelar
+          </button>
+          <button
+            onClick={confirmBulkDeleteAction}
+            className="rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-accent-ink"
+          >
             Eliminar
           </button>
         </div>

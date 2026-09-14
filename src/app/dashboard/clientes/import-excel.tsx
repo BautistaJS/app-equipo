@@ -16,17 +16,52 @@ type ParsedRow = {
   calificado: boolean;
 };
 
+const CAMPO_LABEL: Record<string, string> = {
+  nombre: "Nombre",
+  apellido: "Apellido",
+  telefono: "Teléfono",
+  fecha: "Fecha",
+  fondeo: "Fondeo",
+  cuenta: "N° de cuenta",
+  comision: "Comisión",
+  calificado: "Calificado",
+};
+
 // Encabezados que reconocemos, sin acentos y en minúscula. La planilla real
 // puede traer "Nombre" y "Apellido" separados, o "Teléfono"/"Telefono", etc.
+// El orden importa: se evalúa de arriba hacia abajo y gana el primer campo
+// que matchee, así que las frases más específicas van antes que las genéricas
+// para no confundir, p. ej., "monto comisión" con "fondeo".
 const HEADER_MATCHERS: Record<string, string[]> = {
-  nombre: ["nombre"],
-  apellido: ["apellido"],
-  telefono: ["telefono", "tel"],
-  fecha: ["fecha"],
-  fondeo: ["fondeo"],
-  cuenta: ["cuenta", "numero de cuenta", "n de cuenta"],
-  comision: ["comision"],
-  calificado: ["califico", "calificado", "califica"],
+  nombre: ["nombre completo", "nombre y apellido", "first name", "nombre"],
+  apellido: ["apellido", "last name"],
+  telefono: [
+    "telefono",
+    "teléfono",
+    "whatsapp",
+    "whats app",
+    "wsp",
+    "celular",
+    "movil",
+    "móvil",
+    "phone",
+    "tel",
+  ],
+  fecha: ["fecha de registro", "fecha de alta", "fecha", "date"],
+  fondeo: [
+    "monto fondeado",
+    "monto de fondeo",
+    "monto fondeo",
+    "fondeo inicial",
+    "fondeado",
+    "fondeo",
+    "deposito",
+    "depósito",
+    "funding",
+  ],
+  cuenta: ["numero de cuenta", "número de cuenta", "n de cuenta", "nro de cuenta", "cuenta", "account", "mt5", "mt4", "login"],
+  comision: ["comision", "comisión", "commission"],
+  calificado: ["califico", "califica", "calificado", "qualified", "estado"],
 };
 
 function normalize(s: unknown): string {
@@ -34,6 +69,8 @@ function normalize(s: unknown): string {
     .toLowerCase()
     .normalize("NFD")
     .replace(/[̀-ͯ]/g, "")
+    .replace(/[$%#()]/g, " ")
+    .replace(/\s+/g, " ")
     .trim();
 }
 
@@ -48,17 +85,47 @@ function matchColumn(header: string): string | null {
 
 function toYesNo(v: unknown): boolean {
   const s = normalize(v);
-  return s === "si" || s === "sí" || s === "yes" || s === "x" || s === "1" || s === "true";
+  return s === "si" || s === "sí" || s === "yes" || s === "x" || s === "1" || s === "true" || s === "calificado";
 }
 
 function toDateStr(v: unknown): string {
   if (v instanceof Date && !isNaN(v.getTime())) {
     return v.toISOString().slice(0, 10);
   }
+  const s = String(v ?? "").trim();
+  // dd/mm/yyyy o dd-mm-yyyy, formato común en planillas argentinas
+  const m = s.match(/^(\d{1,2})[/-](\d{1,2})[/-](\d{2,4})$/);
+  if (m) {
+    const [, d, mo, y] = m;
+    const year = y.length === 2 ? "20" + y : y;
+    return `${year}-${mo.padStart(2, "0")}-${d.padStart(2, "0")}`;
+  }
   return "";
 }
 
-function parseSheet(rows: unknown[][]): ParsedRow[] {
+function cleanNumericStr(v: unknown): string {
+  if (v == null || v === "") return "";
+  if (typeof v === "number") return String(v);
+  // saca símbolos de moneda y separador de miles, deja el punto decimal
+  const s = String(v).trim().replace(/[^\d.,-]/g, "");
+  if (!s) return "";
+  const normalized = s.includes(",") && !s.includes(".") ? s.replace(",", ".") : s.replace(/,/g, "");
+  const n = Number(normalized);
+  return isNaN(n) ? s : String(n);
+}
+
+function cleanTextStr(v: unknown): string {
+  if (v == null) return "";
+  return String(v).trim();
+}
+
+type ParseResult = {
+  rows: ParsedRow[];
+  detected: Record<string, string>; // campo -> encabezado original detectado
+  missing: string[]; // campos clave que no se encontraron
+};
+
+function parseSheet(rows: unknown[][]): ParseResult {
   // La fila de encabezados no siempre es la primera (a veces hay una fila
   // vacía o un título arriba) — buscamos entre las primeras filas la que
   // más columnas conocidas reconozca.
@@ -66,12 +133,12 @@ function parseSheet(rows: unknown[][]): ParsedRow[] {
   let bestScore = 0;
   let bestMap: Record<number, string> = {};
 
-  for (let r = 0; r < Math.min(rows.length, 8); r++) {
+  for (let r = 0; r < Math.min(rows.length, 15); r++) {
     const map: Record<number, string> = {};
     let score = 0;
     (rows[r] || []).forEach((cell, c) => {
       const field = matchColumn(String(cell ?? ""));
-      if (field) {
+      if (field && map[c] === undefined && !Object.values(map).includes(field)) {
         map[c] = field;
         score++;
       }
@@ -83,7 +150,16 @@ function parseSheet(rows: unknown[][]): ParsedRow[] {
     }
   }
 
-  if (headerRowIdx === -1 || bestScore === 0) return [];
+  if (headerRowIdx === -1 || bestScore === 0) {
+    return { rows: [], detected: {}, missing: Object.keys(CAMPO_LABEL) };
+  }
+
+  const headerRow = rows[headerRowIdx] || [];
+  const detected: Record<string, string> = {};
+  for (const [colIdx, field] of Object.entries(bestMap)) {
+    detected[field] = cleanTextStr(headerRow[Number(colIdx)]) || `columna ${Number(colIdx) + 1}`;
+  }
+  const missing = ["nombre", "telefono", "fondeo"].filter((f) => detected[f] === undefined);
 
   const out: ParsedRow[] = [];
   for (let r = headerRowIdx + 1; r < rows.length; r++) {
@@ -93,22 +169,22 @@ function parseSheet(rows: unknown[][]): ParsedRow[] {
       return idx != null ? row[Number(idx)] : undefined;
     };
 
-    const nombre = normalize(get("nombre")) ? String(get("nombre")).trim() : "";
-    const apellido = normalize(get("apellido")) ? String(get("apellido")).trim() : "";
+    const nombre = cleanTextStr(get("nombre"));
+    const apellido = cleanTextStr(get("apellido"));
     const nombreCompleto = [nombre, apellido].filter(Boolean).join(" ");
     if (!nombreCompleto) continue;
 
     out.push({
       nombre: nombreCompleto,
-      telefono: get("telefono") != null ? String(get("telefono")).trim() : "",
+      telefono: cleanTextStr(get("telefono")),
       fecha: toDateStr(get("fecha")),
-      fondeo: get("fondeo") != null ? String(get("fondeo")).trim() : "",
-      cuenta: get("cuenta") != null ? String(get("cuenta")).trim() : "",
-      comision: get("comision") != null ? String(get("comision")).trim() : "",
+      fondeo: cleanNumericStr(get("fondeo")),
+      cuenta: cleanTextStr(get("cuenta")),
+      comision: cleanNumericStr(get("comision")),
       calificado: toYesNo(get("calificado")),
     });
   }
-  return out;
+  return { rows: out, detected, missing };
 }
 
 export default function ImportExcel({ userId, onDone }: { userId: string; onDone: () => void }) {
@@ -117,6 +193,7 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
   const [open, setOpen] = useState(false);
   const [fileName, setFileName] = useState("");
   const [rows, setRows] = useState<ParsedRow[]>([]);
+  const [detected, setDetected] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
 
@@ -131,15 +208,17 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
       const wb = XLSX.read(buffer, { type: "array", cellDates: true });
       const sheet = wb.Sheets[wb.SheetNames[0]];
       const raw = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "" });
-      const parsed = parseSheet(raw);
+      const { rows: parsed, detected: det } = parseSheet(raw);
 
       if (parsed.length === 0) {
         setError(
           "No pude reconocer las columnas. Necesito que el archivo tenga al menos una columna llamada algo como \"Nombre\", \"Teléfono\", \"Fondeo\" o \"Cuenta\".",
         );
         setRows([]);
+        setDetected({});
       } else {
         setRows(parsed);
+        setDetected(det);
       }
       setOpen(true);
     } catch {
@@ -177,6 +256,8 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
     onDone();
   }
 
+  const camposFaltantes = ["nombre", "telefono", "fondeo", "cuenta"].filter((f) => !detected[f]);
+
   return (
     <>
       <input ref={fileInput} type="file" accept=".xlsx,.xls,.csv" onChange={handleFile} className="hidden" />
@@ -198,8 +279,29 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
           </div>
         ) : (
           <div>
-            <p className="mb-3 text-[13px] text-ink-soft">
+            <p className="mb-2 text-[13px] text-ink-soft">
               {fileName} — encontré <span className="font-semibold text-ink">{rows.length}</span> clientes.
+            </p>
+
+            <div className="mb-3 rounded-lg border border-line bg-surface-2 p-2.5 text-[11.5px]">
+              <div className="mb-1 font-semibold text-ink-soft">Columnas que reconocí:</div>
+              <div className="flex flex-wrap gap-x-3 gap-y-1">
+                {Object.entries(detected).map(([field, header]) => (
+                  <span key={field}>
+                    <span className="text-ink-faint">{CAMPO_LABEL[field] ?? field}:</span>{" "}
+                    <span className="font-semibold">{header}</span>
+                  </span>
+                ))}
+              </div>
+              {camposFaltantes.length > 0 && (
+                <div className="mt-1.5" style={{ color: "var(--warn)" }}>
+                  No encontré columna para: {camposFaltantes.map((f) => CAMPO_LABEL[f]).join(", ")}. Si tu
+                  planilla las tiene con otro nombre, avisame cómo se llaman para reconocerlas.
+                </div>
+              )}
+            </div>
+
+            <p className="mb-3 text-[13px] text-ink-soft">
               Revisá que se vea bien antes de importar. El estado &ldquo;Calificado&rdquo; que traiga el
               Excel se copia tal cual, pero el mes de calificación lo vas a tener que marcar vos después
               (para que la comisión cuente en el mes correcto).

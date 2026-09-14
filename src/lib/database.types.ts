@@ -68,6 +68,15 @@ export type TeamCommissionRow = {
   monto: number;
 };
 
+export type TeamIncomeRow = {
+  member_id: string;
+  nombre: string;
+  depth: number;
+  spread: number;
+  cpa: number;
+  total: number;
+};
+
 // Minimal shape the Supabase client needs — not the full generated schema,
 // just enough for typed table() calls in this app.
 type TableDef<Row, Insert, Update> = {
@@ -96,6 +105,10 @@ export type Database = {
       team_commission_summary: {
         Args: { target_month: string };
         Returns: TeamCommissionRow[];
+      };
+      team_income_ranking: {
+        Args: { target_month: string };
+        Returns: TeamIncomeRow[];
       };
     };
     Enums: Record<string, never>;

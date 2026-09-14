@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Finanza, Ingreso, UserSettings } from "@/lib/database.types";
-import { CATEGORIAS_GASTO, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
+import type { Finanza, Ingreso, TeamIncomeRow, UserSettings } from "@/lib/database.types";
+import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 
 const TIPO_LABEL: Record<string, string> = {
@@ -24,6 +24,8 @@ export default function FinanzasPage() {
   });
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
+  const [equipoRanking, setEquipoRanking] = useState<TeamIncomeRow[]>([]);
+  const [equipoMes, setEquipoMes] = useState(currentMonthKey());
 
   const [tipoFiltro, setTipoFiltro] = useState("todos");
   const [mesFiltro, setMesFiltro] = useState("todos");
@@ -83,6 +85,16 @@ export default function FinanzasPage() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function loadEquipoRanking(mes: string) {
+    const { data } = await supabase.rpc("team_income_ranking", { target_month: mes });
+    setEquipoRanking(data ?? []);
+  }
+
+  useEffect(() => {
+    loadEquipoRanking(equipoMes);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [equipoMes]);
 
   async function saveUserSettings(next: UserSettings) {
     setUserSettings(next);
@@ -148,6 +160,7 @@ export default function FinanzasPage() {
 
     setSpreadForm({ ...spreadForm, monto: "" });
     load();
+    loadEquipoRanking(equipoMes);
   }
 
   async function handleAddCpa(e: React.FormEvent) {
@@ -168,11 +181,13 @@ export default function FinanzasPage() {
 
     setCpaForm({ ...cpaForm, monto: "" });
     load();
+    loadEquipoRanking(equipoMes);
   }
 
   async function handleDeleteIngreso(id: string) {
     await supabase.from("ingresos").delete().eq("id", id);
     load();
+    loadEquipoRanking(equipoMes);
   }
 
   const meses = useMemo(
@@ -439,9 +454,63 @@ export default function FinanzasPage() {
       </div>
 
       <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line p-[18px]">
+          <div>
+            <h3 className="text-[15px] font-semibold">Ranking del equipo — cuánto vamos ganando</h3>
+            <div className="mt-0.5 text-[12px] text-ink-soft">
+              Vos y tu red, por nombre de cuenta. Solo se comparte ingreso (spread + CPA), no gastos.
+            </div>
+          </div>
+          <input
+            type="month"
+            value={equipoMes}
+            onChange={(e) => setEquipoMes(e.target.value)}
+            className="input w-auto"
+          />
+        </div>
+        <div className="overflow-x-auto border-t border-line">
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
+                <Th>#</Th>
+                <Th>Cuenta</Th>
+                <Th>Nivel</Th>
+                <Th>Spread</Th>
+                <Th>CPA</Th>
+                <Th>Total</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {equipoRanking.length === 0 ? (
+                <tr>
+                  <td colSpan={6} className="p-6 text-center text-ink-faint">
+                    Sin ingresos cargados por el equipo en {monthLabel(equipoMes)}.
+                  </td>
+                </tr>
+              ) : (
+                equipoRanking.map((r, idx) => (
+                  <tr key={r.member_id} className="border-t border-line hover:bg-surface-2">
+                    <Td className="text-ink-faint">{idx + 1}</Td>
+                    <Td className="font-semibold">
+                      {r.nombre}
+                      {r.member_id === userId ? " (vos)" : ""}
+                    </Td>
+                    <Td className="text-ink-faint">{r.depth === 0 ? "—" : `Nivel ${r.depth}`}</Td>
+                    <Td className="num">${fmtMoney(r.spread)}</Td>
+                    <Td className="num">${fmtMoney(r.cpa)}</Td>
+                    <Td className="num font-semibold">${fmtMoney(r.total)}</Td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <div className="border-b border-line p-[18px]">
-          <h3 className="text-[15px] font-semibold">Ranking general — cuánto vamos ganando</h3>
-          <div className="mt-0.5 text-[12px] text-ink-soft">Meses ordenados de mayor a menor ingreso (spread + CPA)</div>
+          <h3 className="text-[15px] font-semibold">Tu ranking mensual</h3>
+          <div className="mt-0.5 text-[12px] text-ink-soft">Tus meses ordenados de mayor a menor ingreso (spread + CPA)</div>
         </div>
         <div className="overflow-x-auto border-t border-line">
           <table className="w-full text-[13px]">
