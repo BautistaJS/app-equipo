@@ -192,10 +192,31 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
   const fileInput = useRef<HTMLInputElement>(null);
   const [open, setOpen] = useState(false);
   const [fileName, setFileName] = useState("");
+  const [workbook, setWorkbook] = useState<XLSX.WorkBook | null>(null);
+  const [sheetNames, setSheetNames] = useState<string[]>([]);
+  const [sheetCounts, setSheetCounts] = useState<Record<string, number>>({});
+  const [selectedSheet, setSelectedSheet] = useState("");
   const [rows, setRows] = useState<ParsedRow[]>([]);
   const [detected, setDetected] = useState<Record<string, string>>({});
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+
+  function loadSheet(wb: XLSX.WorkBook, sheetName: string) {
+    const sheet = wb.Sheets[sheetName];
+    const raw = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "" });
+    const { rows: parsed, detected: det } = parseSheet(raw);
+    if (parsed.length === 0) {
+      setError(
+        "No pude reconocer las columnas en esta hoja. Necesito que tenga al menos una columna llamada algo como \"Nombre\", \"Teléfono\", \"Fondeo\" o \"Cuenta\".",
+      );
+      setRows([]);
+      setDetected({});
+    } else {
+      setError(null);
+      setRows(parsed);
+      setDetected(det);
+    }
+  }
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -206,20 +227,26 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
     try {
       const buffer = await file.arrayBuffer();
       const wb = XLSX.read(buffer, { type: "array", cellDates: true });
-      const sheet = wb.Sheets[wb.SheetNames[0]];
-      const raw = XLSX.utils.sheet_to_json<unknown[]>(sheet, { header: 1, defval: "" });
-      const { rows: parsed, detected: det } = parseSheet(raw);
+      setWorkbook(wb);
+      setSheetNames(wb.SheetNames);
 
-      if (parsed.length === 0) {
-        setError(
-          "No pude reconocer las columnas. Necesito que el archivo tenga al menos una columna llamada algo como \"Nombre\", \"Teléfono\", \"Fondeo\" o \"Cuenta\".",
-        );
-        setRows([]);
-        setDetected({});
-      } else {
-        setRows(parsed);
-        setDetected(det);
+      // Si hay varias hojas, contamos cuántos clientes reconoce en cada una
+      // para sugerir por defecto la que más datos tiene.
+      const counts: Record<string, number> = {};
+      let bestSheet = wb.SheetNames[0];
+      let bestCount = -1;
+      for (const name of wb.SheetNames) {
+        const raw = XLSX.utils.sheet_to_json<unknown[]>(wb.Sheets[name], { header: 1, defval: "" });
+        const count = parseSheet(raw).rows.length;
+        counts[name] = count;
+        if (count > bestCount) {
+          bestCount = count;
+          bestSheet = name;
+        }
       }
+      setSheetCounts(counts);
+      setSelectedSheet(bestSheet);
+      loadSheet(wb, bestSheet);
       setOpen(true);
     } catch {
       setError("No pude leer ese archivo. ¿Es un .xlsx o .csv válido?");
@@ -227,6 +254,11 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
     } finally {
       if (fileInput.current) fileInput.current.value = "";
     }
+  }
+
+  function handleSheetChange(name: string) {
+    setSelectedSheet(name);
+    if (workbook) loadSheet(workbook, name);
   }
 
   async function confirmImport() {
@@ -268,6 +300,24 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
       <Modal open={open} title="Importar clientes desde Excel" onClose={() => (importing ? null : setOpen(false))}>
         {error ? (
           <div>
+            {sheetNames.length > 1 && (
+              <div className="mb-3">
+                <label className="mb-1 block text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+                  Hoja del archivo
+                </label>
+                <select
+                  value={selectedSheet}
+                  onChange={(e) => handleSheetChange(e.target.value)}
+                  className="input"
+                >
+                  {sheetNames.map((name) => (
+                    <option key={name} value={name}>
+                      {name} ({sheetCounts[name] ?? 0} clientes)
+                    </option>
+                  ))}
+                </select>
+              </div>
+            )}
             <p className="text-[13px]" style={{ color: "var(--danger)" }}>
               {error}
             </p>
@@ -282,6 +332,30 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
             <p className="mb-2 text-[13px] text-ink-soft">
               {fileName} — encontré <span className="font-semibold text-ink">{rows.length}</span> clientes.
             </p>
+
+            {sheetNames.length > 1 && (
+              <div className="mb-3">
+                <label className="mb-1 block text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+                  Hoja del archivo
+                </label>
+                <select
+                  value={selectedSheet}
+                  onChange={(e) => handleSheetChange(e.target.value)}
+                  className="input"
+                >
+                  {sheetNames.map((name) => (
+                    <option key={name} value={name}>
+                      {name} ({sheetCounts[name] ?? 0} clientes)
+                    </option>
+                  ))}
+                </select>
+                <p className="mt-1 text-[11.5px] text-ink-faint">
+                  Este archivo tiene {sheetNames.length} hojas — elegí cuál importar. Si tenés clientes
+                  repartidos en varias (por mes, por ejemplo), importá una, después volvé a abrir el mismo
+                  archivo y elegí la siguiente.
+                </p>
+              </div>
+            )}
 
             <div className="mb-3 rounded-lg border border-line bg-surface-2 p-2.5 text-[11.5px]">
               <div className="mb-1 font-semibold text-ink-soft">Columnas que reconocí:</div>

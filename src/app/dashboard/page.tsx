@@ -7,6 +7,7 @@ import type { Cliente, Finanza, Ingreso, Profile, TeamCommissionRow } from "@/li
 import { currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabelShort } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import MonthlyBarChart from "@/components/monthly-bar-chart";
+import ImportTodo from "./import-todo";
 
 function initials(nombre: string) {
   return nombre.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -25,6 +26,7 @@ function lastNMonthKeys(n: number) {
 
 export default function ResumenPage() {
   const supabase = createClient();
+  const [userId, setUserId] = useState<string | null>(null);
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [finanzas, setFinanzas] = useState<Finanza[]>([]);
   const [ingresos, setIngresos] = useState<Ingreso[]>([]);
@@ -32,32 +34,35 @@ export default function ResumenPage() {
   const [referidos, setReferidos] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
 
+  async function load() {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return;
+    setUserId(user.id);
+    const mk = currentMonthKey();
+    const [{ data: c }, { data: f }, { data: i }, { data: team }, { data: refs }] = await Promise.all([
+      supabase.from("clientes").select("*"),
+      supabase.from("finanzas").select("*"),
+      supabase.from("ingresos").select("*"),
+      supabase.rpc("team_commission_summary", { target_month: mk }),
+      supabase
+        .from("profiles")
+        .select("*")
+        .eq("referred_by", user.id)
+        .order("created_at", { ascending: false })
+        .limit(5),
+    ]);
+    setClientes(c ?? []);
+    setFinanzas(f ?? []);
+    setIngresos(i ?? []);
+    setEquipo(team ?? []);
+    setReferidos(refs ?? []);
+    setLoading(false);
+  }
+
   useEffect(() => {
-    (async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
-      const mk = currentMonthKey();
-      const [{ data: c }, { data: f }, { data: i }, { data: team }, { data: refs }] = await Promise.all([
-        supabase.from("clientes").select("*"),
-        supabase.from("finanzas").select("*"),
-        supabase.from("ingresos").select("*"),
-        supabase.rpc("team_commission_summary", { target_month: mk }),
-        supabase
-          .from("profiles")
-          .select("*")
-          .eq("referred_by", user.id)
-          .order("created_at", { ascending: false })
-          .limit(5),
-      ]);
-      setClientes(c ?? []);
-      setFinanzas(f ?? []);
-      setIngresos(i ?? []);
-      setEquipo(team ?? []);
-      setReferidos(refs ?? []);
-      setLoading(false);
-    })();
+    load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -111,16 +116,19 @@ export default function ResumenPage() {
 
   return (
     <section>
-      <div className="mb-6">
-        <h2 className="font-display text-[26px] font-semibold">Resumen</h2>
-        <div className="mt-1 text-[13px] text-ink-soft">
-          {new Date().toLocaleDateString("es-AR", {
-            weekday: "long",
-            day: "numeric",
-            month: "long",
-            year: "numeric",
-          })}
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-[26px] font-semibold">Resumen</h2>
+          <div className="mt-1 text-[13px] text-ink-soft">
+            {new Date().toLocaleDateString("es-AR", {
+              weekday: "long",
+              day: "numeric",
+              month: "long",
+              year: "numeric",
+            })}
+          </div>
         </div>
+        {userId && <ImportTodo userId={userId} onDone={load} />}
       </div>
 
       {loading ? (
