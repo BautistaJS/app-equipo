@@ -1,42 +1,113 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import type { Cliente, Finanza } from "@/lib/database.types";
-import { currentMonthKey, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
+import type { Cliente, Finanza, Ingreso, Profile, TeamCommissionRow } from "@/lib/database.types";
+import { currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabelShort } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
+import MonthlyBarChart from "@/components/monthly-bar-chart";
+
+function initials(nombre: string) {
+  return nombre.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
+}
+
+function lastNMonthKeys(n: number) {
+  const out: string[] = [];
+  const d = new Date();
+  d.setDate(1);
+  for (let i = n - 1; i >= 0; i--) {
+    const dd = new Date(d.getFullYear(), d.getMonth() - i, 1);
+    out.push(dd.toISOString().slice(0, 7));
+  }
+  return out;
+}
 
 export default function ResumenPage() {
   const supabase = createClient();
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [finanzas, setFinanzas] = useState<Finanza[]>([]);
+  const [ingresos, setIngresos] = useState<Ingreso[]>([]);
+  const [equipo, setEquipo] = useState<TeamCommissionRow[]>([]);
+  const [referidos, setReferidos] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
     (async () => {
-      const [{ data: c }, { data: f }] = await Promise.all([
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+      const mk = currentMonthKey();
+      const [{ data: c }, { data: f }, { data: i }, { data: team }, { data: refs }] = await Promise.all([
         supabase.from("clientes").select("*"),
         supabase.from("finanzas").select("*"),
+        supabase.from("ingresos").select("*"),
+        supabase.rpc("team_commission_summary", { target_month: mk }),
+        supabase
+          .from("profiles")
+          .select("*")
+          .eq("referred_by", user.id)
+          .order("created_at", { ascending: false })
+          .limit(5),
       ]);
       setClientes(c ?? []);
       setFinanzas(f ?? []);
+      setIngresos(i ?? []);
+      setEquipo(team ?? []);
+      setReferidos(refs ?? []);
       setLoading(false);
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   const mk = currentMonthKey();
+
+  const ingresoSpreadMes = ingresos
+    .filter((i) => i.tipo === "spread" && i.mes === mk)
+    .reduce((s, i) => s + Number(i.monto_ars || 0), 0);
+  const ingresoCpaMes = ingresos
+    .filter((i) => i.tipo === "cpa" && i.mes === mk)
+    .reduce((s, i) => s + Number(i.monto_ars || 0), 0);
+  const ingresoTotalMes = ingresoSpreadMes + ingresoCpaMes;
+
+  const comisionDirecta = clientes
+    .filter((c) => c.calificado && c.mes_calificacion === mk)
+    .reduce((s, c) => s + Number(c.comision || 0), 0);
+  const comisionIndirecta = equipo.reduce((s, r) => s + Number(r.monto || 0), 0);
+  const aCobrar = comisionDirecta + comisionIndirecta;
+
   const gastoMes = finanzas
     .filter((f) => f.tipo === "gasto" && monthKey(f.fecha) === mk)
+    .reduce((s, f) => s + Number(f.monto || 0), 0);
+  const ahorroMes = finanzas
+    .filter((f) => f.tipo === "ahorro" && monthKey(f.fecha) === mk)
     .reduce((s, f) => s + Number(f.monto || 0), 0);
   const ahorroTotal = finanzas
     .filter((f) => f.tipo === "ahorro")
     .reduce((s, f) => s + Number(f.monto || 0), 0);
-  const fondeosNuevosMes = clientes.filter((c) => monthKey(c.fecha) === mk).length;
+
   const sinCalificar = clientes.filter((c) => !c.calificado).length;
-  const comisionMes = clientes
-    .filter((c) => c.calificado && c.mes_calificacion === mk)
-    .reduce((s, c) => s + Number(c.comision || 0), 0);
+
+  const ultimosClientes = useMemo(
+    () =>
+      clientes
+        .slice()
+        .sort((a, b) => (b.created_at < a.created_at ? -1 : 1))
+        .slice(0, 5),
+    [clientes],
+  );
+
+  const chartData = useMemo(() => {
+    const meses = lastNMonthKeys(6);
+    return meses.map((m) => {
+      const ingreso = ingresos.filter((i) => i.mes === m).reduce((s, i) => s + Number(i.monto_ars || 0), 0);
+      const gasto = finanzas
+        .filter((f) => f.tipo === "gasto" && monthKey(f.fecha) === m)
+        .reduce((s, f) => s + Number(f.monto || 0), 0);
+      return { label: monthLabelShort(m), ingreso, gasto };
+    });
+  }, [ingresos, finanzas]);
 
   return (
     <section>
@@ -55,21 +126,111 @@ export default function ResumenPage() {
       {loading ? (
         <p className="text-sm text-ink-faint">Cargando…</p>
       ) : (
-        <div className="grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
-          <KpiTile label="Gasto del mes" value={"$" + fmtMoney(gastoMes)} />
-          <KpiTile label="Ahorro acumulado" value={"$" + fmtMoney(ahorroTotal)} />
-          <KpiTile label="Fondeos nuevos (mes)" value={fondeosNuevosMes} />
-          <KpiTile
-            label="Sin calificar (total)"
-            value={sinCalificar}
-            delta="Todos los meses — hasta que cobrás la comisión"
-          />
-          <KpiTile
-            label="Comisión del mes"
-            value={"US$" + fmtMoney(comisionMes)}
-            delta={`Calificados en ${monthLabel(mk)}`}
-          />
-        </div>
+        <>
+          <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
+            <KpiTile
+              label="Ingresos del mes"
+              value={"$" + fmtMoney(ingresoTotalMes)}
+              delta={`Spread $${fmtMoney(ingresoSpreadMes)} · CPA $${fmtMoney(ingresoCpaMes)}`}
+            />
+            <KpiTile
+              label="A cobrar este mes"
+              value={"US$" + fmtMoney(aCobrar)}
+              delta={`Directo US$${fmtMoney(comisionDirecta)} · Indirecto US$${fmtMoney(comisionIndirecta)}`}
+            />
+            <KpiTile label="Gastos del mes" value={"$" + fmtMoney(gastoMes)} />
+            <KpiTile
+              label="Ahorro del mes"
+              value={"$" + fmtMoney(ahorroMes)}
+              delta={`Acumulado $${fmtMoney(ahorroTotal)}`}
+            />
+            <KpiTile
+              label="Clientes sin calificar"
+              value={sinCalificar}
+              delta="Total, todos los meses"
+            />
+          </div>
+
+          <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+            <div className="mb-3 flex items-center justify-between">
+              <h3 className="text-[15px] font-semibold">Rendimiento — últimos 6 meses</h3>
+              <Link href="/dashboard/rendimiento" className="text-[12px] font-semibold text-accent">
+                Ver rendimiento anual →
+              </Link>
+            </div>
+            <MonthlyBarChart data={chartData} />
+          </div>
+
+          <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+              <div className="flex items-center justify-between border-b border-line p-[18px]">
+                <h3 className="text-[15px] font-semibold">Últimos clientes</h3>
+                <Link href="/dashboard/clientes" className="text-[12px] font-semibold text-accent">
+                  Ver todos →
+                </Link>
+              </div>
+              <div className="flex flex-col">
+                {ultimosClientes.length === 0 ? (
+                  <p className="p-[18px] text-[13px] text-ink-faint">Todavía no cargaste clientes.</p>
+                ) : (
+                  ultimosClientes.map((c) => (
+                    <div
+                      key={c.id}
+                      className="flex items-center justify-between border-t border-line px-[18px] py-2.5 first:border-t-0"
+                    >
+                      <div>
+                        <div className="text-[13.5px] font-semibold">{c.nombre}</div>
+                        <div className="text-[11.5px] text-ink-faint">{fmtDate(c.fecha)}</div>
+                      </div>
+                      {c.calificado ? (
+                        <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
+                          Calificado
+                        </span>
+                      ) : (
+                        <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[11px] font-semibold text-warn">
+                          Nuevo
+                        </span>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+              <div className="flex items-center justify-between border-b border-line p-[18px]">
+                <h3 className="text-[15px] font-semibold">Últimos referidos</h3>
+                <Link href="/dashboard/equipo" className="text-[12px] font-semibold text-accent">
+                  Ver equipo →
+                </Link>
+              </div>
+              <div className="flex flex-col">
+                {referidos.length === 0 ? (
+                  <p className="p-[18px] text-[13px] text-ink-faint">
+                    Todavía nadie se registró invitado por vos.
+                  </p>
+                ) : (
+                  referidos.map((r) => (
+                    <div
+                      key={r.id}
+                      className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
+                    >
+                      <span className="flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full bg-accent-soft font-display text-xs font-bold text-accent">
+                        {initials(r.nombre)}
+                      </span>
+                      <div>
+                        <div className="text-[13.5px] font-semibold">{r.nombre}</div>
+                        <div className="text-[11.5px] text-ink-faint">
+                          Se unió el {fmtDate(r.created_at.slice(0, 10))}
+                        </div>
+                      </div>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+          </div>
+        </>
       )}
     </section>
   );

@@ -68,6 +68,20 @@ export type TeamCommissionRow = {
   monto: number;
 };
 
+export type HistoricoMensual = {
+  owner_id: string;
+  mes: string;
+  ingreso_spread: number;
+  ingreso_cpa: number;
+  gastos: number;
+  ahorros: number;
+  fondeos_nuevos: number;
+  clientes_calificados: number;
+  comision: number;
+  notas: string | null;
+  created_at: string;
+};
+
 export type TeamIncomeRow = {
   member_id: string;
   nombre: string;
@@ -98,6 +112,11 @@ export type Database = {
         Ingreso,
         Partial<Ingreso> & { owner_id: string; tipo: string; fecha: string; mes: string; monto_original: number; monto_ars: number },
         Partial<Ingreso>
+      >;
+      historico_mensual: TableDef<
+        HistoricoMensual,
+        Partial<HistoricoMensual> & { owner_id: string; mes: string },
+        Partial<HistoricoMensual>
       >;
     };
     Views: Record<string, never>;

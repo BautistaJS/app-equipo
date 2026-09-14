@@ -5,6 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import type { Finanza, Ingreso, TeamIncomeRow, UserSettings } from "@/lib/database.types";
 import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
+import ImportMovimientos from "./import-movimientos";
+import ImportIngresos from "./import-ingresos";
 
 const TIPO_LABEL: Record<string, string> = {
   gasto: "Gasto",
@@ -224,9 +226,17 @@ export default function FinanzasPage() {
 
   return (
     <section>
-      <div className="mb-6">
-        <h2 className="font-display text-[26px] font-semibold">Finanzas</h2>
-        <div className="mt-1 text-[13px] text-ink-soft">Ingresos, gastos, ahorros, inversiones y sueños</div>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-[26px] font-semibold">Finanzas</h2>
+          <div className="mt-1 text-[13px] text-ink-soft">Ingresos, gastos, ahorros, inversiones y sueños</div>
+        </div>
+        {userId && (
+          <div className="flex flex-wrap gap-2">
+            <ImportIngresos userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
+            <ImportMovimientos userId={userId} onDone={load} />
+          </div>
+        )}
       </div>
 
       <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">

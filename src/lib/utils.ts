@@ -17,6 +17,12 @@ export function monthLabel(key: string | null | undefined) {
   return new Date(y, m - 1, 1).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
 }
 
+export function monthLabelShort(key: string | null | undefined) {
+  if (!key) return "—";
+  const [y, m] = key.split("-").map(Number);
+  return new Date(y, m - 1, 1).toLocaleDateString("es-AR", { month: "short" }).replace(".", "");
+}
+
 export function fmtDate(iso: string | null | undefined) {
   if (!iso) return "—";
   return new Date(iso + "T00:00:00").toLocaleDateString("es-AR", {

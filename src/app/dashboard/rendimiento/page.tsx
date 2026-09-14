@@ -1,0 +1,406 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import type { Finanza, HistoricoMensual, Ingreso } from "@/lib/database.types";
+import { fmtMoney, monthKey, monthLabelShort } from "@/lib/utils";
+import KpiTile from "@/components/kpi-tile";
+import Modal from "@/components/modal";
+import MonthlyBarChart from "@/components/monthly-bar-chart";
+import ImportRendimiento from "./import-excel";
+
+type Fila = {
+  mes: string;
+  spread: number;
+  cpa: number;
+  gastos: number;
+  ahorros: number;
+  fondeosNuevos: number | null;
+  clientesCalificados: number | null;
+  comision: number | null;
+  notas: string | null;
+  fuente: "vivo" | "manual" | "vacio";
+};
+
+const emptyForm = {
+  ingreso_spread: "",
+  ingreso_cpa: "",
+  gastos: "",
+  ahorros: "",
+  fondeos_nuevos: "",
+  clientes_calificados: "",
+  comision: "",
+  notas: "",
+};
+
+export default function RendimientoAnualPage() {
+  const supabase = createClient();
+  const [userId, setUserId] = useState<string | null>(null);
+  const [ingresos, setIngresos] = useState<Ingreso[]>([]);
+  const [finanzas, setFinanzas] = useState<Finanza[]>([]);
+  const [historico, setHistorico] = useState<HistoricoMensual[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [year, setYear] = useState(new Date().getFullYear());
+
+  const [editMes, setEditMes] = useState<string | null>(null);
+  const [form, setForm] = useState(emptyForm);
+
+  async function load() {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return;
+    setUserId(user.id);
+    const [{ data: ing }, { data: fin }, { data: hist }] = await Promise.all([
+      supabase.from("ingresos").select("*"),
+      supabase.from("finanzas").select("*"),
+      supabase.from("historico_mensual").select("*"),
+    ]);
+    setIngresos(ing ?? []);
+    setFinanzas(fin ?? []);
+    setHistorico(hist ?? []);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const years = useMemo(() => {
+    const set = new Set<number>([new Date().getFullYear()]);
+    ingresos.forEach((i) => set.add(Number(i.mes.slice(0, 4))));
+    finanzas.forEach((f) => f.fecha && set.add(Number(f.fecha.slice(0, 4))));
+    historico.forEach((h) => set.add(Number(h.mes.slice(0, 4))));
+    return Array.from(set).sort((a, b) => b - a);
+  }, [ingresos, finanzas, historico]);
+
+  const filas: Fila[] = useMemo(() => {
+    const out: Fila[] = [];
+    for (let m = 1; m <= 12; m++) {
+      const mk = `${year}-${String(m).padStart(2, "0")}`;
+      const ingresosMes = ingresos.filter((i) => i.mes === mk);
+      const finanzasMes = finanzas.filter((f) => monthKey(f.fecha) === mk);
+      const hasLive = ingresosMes.length > 0 || finanzasMes.length > 0;
+      const hist = historico.find((h) => h.mes === mk);
+
+      if (hasLive) {
+        out.push({
+          mes: mk,
+          spread: ingresosMes.filter((i) => i.tipo === "spread").reduce((s, i) => s + Number(i.monto_ars || 0), 0),
+          cpa: ingresosMes.filter((i) => i.tipo === "cpa").reduce((s, i) => s + Number(i.monto_ars || 0), 0),
+          gastos: finanzasMes.filter((f) => f.tipo === "gasto").reduce((s, f) => s + Number(f.monto || 0), 0),
+          ahorros: finanzasMes.filter((f) => f.tipo === "ahorro").reduce((s, f) => s + Number(f.monto || 0), 0),
+          fondeosNuevos: null,
+          clientesCalificados: null,
+          comision: null,
+          notas: null,
+          fuente: "vivo",
+        });
+      } else if (hist) {
+        out.push({
+          mes: mk,
+          spread: Number(hist.ingreso_spread || 0),
+          cpa: Number(hist.ingreso_cpa || 0),
+          gastos: Number(hist.gastos || 0),
+          ahorros: Number(hist.ahorros || 0),
+          fondeosNuevos: hist.fondeos_nuevos,
+          clientesCalificados: hist.clientes_calificados,
+          comision: Number(hist.comision || 0),
+          notas: hist.notas,
+          fuente: "manual",
+        });
+      } else {
+        out.push({
+          mes: mk,
+          spread: 0,
+          cpa: 0,
+          gastos: 0,
+          ahorros: 0,
+          fondeosNuevos: null,
+          clientesCalificados: null,
+          comision: null,
+          notas: null,
+          fuente: "vacio",
+        });
+      }
+    }
+    return out;
+  }, [year, ingresos, finanzas, historico]);
+
+  const totalIngreso = filas.reduce((s, f) => s + f.spread + f.cpa, 0);
+  const totalGastos = filas.reduce((s, f) => s + f.gastos, 0);
+  const totalAhorros = filas.reduce((s, f) => s + f.ahorros, 0);
+  const saldo = totalIngreso - totalGastos;
+
+  function openEdit(mes: string) {
+    const hist = historico.find((h) => h.mes === mes);
+    setForm({
+      ingreso_spread: hist ? String(hist.ingreso_spread) : "",
+      ingreso_cpa: hist ? String(hist.ingreso_cpa) : "",
+      gastos: hist ? String(hist.gastos) : "",
+      ahorros: hist ? String(hist.ahorros) : "",
+      fondeos_nuevos: hist ? String(hist.fondeos_nuevos) : "",
+      clientes_calificados: hist ? String(hist.clientes_calificados) : "",
+      comision: hist ? String(hist.comision) : "",
+      notas: hist?.notas ?? "",
+    });
+    setEditMes(mes);
+  }
+
+  async function saveEdit() {
+    if (!editMes || !userId) return;
+    await supabase.from("historico_mensual").upsert(
+      {
+        owner_id: userId,
+        mes: editMes,
+        ingreso_spread: Number(form.ingreso_spread) || 0,
+        ingreso_cpa: Number(form.ingreso_cpa) || 0,
+        gastos: Number(form.gastos) || 0,
+        ahorros: Number(form.ahorros) || 0,
+        fondeos_nuevos: Number(form.fondeos_nuevos) || 0,
+        clientes_calificados: Number(form.clientes_calificados) || 0,
+        comision: Number(form.comision) || 0,
+        notas: form.notas || null,
+      },
+      { onConflict: "owner_id,mes" },
+    );
+    setEditMes(null);
+    load();
+  }
+
+  const chartData = filas.map((f) => ({
+    label: monthLabelShort(f.mes),
+    ingreso: f.spread + f.cpa,
+    gasto: f.gastos,
+  }));
+
+  return (
+    <section>
+      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+        <div>
+          <h2 className="font-display text-[26px] font-semibold">Rendimiento anual</h2>
+          <div className="mt-1 text-[13px] text-ink-soft">
+            Mes a mes, todo el año. Los meses sin carga día a día podés completarlos a mano o importarlos.
+          </div>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <select value={year} onChange={(e) => setYear(Number(e.target.value))} className="input w-auto">
+            {years.map((y) => (
+              <option key={y} value={y}>
+                {y}
+              </option>
+            ))}
+          </select>
+          {userId && <ImportRendimiento userId={userId} onDone={load} />}
+        </div>
+      </div>
+
+      {loading ? (
+        <p className="text-sm text-ink-faint">Cargando…</p>
+      ) : (
+        <>
+          <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
+            <KpiTile label={`Ingreso total ${year}`} value={"$" + fmtMoney(totalIngreso)} />
+            <KpiTile label={`Gastos ${year}`} value={"$" + fmtMoney(totalGastos)} />
+            <KpiTile label={`Ahorro ${year}`} value={"$" + fmtMoney(totalAhorros)} />
+            <KpiTile
+              label={`Saldo ${year}`}
+              value={"$" + fmtMoney(saldo)}
+              delta={saldo >= 0 ? "Positivo" : "Negativo"}
+            />
+          </div>
+
+          <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+            <h3 className="mb-3 text-[15px] font-semibold">Ingreso vs. gasto por mes</h3>
+            <MonthlyBarChart data={chartData} />
+          </div>
+
+          <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+            <div className="border-b border-line p-[18px]">
+              <h3 className="text-[15px] font-semibold">Detalle mensual — {year}</h3>
+              <div className="mt-0.5 text-[12px] text-ink-soft">
+                &ldquo;En vivo&rdquo; = cargado día a día en Finanzas. &ldquo;Manual&rdquo; = cargado o
+                importado acá para completar el histórico.
+              </div>
+            </div>
+            <div className="overflow-x-auto border-t border-line">
+              <table className="w-full text-[13px]">
+                <thead>
+                  <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
+                    <Th>Mes</Th>
+                    <Th>Spread</Th>
+                    <Th>CPA</Th>
+                    <Th>Ingreso total</Th>
+                    <Th>Gastos</Th>
+                    <Th>Ahorros</Th>
+                    <Th>Fondeos</Th>
+                    <Th>Calif.</Th>
+                    <Th>Fuente</Th>
+                    <Th></Th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {filas.map((f) => (
+                    <tr key={f.mes} className="border-t border-line hover:bg-surface-2">
+                      <Td className="font-semibold">{monthLabelShort(f.mes)}</Td>
+                      <Td className="num">${fmtMoney(f.spread)}</Td>
+                      <Td className="num">${fmtMoney(f.cpa)}</Td>
+                      <Td className="num font-semibold">${fmtMoney(f.spread + f.cpa)}</Td>
+                      <Td className="num" style={{ color: "var(--danger)" }}>
+                        ${fmtMoney(f.gastos)}
+                      </Td>
+                      <Td className="num">${fmtMoney(f.ahorros)}</Td>
+                      <Td className="text-ink-faint">{f.fondeosNuevos ?? "—"}</Td>
+                      <Td className="text-ink-faint">{f.clientesCalificados ?? "—"}</Td>
+                      <Td>
+                        {f.fuente === "vivo" ? (
+                          <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
+                            En vivo
+                          </span>
+                        ) : f.fuente === "manual" ? (
+                          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+                            Manual
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold text-ink-faint">
+                            Sin datos
+                          </span>
+                        )}
+                      </Td>
+                      <Td>
+                        {f.fuente !== "vivo" && (
+                          <button onClick={() => openEdit(f.mes)} className="icon-btn" title="Cargar / editar">
+                            ✎
+                          </button>
+                        )}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </>
+      )}
+
+      <Modal
+        open={!!editMes}
+        title={editMes ? `Cargar ${monthLabelShort(editMes)} ${year}` : ""}
+        onClose={() => setEditMes(null)}
+      >
+        <div className="grid grid-cols-2 gap-2.5">
+          <Field label="Ingreso Spread (ARS)">
+            <input
+              type="number"
+              value={form.ingreso_spread}
+              onChange={(e) => setForm({ ...form, ingreso_spread: e.target.value })}
+              className="input"
+            />
+          </Field>
+          <Field label="Ingreso CPA (ARS)">
+            <input
+              type="number"
+              value={form.ingreso_cpa}
+              onChange={(e) => setForm({ ...form, ingreso_cpa: e.target.value })}
+              className="input"
+            />
+          </Field>
+          <Field label="Gastos (ARS)">
+            <input
+              type="number"
+              value={form.gastos}
+              onChange={(e) => setForm({ ...form, gastos: e.target.value })}
+              className="input"
+            />
+          </Field>
+          <Field label="Ahorros (ARS)">
+            <input
+              type="number"
+              value={form.ahorros}
+              onChange={(e) => setForm({ ...form, ahorros: e.target.value })}
+              className="input"
+            />
+          </Field>
+          <Field label="Fondeos nuevos">
+            <input
+              type="number"
+              value={form.fondeos_nuevos}
+              onChange={(e) => setForm({ ...form, fondeos_nuevos: e.target.value })}
+              className="input"
+            />
+          </Field>
+          <Field label="Clientes calificados">
+            <input
+              type="number"
+              value={form.clientes_calificados}
+              onChange={(e) => setForm({ ...form, clientes_calificados: e.target.value })}
+              className="input"
+            />
+          </Field>
+          <Field label="Comisión cobrada (USD)">
+            <input
+              type="number"
+              value={form.comision}
+              onChange={(e) => setForm({ ...form, comision: e.target.value })}
+              className="input"
+            />
+          </Field>
+          <Field label="Notas" className="col-span-2">
+            <input
+              value={form.notas}
+              onChange={(e) => setForm({ ...form, notas: e.target.value })}
+              className="input"
+              placeholder="Opcional"
+            />
+          </Field>
+        </div>
+        <div className="mt-5 flex justify-between">
+          <button onClick={() => setEditMes(null)} className="btn-ghost">
+            Cancelar
+          </button>
+          <button onClick={saveEdit} className="btn-primary">
+            Guardar
+          </button>
+        </div>
+      </Modal>
+    </section>
+  );
+}
+
+function Field({
+  label,
+  children,
+  className = "",
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">{label}</label>
+      {children}
+    </div>
+  );
+}
+
+function Th({ children }: { children?: React.ReactNode }) {
+  return <th className="whitespace-nowrap px-3.5 py-2.5 text-left font-semibold">{children}</th>;
+}
+
+function Td({
+  children,
+  className = "",
+  style,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <td className={`whitespace-nowrap px-3.5 py-2.5 align-middle ${className}`} style={style}>
+      {children}
+    </td>
+  );
+}

@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 const NAV = [
   { href: "/dashboard", label: "Resumen" },
   { href: "/dashboard/finanzas", label: "Finanzas" },
+  { href: "/dashboard/rendimiento", label: "Rendimiento anual" },
   { href: "/dashboard/clientes", label: "Clientes" },
   { href: "/dashboard/equipo", label: "Equipo" },
 ];
