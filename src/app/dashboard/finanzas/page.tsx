@@ -537,9 +537,9 @@ export default function FinanzasPage() {
       <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line p-[18px]">
           <div>
-            <h3 className="text-[15px] font-semibold">Ranking del equipo — cuánto vamos ganando</h3>
+            <h3 className="text-[15px] font-semibold">Ranking general — cuánto vamos ganando</h3>
             <div className="mt-0.5 text-[12px] text-ink-soft">
-              Vos y tu red, por nombre de cuenta. Solo se comparte ingreso (spread + CPA), no gastos.
+              Todo el equipo, por nombre de cuenta. Solo se comparte ingreso (spread + CPA), no gastos.
             </div>
           </div>
           <input
@@ -549,43 +549,65 @@ export default function FinanzasPage() {
             className="input w-auto"
           />
         </div>
-        <div className="overflow-x-auto border-t border-line">
-          <table className="w-full text-[13px]">
-            <thead>
-              <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
-                <Th>#</Th>
-                <Th>Cuenta</Th>
-                <Th>Nivel</Th>
-                <Th>Spread</Th>
-                <Th>CPA</Th>
-                <Th>Total</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {equipoRanking.length === 0 ? (
-                <tr>
-                  <td colSpan={6} className="p-6 text-center text-ink-faint">
-                    Sin ingresos cargados por el equipo en {monthLabel(equipoMes)}.
-                  </td>
-                </tr>
-              ) : (
-                equipoRanking.map((r, idx) => (
-                  <tr key={r.member_id} className="border-t border-line hover:bg-surface-2">
-                    <Td className="text-ink-faint">{idx + 1}</Td>
-                    <Td className="font-semibold">
-                      {r.nombre}
-                      {r.member_id === userId ? " (vos)" : ""}
-                    </Td>
-                    <Td className="text-ink-faint">{r.depth === 0 ? "—" : `Nivel ${r.depth}`}</Td>
-                    <Td className="num">${fmtMoney(r.spread)}</Td>
-                    <Td className="num">${fmtMoney(r.cpa)}</Td>
-                    <Td className="num font-semibold">${fmtMoney(r.total)}</Td>
+
+        {equipoRanking.length === 0 ? (
+          <p className="p-6 text-center text-[13px] text-ink-faint">
+            Sin ingresos cargados por el equipo en {monthLabel(equipoMes)}.
+          </p>
+        ) : (
+          <>
+            <div className="hidden overflow-x-auto border-t border-line sm:block">
+              <table className="w-full text-[13px]">
+                <thead>
+                  <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
+                    <Th>#</Th>
+                    <Th>Cuenta</Th>
+                    <Th>Spread</Th>
+                    <Th>CPA</Th>
+                    <Th>Total</Th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody>
+                  {equipoRanking.map((r, idx) => (
+                    <tr
+                      key={r.member_id}
+                      className={`border-t border-line hover:bg-surface-2 ${r.member_id === userId ? "bg-accent-soft/40" : ""}`}
+                    >
+                      <Td className="text-ink-faint">{idx + 1}</Td>
+                      <Td className="font-semibold">
+                        {r.nombre}
+                        {r.member_id === userId ? " (vos)" : ""}
+                      </Td>
+                      <Td className="num">${fmtMoney(r.spread)}</Td>
+                      <Td className="num">${fmtMoney(r.cpa)}</Td>
+                      <Td className="num font-semibold">${fmtMoney(r.total)}</Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex flex-col gap-2 border-t border-line p-[18px] sm:hidden">
+              {equipoRanking.map((r, idx) => (
+                <div
+                  key={r.member_id}
+                  className={`rounded-lg border border-line p-3 ${r.member_id === userId ? "bg-accent-soft" : "bg-surface"}`}
+                >
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold">
+                      {idx + 1}. {r.nombre}
+                      {r.member_id === userId ? " (vos)" : ""}
+                    </span>
+                    <span className="num font-semibold">${fmtMoney(r.total)}</span>
+                  </div>
+                  <div className="mt-1 text-[12px] text-ink-soft">
+                    Spread ${fmtMoney(r.spread)} · CPA ${fmtMoney(r.cpa)}
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
@@ -593,46 +615,69 @@ export default function FinanzasPage() {
           <h3 className="text-[15px] font-semibold">Tu ranking mensual</h3>
           <div className="mt-0.5 text-[12px] text-ink-soft">Tus meses ordenados de mayor a menor ingreso (spread + CPA)</div>
         </div>
-        <div className="overflow-x-auto border-t border-line">
-          <table className="w-full text-[13px]">
-            <thead>
-              <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
-                <Th>#</Th>
-                <Th>Mes</Th>
-                <Th>Spread</Th>
-                <Th>CPA</Th>
-                <Th>Ingreso total</Th>
-                <Th>Gastos</Th>
-                <Th>Saldo</Th>
-              </tr>
-            </thead>
-            <tbody>
-              {ranking.length === 0 ? (
-                <tr>
-                  <td colSpan={7} className="p-6 text-center text-ink-faint">
-                    Todavía no hay ingresos cargados.
-                  </td>
-                </tr>
-              ) : (
-                ranking.map((r, idx) => (
-                  <tr key={r.mes} className="border-t border-line hover:bg-surface-2">
-                    <Td className="text-ink-faint">{idx + 1}</Td>
-                    <Td className="font-semibold">{monthLabel(r.mes)}</Td>
-                    <Td className="num">${fmtMoney(r.spread)}</Td>
-                    <Td className="num">${fmtMoney(r.cpa)}</Td>
-                    <Td className="num font-semibold">${fmtMoney(r.total)}</Td>
-                    <Td className="num" style={{ color: "var(--danger)" }}>
-                      ${fmtMoney(r.gasto)}
-                    </Td>
-                    <Td className="num" style={{ color: r.saldo >= 0 ? "var(--success)" : "var(--danger)" }}>
-                      ${fmtMoney(r.saldo)}
-                    </Td>
+        {ranking.length === 0 ? (
+          <p className="border-t border-line p-6 text-center text-[13px] text-ink-faint">
+            Todavía no hay ingresos cargados.
+          </p>
+        ) : (
+          <>
+            <div className="hidden overflow-x-auto border-t border-line sm:block">
+              <table className="w-full text-[13px]">
+                <thead>
+                  <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
+                    <Th>#</Th>
+                    <Th>Mes</Th>
+                    <Th>Spread</Th>
+                    <Th>CPA</Th>
+                    <Th>Ingreso total</Th>
+                    <Th>Gastos</Th>
+                    <Th>Saldo</Th>
                   </tr>
-                ))
-              )}
-            </tbody>
-          </table>
-        </div>
+                </thead>
+                <tbody>
+                  {ranking.map((r, idx) => (
+                    <tr key={r.mes} className="border-t border-line hover:bg-surface-2">
+                      <Td className="text-ink-faint">{idx + 1}</Td>
+                      <Td className="font-semibold">{monthLabel(r.mes)}</Td>
+                      <Td className="num">${fmtMoney(r.spread)}</Td>
+                      <Td className="num">${fmtMoney(r.cpa)}</Td>
+                      <Td className="num font-semibold">${fmtMoney(r.total)}</Td>
+                      <Td className="num" style={{ color: "var(--danger)" }}>
+                        ${fmtMoney(r.gasto)}
+                      </Td>
+                      <Td className="num" style={{ color: r.saldo >= 0 ? "var(--success)" : "var(--danger)" }}>
+                        ${fmtMoney(r.saldo)}
+                      </Td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+
+            <div className="flex flex-col gap-2 border-t border-line p-[18px] sm:hidden">
+              {ranking.map((r, idx) => (
+                <div key={r.mes} className="rounded-lg border border-line p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold">
+                      {idx + 1}. {monthLabel(r.mes)}
+                    </span>
+                    <span className="num font-semibold">${fmtMoney(r.total)}</span>
+                  </div>
+                  <div className="mt-1 text-[12px] text-ink-soft">
+                    Spread ${fmtMoney(r.spread)} · CPA ${fmtMoney(r.cpa)}
+                  </div>
+                  <div className="mt-1 text-[12px]">
+                    <span style={{ color: "var(--danger)" }}>Gastos ${fmtMoney(r.gasto)}</span>
+                    {" · "}
+                    <span style={{ color: r.saldo >= 0 ? "var(--success)" : "var(--danger)" }}>
+                      Saldo ${fmtMoney(r.saldo)}
+                    </span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       <form
