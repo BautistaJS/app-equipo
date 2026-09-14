@@ -16,7 +16,7 @@ export default function EquipoPage() {
   const [rows, setRows] = useState<TeamCommissionRow[]>([]);
   const [niveles, setNiveles] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
-  const [misPropios, setMisPropios] = useState({ qualified: 0, commission: 0 });
+  const [misPropios, setMisPropios] = useState({ qualified: 0, commission: 0, pendientes: 0 });
 
   const mk = currentMonthKey();
 
@@ -26,17 +26,23 @@ export default function EquipoPage() {
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    const [{ data: profile }, { data: team }, { data: settings }, { data: misClientes }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-      supabase.rpc("team_commission_summary", { target_month: mk }),
-      supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
-      supabase
-        .from("clientes")
-        .select("comision")
-        .eq("owner_id", user.id)
-        .eq("calificado", true)
-        .eq("mes_calificacion", mk),
-    ]);
+    const [{ data: profile }, { data: team }, { data: settings }, { data: misClientes }, { count: misPendientes }] =
+      await Promise.all([
+        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+        supabase.rpc("team_commission_summary", { target_month: mk }),
+        supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
+        supabase
+          .from("clientes")
+          .select("comision")
+          .eq("owner_id", user.id)
+          .eq("calificado", true)
+          .eq("mes_calificacion", mk),
+        supabase
+          .from("clientes")
+          .select("id", { count: "exact", head: true })
+          .eq("owner_id", user.id)
+          .eq("calificado", false),
+      ]);
 
     setMe(profile ?? null);
     setRows(team ?? []);
@@ -44,6 +50,7 @@ export default function EquipoPage() {
     setMisPropios({
       qualified: misClientes?.length ?? 0,
       commission: (misClientes ?? []).reduce((s, c) => s + Number(c.comision || 0), 0),
+      pendientes: misPendientes ?? 0,
     });
     setLoading(false);
   }
@@ -80,12 +87,11 @@ export default function EquipoPage() {
   const depthsPresent = Array.from(new Set(rows.map((r) => r.depth))).sort((a, b) => a - b);
   const porNivel = depthsPresent.map((depth) => {
     const miembrosNivel = rows.filter((r) => r.depth === depth);
-    const calificaron = miembrosNivel.filter((r) => r.qualified_count > 0).length;
     return {
       depth,
-      total: miembrosNivel.length,
-      calificaron,
-      pendientes: miembrosNivel.length - calificaron,
+      personas: miembrosNivel.length,
+      calificados: miembrosNivel.reduce((s, r) => s + r.qualified_count, 0),
+      pendientes: miembrosNivel.reduce((s, r) => s + r.clientes_pendientes, 0),
       rate: niveles[String(depth)] ?? 0,
     };
   });
@@ -118,8 +124,8 @@ export default function EquipoPage() {
             <div className="border-b border-line p-[18px]">
               <h3 className="text-[15px] font-semibold">Indirectos por nivel</h3>
               <div className="mt-0.5 text-[12px] text-ink-soft">
-                Cuántos tenés en cada nivel, sin importar si ya calificaron — así sabés a cuántos les
-                falta
+                Personas en cada nivel, y sus clientes calificados vs. pendientes — un miembro del
+                equipo cuenta desde que se une, calificado/pendiente es de sus clientes
               </div>
             </div>
             <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3 p-[18px]">
@@ -134,9 +140,11 @@ export default function EquipoPage() {
                       </span>
                       <span className="text-[11px] font-semibold text-ink-faint">US${n.rate}/calif.</span>
                     </div>
-                    <div className="font-display text-2xl font-semibold">{n.total}</div>
-                    <div className="mt-1 flex gap-3 text-[12px]">
-                      <span className="text-success">{n.calificaron} calificaron</span>
+                    <div className="font-display text-2xl font-semibold">
+                      {n.personas} <span className="text-sm font-normal text-ink-faint">persona{n.personas === 1 ? "" : "s"}</span>
+                    </div>
+                    <div className="mt-1.5 flex gap-3 text-[12px]">
+                      <span className="text-success">{n.calificados} clientes calif.</span>
                       <span className="text-warn">{n.pendientes} pendientes</span>
                     </div>
                   </div>
@@ -175,7 +183,8 @@ export default function EquipoPage() {
                         </div>
                       </div>
                       <div className="ml-auto text-right text-[12px] text-ink-soft">
-                        <span className="num font-semibold text-ink">{r.qualified_count}</span> calif. este mes ·{" "}
+                        <span className="num font-semibold text-ink">{r.qualified_count}</span> calif. ·{" "}
+                        <span className="num font-semibold text-warn">{r.clientes_pendientes}</span> pend. ·{" "}
                         <span className="num font-semibold text-ink">US${fmtMoney(r.monto)}</span>
                       </div>
                     </div>
@@ -249,6 +258,7 @@ export default function EquipoPage() {
                     <th className="px-3.5 py-2.5 text-left font-semibold">Nombre</th>
                     <th className="px-3.5 py-2.5 text-left font-semibold">Invitado por</th>
                     <th className="px-3.5 py-2.5 text-left font-semibold">Calificados (mes)</th>
+                    <th className="px-3.5 py-2.5 text-left font-semibold">Pendientes</th>
                     <th className="px-3.5 py-2.5 text-left font-semibold">Comisión propia (mes)</th>
                   </tr>
                 </thead>
@@ -258,6 +268,7 @@ export default function EquipoPage() {
                       <td className="px-3.5 py-2.5 font-semibold">{me.nombre} (vos)</td>
                       <td className="px-3.5 py-2.5 text-ink-faint">—</td>
                       <td className="num px-3.5 py-2.5">{misPropios.qualified}</td>
+                      <td className="num px-3.5 py-2.5 text-warn">{misPropios.pendientes}</td>
                       <td className="num px-3.5 py-2.5">US${fmtMoney(misPropios.commission)}</td>
                     </tr>
                   )}
@@ -268,6 +279,7 @@ export default function EquipoPage() {
                         {r.referred_by === me?.id ? me?.nombre : "—"}
                       </td>
                       <td className="num px-3.5 py-2.5">{r.qualified_count}</td>
+                      <td className="num px-3.5 py-2.5 text-warn">{r.clientes_pendientes}</td>
                       <td className="num px-3.5 py-2.5">US${fmtMoney(r.own_commission_sum)}</td>
                     </tr>
                   ))}

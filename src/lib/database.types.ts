@@ -36,12 +36,33 @@ export type Settings = {
   comision_indirecta: Record<string, number>;
 };
 
+export type UserSettings = {
+  owner_id: string;
+  usd_rate: number;
+  ahorro_pct_default: number;
+};
+
+export type Ingreso = {
+  id: string;
+  owner_id: string;
+  tipo: "spread" | "cpa";
+  fecha: string;
+  mes: string;
+  moneda: "ARS" | "USD";
+  monto_original: number;
+  monto_ars: number;
+  ahorro_pct: number | null;
+  ahorro_monto: number | null;
+  created_at: string;
+};
+
 export type TeamCommissionRow = {
   member_id: string;
   nombre: string;
   depth: number;
   referred_by: string | null;
   qualified_count: number;
+  clientes_pendientes: number;
   own_commission_sum: number;
   rate: number;
   monto: number;
@@ -63,6 +84,12 @@ export type Database = {
       clientes: TableDef<Cliente, Partial<Cliente> & { owner_id: string; nombre: string }, Partial<Cliente>>;
       finanzas: TableDef<Finanza, Partial<Finanza> & { owner_id: string; tipo: string; monto: number }, Partial<Finanza>>;
       settings: TableDef<Settings, Partial<Settings>, Partial<Settings>>;
+      user_settings: TableDef<UserSettings, Partial<UserSettings> & { owner_id: string }, Partial<UserSettings>>;
+      ingresos: TableDef<
+        Ingreso,
+        Partial<Ingreso> & { owner_id: string; tipo: string; fecha: string; mes: string; monto_original: number; monto_ars: number },
+        Partial<Ingreso>
+      >;
     };
     Views: Record<string, never>;
     Functions: {

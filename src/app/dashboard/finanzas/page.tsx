@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Finanza } from "@/lib/database.types";
+import type { Finanza, Ingreso, UserSettings } from "@/lib/database.types";
 import { CATEGORIAS_GASTO, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 
@@ -16,6 +16,12 @@ const TIPO_LABEL: Record<string, string> = {
 export default function FinanzasPage() {
   const supabase = createClient();
   const [finanzas, setFinanzas] = useState<Finanza[]>([]);
+  const [ingresos, setIngresos] = useState<Ingreso[]>([]);
+  const [userSettings, setUserSettings] = useState<UserSettings>({
+    owner_id: "",
+    usd_rate: 1570,
+    ahorro_pct_default: 20,
+  });
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
 
@@ -36,13 +42,40 @@ export default function FinanzasPage() {
     monto: "",
   });
 
+  const [spreadForm, setSpreadForm] = useState({
+    fecha: new Date().toISOString().slice(0, 10),
+    monto: "",
+    moneda: "ARS" as "ARS" | "USD",
+    pctModo: "default" as "default" | "custom",
+    pctCustom: "",
+  });
+
+  const [cpaForm, setCpaForm] = useState({
+    mes: new Date().toISOString().slice(0, 7),
+    monto: "",
+    moneda: "ARS" as "ARS" | "USD",
+  });
+
   async function load() {
     const {
       data: { user },
     } = await supabase.auth.getUser();
-    setUserId(user?.id ?? null);
-    const { data } = await supabase.from("finanzas").select("*").order("fecha", { ascending: false });
-    setFinanzas(data ?? []);
+    if (!user) return;
+    setUserId(user.id);
+
+    const [{ data: fin }, { data: ing }, { data: settings }] = await Promise.all([
+      supabase.from("finanzas").select("*").order("fecha", { ascending: false }),
+      supabase.from("ingresos").select("*").order("fecha", { ascending: false }),
+      supabase.from("user_settings").select("*").eq("owner_id", user.id).maybeSingle(),
+    ]);
+
+    setFinanzas(fin ?? []);
+    setIngresos(ing ?? []);
+    if (settings) {
+      setUserSettings(settings);
+    } else {
+      setUserSettings({ owner_id: user.id, usd_rate: 1570, ahorro_pct_default: 20 });
+    }
     setLoading(false);
   }
 
@@ -50,6 +83,16 @@ export default function FinanzasPage() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  async function saveUserSettings(next: UserSettings) {
+    setUserSettings(next);
+    if (!userId) return;
+    await supabase.from("user_settings").upsert({ ...next, owner_id: userId });
+  }
+
+  function toArs(monto: number, moneda: "ARS" | "USD") {
+    return moneda === "USD" ? monto * userSettings.usd_rate : monto;
+  }
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -71,6 +114,67 @@ export default function FinanzasPage() {
     load();
   }
 
+  const spreadPct =
+    spreadForm.pctModo === "custom" ? Number(spreadForm.pctCustom) || 0 : userSettings.ahorro_pct_default;
+  const spreadMontoArs = toArs(Number(spreadForm.monto) || 0, spreadForm.moneda);
+  const spreadAhorroPreview = Math.round(spreadMontoArs * (spreadPct / 100) * 100) / 100;
+
+  async function handleAddSpread(e: React.FormEvent) {
+    e.preventDefault();
+    if (!userId || !spreadForm.monto) return;
+    const montoOriginal = Number(spreadForm.monto);
+    const montoArs = toArs(montoOriginal, spreadForm.moneda);
+    const ahorroMonto = Math.round(montoArs * (spreadPct / 100) * 100) / 100;
+
+    await supabase.from("ingresos").insert({
+      owner_id: userId,
+      tipo: "spread",
+      fecha: spreadForm.fecha,
+      mes: spreadForm.fecha.slice(0, 7),
+      moneda: spreadForm.moneda,
+      monto_original: montoOriginal,
+      monto_ars: montoArs,
+      ahorro_pct: spreadPct,
+      ahorro_monto: ahorroMonto,
+    });
+    await supabase.from("finanzas").insert({
+      owner_id: userId,
+      tipo: "ahorro",
+      fecha: spreadForm.fecha,
+      categoria: "Ahorro automático",
+      descripcion: `${spreadPct}% automático de ingreso spread`,
+      monto: ahorroMonto,
+    });
+
+    setSpreadForm({ ...spreadForm, monto: "" });
+    load();
+  }
+
+  async function handleAddCpa(e: React.FormEvent) {
+    e.preventDefault();
+    if (!userId || !cpaForm.monto) return;
+    const montoOriginal = Number(cpaForm.monto);
+    const montoArs = toArs(montoOriginal, cpaForm.moneda);
+
+    await supabase.from("ingresos").insert({
+      owner_id: userId,
+      tipo: "cpa",
+      fecha: cpaForm.mes + "-01",
+      mes: cpaForm.mes,
+      moneda: cpaForm.moneda,
+      monto_original: montoOriginal,
+      monto_ars: montoArs,
+    });
+
+    setCpaForm({ ...cpaForm, monto: "" });
+    load();
+  }
+
+  async function handleDeleteIngreso(id: string) {
+    await supabase.from("ingresos").delete().eq("id", id);
+    load();
+  }
+
   const meses = useMemo(
     () => Array.from(new Set(finanzas.map((f) => monthKey(f.fecha)).filter(Boolean) as string[])).sort().reverse(),
     [finanzas],
@@ -86,11 +190,299 @@ export default function FinanzasPage() {
   const totalPorTipo = (tipo: string) =>
     finanzas.filter((f) => f.tipo === tipo).reduce((s, f) => s + Number(f.monto || 0), 0);
 
+  const spreadEntries = ingresos.filter((i) => i.tipo === "spread").sort((a, b) => (b.fecha < a.fecha ? -1 : 1));
+  const cpaEntries = ingresos.filter((i) => i.tipo === "cpa").sort((a, b) => (b.mes < a.mes ? -1 : 1));
+
+  const ranking = useMemo(() => {
+    const mesesSet = new Set<string>([
+      ...ingresos.map((i) => i.mes),
+      ...finanzas.map((f) => monthKey(f.fecha)).filter(Boolean) as string[],
+    ]);
+    const rows = Array.from(mesesSet).map((mk) => {
+      const spread = ingresos.filter((i) => i.tipo === "spread" && i.mes === mk).reduce((s, i) => s + Number(i.monto_ars || 0), 0);
+      const cpa = ingresos.filter((i) => i.tipo === "cpa" && i.mes === mk).reduce((s, i) => s + Number(i.monto_ars || 0), 0);
+      const gasto = finanzas.filter((f) => f.tipo === "gasto" && monthKey(f.fecha) === mk).reduce((s, f) => s + Number(f.monto || 0), 0);
+      return { mes: mk, spread, cpa, total: spread + cpa, gasto, saldo: spread + cpa - gasto };
+    });
+    return rows.sort((a, b) => b.total - a.total);
+  }, [ingresos, finanzas]);
+
   return (
     <section>
       <div className="mb-6">
         <h2 className="font-display text-[26px] font-semibold">Finanzas</h2>
-        <div className="mt-1 text-[13px] text-ink-soft">Gastos, ahorros, inversiones y sueños</div>
+        <div className="mt-1 text-[13px] text-ink-soft">Ingresos, gastos, ahorros, inversiones y sueños</div>
+      </div>
+
+      <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+        <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+          <div className="border-b border-line p-[18px]">
+            <h3 className="text-[15px] font-semibold">Ingreso diario — Spread</h3>
+            <div className="mt-0.5 text-[12px] text-ink-soft">Se separa un % para el ahorro apenas cae</div>
+          </div>
+          <form onSubmit={handleAddSpread} className="grid grid-cols-2 gap-2.5 p-[18px]">
+            <Field label="Fecha">
+              <input
+                type="date"
+                required
+                value={spreadForm.fecha}
+                onChange={(e) => setSpreadForm({ ...spreadForm, fecha: e.target.value })}
+                className="input"
+              />
+            </Field>
+            <Field label="Ingreso del día">
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                required
+                value={spreadForm.monto}
+                onChange={(e) => setSpreadForm({ ...spreadForm, monto: e.target.value })}
+                className="input"
+              />
+            </Field>
+            <Field label="Moneda">
+              <select
+                value={spreadForm.moneda}
+                onChange={(e) => setSpreadForm({ ...spreadForm, moneda: e.target.value as "ARS" | "USD" })}
+                className="input"
+              >
+                <option value="ARS">Pesos (ARS)</option>
+                <option value="USD">Dólares (USD)</option>
+              </select>
+            </Field>
+            <Field label="1 USD = $ ARS">
+              <input
+                type="number"
+                step="1"
+                min="1"
+                value={userSettings.usd_rate}
+                onChange={(e) => saveUserSettings({ ...userSettings, usd_rate: Number(e.target.value) || 1 })}
+                className="input"
+              />
+            </Field>
+            <Field label="% a ahorro">
+              <select
+                value={spreadForm.pctModo}
+                onChange={(e) => setSpreadForm({ ...spreadForm, pctModo: e.target.value as "default" | "custom" })}
+                className="input"
+              >
+                <option value="default">{userSettings.ahorro_pct_default}% (default)</option>
+                <option value="custom">Personalizado…</option>
+              </select>
+            </Field>
+            {spreadForm.pctModo === "custom" ? (
+              <Field label="% personalizado">
+                <input
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="100"
+                  value={spreadForm.pctCustom}
+                  onChange={(e) => setSpreadForm({ ...spreadForm, pctCustom: e.target.value })}
+                  className="input"
+                  placeholder="Ej: 30"
+                />
+              </Field>
+            ) : (
+              <Field label="% por defecto">
+                <input
+                  type="number"
+                  step="1"
+                  min="0"
+                  max="100"
+                  value={userSettings.ahorro_pct_default}
+                  onChange={(e) =>
+                    saveUserSettings({ ...userSettings, ahorro_pct_default: Number(e.target.value) || 0 })
+                  }
+                  className="input"
+                />
+              </Field>
+            )}
+            <div className="col-span-2 flex items-center justify-between rounded-lg bg-accent-soft px-3.5 py-2.5">
+              <div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-accent">
+                  {spreadPct}% a ahorro (ARS)
+                </div>
+                <div className="num text-lg font-semibold text-accent">${fmtMoney(spreadAhorroPreview)}</div>
+              </div>
+              <button type="submit" className="btn-primary">
+                Registrar ingreso
+              </button>
+            </div>
+          </form>
+          <div className="overflow-x-auto border-t border-line">
+            <table className="w-full text-[13px]">
+              <thead>
+                <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
+                  <Th>Fecha</Th>
+                  <Th>Original</Th>
+                  <Th>En ARS</Th>
+                  <Th>% ahorro</Th>
+                  <Th>Ahorro</Th>
+                  <Th></Th>
+                </tr>
+              </thead>
+              <tbody>
+                {spreadEntries.length === 0 ? (
+                  <tr>
+                    <td colSpan={6} className="p-6 text-center text-ink-faint">
+                      Sin ingresos de spread todavía.
+                    </td>
+                  </tr>
+                ) : (
+                  spreadEntries.map((i) => (
+                    <tr key={i.id} className="border-t border-line hover:bg-surface-2">
+                      <Td>{fmtDate(i.fecha)}</Td>
+                      <Td className="num">
+                        {i.moneda === "USD" ? "US$" : "$"}
+                        {fmtMoney(i.monto_original)}
+                      </Td>
+                      <Td className="num">${fmtMoney(i.monto_ars)}</Td>
+                      <Td className="text-ink-faint">{i.ahorro_pct}%</Td>
+                      <Td className="num" style={{ color: "var(--success)" }}>
+                        ${fmtMoney(i.ahorro_monto)}
+                      </Td>
+                      <Td>
+                        <button onClick={() => handleDeleteIngreso(i.id)} className="icon-btn text-danger" title="Eliminar">
+                          🗑
+                        </button>
+                      </Td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+          <div className="border-b border-line p-[18px]">
+            <h3 className="text-[15px] font-semibold">Ingreso mensual — CPA</h3>
+            <div className="mt-0.5 text-[12px] text-ink-soft">Comisión mensual por cuentas calificadas</div>
+          </div>
+          <form onSubmit={handleAddCpa} className="grid grid-cols-2 gap-2.5 p-[18px]">
+            <Field label="Mes">
+              <input
+                type="month"
+                required
+                value={cpaForm.mes}
+                onChange={(e) => setCpaForm({ ...cpaForm, mes: e.target.value })}
+                className="input"
+              />
+            </Field>
+            <Field label="Monto CPA">
+              <input
+                type="number"
+                step="0.01"
+                min="0"
+                required
+                value={cpaForm.monto}
+                onChange={(e) => setCpaForm({ ...cpaForm, monto: e.target.value })}
+                className="input"
+              />
+            </Field>
+            <Field label="Moneda" className="col-span-2">
+              <select
+                value={cpaForm.moneda}
+                onChange={(e) => setCpaForm({ ...cpaForm, moneda: e.target.value as "ARS" | "USD" })}
+                className="input"
+              >
+                <option value="ARS">Pesos (ARS)</option>
+                <option value="USD">Dólares (USD)</option>
+              </select>
+            </Field>
+            <div className="col-span-2 flex justify-end">
+              <button type="submit" className="btn-primary">
+                Registrar CPA
+              </button>
+            </div>
+          </form>
+          <div className="overflow-x-auto border-t border-line">
+            <table className="w-full text-[13px]">
+              <thead>
+                <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
+                  <Th>Mes</Th>
+                  <Th>Original</Th>
+                  <Th>En ARS</Th>
+                  <Th></Th>
+                </tr>
+              </thead>
+              <tbody>
+                {cpaEntries.length === 0 ? (
+                  <tr>
+                    <td colSpan={4} className="p-6 text-center text-ink-faint">
+                      Sin ingresos CPA todavía.
+                    </td>
+                  </tr>
+                ) : (
+                  cpaEntries.map((i) => (
+                    <tr key={i.id} className="border-t border-line hover:bg-surface-2">
+                      <Td className="font-semibold">{monthLabel(i.mes)}</Td>
+                      <Td className="num">
+                        {i.moneda === "USD" ? "US$" : "$"}
+                        {fmtMoney(i.monto_original)}
+                      </Td>
+                      <Td className="num">${fmtMoney(i.monto_ars)}</Td>
+                      <Td>
+                        <button onClick={() => handleDeleteIngreso(i.id)} className="icon-btn text-danger" title="Eliminar">
+                          🗑
+                        </button>
+                      </Td>
+                    </tr>
+                  ))
+                )}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+        <div className="border-b border-line p-[18px]">
+          <h3 className="text-[15px] font-semibold">Ranking general — cuánto vamos ganando</h3>
+          <div className="mt-0.5 text-[12px] text-ink-soft">Meses ordenados de mayor a menor ingreso (spread + CPA)</div>
+        </div>
+        <div className="overflow-x-auto border-t border-line">
+          <table className="w-full text-[13px]">
+            <thead>
+              <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
+                <Th>#</Th>
+                <Th>Mes</Th>
+                <Th>Spread</Th>
+                <Th>CPA</Th>
+                <Th>Ingreso total</Th>
+                <Th>Gastos</Th>
+                <Th>Saldo</Th>
+              </tr>
+            </thead>
+            <tbody>
+              {ranking.length === 0 ? (
+                <tr>
+                  <td colSpan={7} className="p-6 text-center text-ink-faint">
+                    Todavía no hay ingresos cargados.
+                  </td>
+                </tr>
+              ) : (
+                ranking.map((r, idx) => (
+                  <tr key={r.mes} className="border-t border-line hover:bg-surface-2">
+                    <Td className="text-ink-faint">{idx + 1}</Td>
+                    <Td className="font-semibold">{monthLabel(r.mes)}</Td>
+                    <Td className="num">${fmtMoney(r.spread)}</Td>
+                    <Td className="num">${fmtMoney(r.cpa)}</Td>
+                    <Td className="num font-semibold">${fmtMoney(r.total)}</Td>
+                    <Td className="num" style={{ color: "var(--danger)" }}>
+                      ${fmtMoney(r.gasto)}
+                    </Td>
+                    <Td className="num" style={{ color: r.saldo >= 0 ? "var(--success)" : "var(--danger)" }}>
+                      ${fmtMoney(r.saldo)}
+                    </Td>
+                  </tr>
+                ))
+              )}
+            </tbody>
+          </table>
+        </div>
       </div>
 
       <form
@@ -257,6 +649,18 @@ function Th({ children }: { children?: React.ReactNode }) {
   return <th className="whitespace-nowrap px-3.5 py-2.5 text-left font-semibold">{children}</th>;
 }
 
-function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <td className={`whitespace-nowrap px-3.5 py-2.5 align-middle ${className}`}>{children}</td>;
+function Td({
+  children,
+  className = "",
+  style,
+}: {
+  children: React.ReactNode;
+  className?: string;
+  style?: React.CSSProperties;
+}) {
+  return (
+    <td className={`whitespace-nowrap px-3.5 py-2.5 align-middle ${className}`} style={style}>
+      {children}
+    </td>
+  );
 }
