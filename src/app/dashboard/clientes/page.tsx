@@ -355,13 +355,12 @@ export default function ClientesPage() {
               {qualifyTarget.fondeo ? ` · Fondeo $${qualifyTarget.fondeo}` : ""}
             </p>
             <div className="flex flex-col gap-3">
-              <Field label="¿En qué mes calificó?">
-                <input
-                  type="month"
-                  value={qualifyMes}
-                  onChange={(e) => setQualifyMes(e.target.value)}
-                  className="input"
-                />
+              <Field label="Mes de calificación">
+                <input type="month" value={qualifyMes} disabled className="input opacity-70" />
+                <p className="mt-1 text-[11.5px] text-ink-faint">
+                  Siempre es el mes actual — la comisión solo cuenta si calificó ahora, no con fecha
+                  pasada.
+                </p>
               </Field>
               <Field label="Comisión (USD)">
                 <input
