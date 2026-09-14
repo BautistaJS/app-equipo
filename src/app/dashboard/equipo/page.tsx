@@ -77,6 +77,19 @@ export default function EquipoPage() {
   const totalIndirecto = rows.reduce((s, r) => s + Number(r.monto || 0), 0);
   const nivelKeys = Object.keys(niveles).map(Number).sort((a, b) => a - b);
 
+  const depthsPresent = Array.from(new Set(rows.map((r) => r.depth))).sort((a, b) => a - b);
+  const porNivel = depthsPresent.map((depth) => {
+    const miembrosNivel = rows.filter((r) => r.depth === depth);
+    const calificaron = miembrosNivel.filter((r) => r.qualified_count > 0).length;
+    return {
+      depth,
+      total: miembrosNivel.length,
+      calificaron,
+      pendientes: miembrosNivel.length - calificaron,
+      rate: niveles[String(depth)] ?? 0,
+    };
+  });
+
   return (
     <section>
       <div className="mb-6">
@@ -99,6 +112,37 @@ export default function EquipoPage() {
               label="Calificados de tu red (mes)"
               value={rows.reduce((s, r) => s + r.qualified_count, 0)}
             />
+          </div>
+
+          <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+            <div className="border-b border-line p-[18px]">
+              <h3 className="text-[15px] font-semibold">Indirectos por nivel</h3>
+              <div className="mt-0.5 text-[12px] text-ink-soft">
+                Cuántos tenés en cada nivel, sin importar si ya calificaron — así sabés a cuántos les
+                falta
+              </div>
+            </div>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3 p-[18px]">
+              {porNivel.length === 0 ? (
+                <p className="text-[13px] text-ink-faint">Todavía no tenés indirectos.</p>
+              ) : (
+                porNivel.map((n) => (
+                  <div key={n.depth} className="rounded-lg border border-line p-3.5">
+                    <div className="mb-2 flex items-center justify-between">
+                      <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+                        Nivel {n.depth}
+                      </span>
+                      <span className="text-[11px] font-semibold text-ink-faint">US${n.rate}/calif.</span>
+                    </div>
+                    <div className="font-display text-2xl font-semibold">{n.total}</div>
+                    <div className="mt-1 flex gap-3 text-[12px]">
+                      <span className="text-success">{n.calificaron} calificaron</span>
+                      <span className="text-warn">{n.pendientes} pendientes</span>
+                    </div>
+                  </div>
+                ))
+              )}
+            </div>
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.3fr_1fr]">
