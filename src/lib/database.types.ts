@@ -1,0 +1,77 @@
+export type Profile = {
+  id: string;
+  nombre: string;
+  referred_by: string | null;
+  created_at: string;
+};
+
+export type Cliente = {
+  id: string;
+  owner_id: string;
+  nombre: string;
+  telefono: string | null;
+  fecha: string | null;
+  fondeo: string | null;
+  cuenta: string | null;
+  comision: number | null;
+  calificado: boolean;
+  mes_calificacion: string | null;
+  created_at: string;
+};
+
+export type Finanza = {
+  id: string;
+  owner_id: string;
+  tipo: "gasto" | "ahorro" | "inversion" | "sueno";
+  fecha: string | null;
+  categoria: string | null;
+  descripcion: string;
+  monto: number;
+  created_at: string;
+};
+
+export type Settings = {
+  id: number;
+  usd_rate: number;
+  comision_indirecta: Record<string, number>;
+};
+
+export type TeamCommissionRow = {
+  member_id: string;
+  nombre: string;
+  depth: number;
+  referred_by: string | null;
+  qualified_count: number;
+  own_commission_sum: number;
+  rate: number;
+  monto: number;
+};
+
+// Minimal shape the Supabase client needs — not the full generated schema,
+// just enough for typed table() calls in this app.
+type TableDef<Row, Insert, Update> = {
+  Row: Row;
+  Insert: Insert;
+  Update: Update;
+  Relationships: [];
+};
+
+export type Database = {
+  public: {
+    Tables: {
+      profiles: TableDef<Profile, Partial<Profile> & { id: string; nombre: string }, Partial<Profile>>;
+      clientes: TableDef<Cliente, Partial<Cliente> & { owner_id: string; nombre: string }, Partial<Cliente>>;
+      finanzas: TableDef<Finanza, Partial<Finanza> & { owner_id: string; tipo: string; monto: number }, Partial<Finanza>>;
+      settings: TableDef<Settings, Partial<Settings>, Partial<Settings>>;
+    };
+    Views: Record<string, never>;
+    Functions: {
+      team_commission_summary: {
+        Args: { target_month: string };
+        Returns: TeamCommissionRow[];
+      };
+    };
+    Enums: Record<string, never>;
+    CompositeTypes: Record<string, never>;
+  };
+};

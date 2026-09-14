@@ -1,0 +1,110 @@
+"use client";
+
+import { useState } from "react";
+import { useRouter } from "next/navigation";
+import { createClient } from "@/lib/supabase/client";
+
+export default function LoginPage() {
+  const router = useRouter();
+  const supabase = createClient();
+  const [mode, setMode] = useState<"signin" | "signup">("signin");
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [error, setError] = useState<string | null>(null);
+  const [loading, setLoading] = useState(false);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setError(null);
+    setLoading(true);
+
+    const action =
+      mode === "signin"
+        ? supabase.auth.signInWithPassword({ email, password })
+        : supabase.auth.signUp({ email, password });
+
+    const { error } = await action;
+    setLoading(false);
+
+    if (error) {
+      setError(error.message);
+      return;
+    }
+
+    router.push("/onboarding");
+    router.refresh();
+  }
+
+  return (
+    <main className="flex min-h-screen items-center justify-center bg-bg px-6">
+      <div className="w-full max-w-sm">
+        <div className="mb-6 flex flex-col items-center gap-3 text-center">
+          <div className="flex h-9 w-9 items-center justify-center rounded-[9px] bg-accent font-display text-lg font-bold text-accent-ink">
+            C
+          </div>
+          <h1 className="font-display text-xl font-semibold">Cartera en Equipo</h1>
+          <p className="text-sm text-ink-soft">
+            {mode === "signin" ? "Entrá con tu cuenta." : "Creá tu cuenta para empezar."}
+          </p>
+        </div>
+
+        <div className="mb-5 flex rounded-lg bg-surface-2 p-1 text-sm font-semibold">
+          <button
+            type="button"
+            onClick={() => setMode("signin")}
+            className={`flex-1 rounded-md py-2 transition ${mode === "signin" ? "bg-surface text-accent shadow-sm" : "text-ink-soft"}`}
+          >
+            Iniciar sesión
+          </button>
+          <button
+            type="button"
+            onClick={() => setMode("signup")}
+            className={`flex-1 rounded-md py-2 transition ${mode === "signup" ? "bg-surface text-accent shadow-sm" : "text-ink-soft"}`}
+          >
+            Crear cuenta
+          </button>
+        </div>
+
+        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="email" className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+              Email
+            </label>
+            <input
+              id="email"
+              type="email"
+              required
+              value={email}
+              onChange={(e) => setEmail(e.target.value)}
+              className="rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
+            />
+          </div>
+          <div className="flex flex-col gap-1.5">
+            <label htmlFor="password" className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+              Contraseña
+            </label>
+            <input
+              id="password"
+              type="password"
+              required
+              minLength={6}
+              value={password}
+              onChange={(e) => setPassword(e.target.value)}
+              className="rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
+            />
+          </div>
+
+          {error && <p className="text-sm text-danger">{error}</p>}
+
+          <button
+            type="submit"
+            disabled={loading}
+            className="mt-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition hover:brightness-105 disabled:opacity-60"
+          >
+            {loading ? "Un momento…" : mode === "signin" ? "Entrar" : "Crear cuenta"}
+          </button>
+        </form>
+      </div>
+    </main>
+  );
+}
