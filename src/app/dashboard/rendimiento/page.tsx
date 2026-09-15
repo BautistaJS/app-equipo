@@ -6,7 +6,7 @@ import type { Finanza, HistoricoMensual, Ingreso } from "@/lib/database.types";
 import { fmtMoney, monthKey, monthLabelShort } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
-import MonthlyBarChart from "@/components/monthly-bar-chart";
+import TradingLineChart from "@/components/trading-line-chart";
 import ImportRendimiento from "./import-excel";
 
 type Fila = {
@@ -251,7 +251,7 @@ export default function RendimientoAnualPage() {
 
           <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
             <h3 className="mb-3 text-[15px] font-semibold">Ingreso vs. gasto por mes</h3>
-            <MonthlyBarChart data={chartData} />
+            <TradingLineChart data={chartData} />
           </div>
 
           <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
