@@ -43,7 +43,7 @@ begin
       and c.fecha < (current_date - interval '45 days')::date
   ),
   nuevos as (
-    insert into notificaciones (owner_id, tipo, titulo, cuerpo, cliente_id)
+    insert into notificaciones as ntf (owner_id, tipo, titulo, cuerpo, cliente_id)
     select v.owner_id, 'cliente_viejo', 'Cliente sin calificar hace tiempo',
       v.nombre || ' sigue sin calificar desde ' || to_char(v.fecha, 'DD/MM/YYYY') || ' — hace más de 45 días.',
       v.id
@@ -51,7 +51,7 @@ begin
     where not exists (
       select 1 from notificaciones n where n.cliente_id = v.id and n.tipo = 'cliente_viejo'
     )
-    returning owner_id, cliente_id
+    returning ntf.owner_id, ntf.cliente_id
   ),
   agg as (
     select n.owner_id as agg_owner_id, count(*) as cantidad, string_agg(v.nombre, ', ' order by v.nombre) as nombres
