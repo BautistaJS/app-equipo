@@ -59,6 +59,14 @@ export async function subscribeToPush(
   return "granted";
 }
 
+export async function unsubscribeFromPush(supabase: ReturnType<typeof createBrowserClient>) {
+  const sub = await getExistingPushSubscription();
+  if (!sub) return;
+  const endpoint = sub.endpoint;
+  await sub.unsubscribe();
+  await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
+}
+
 export async function notifyPush(scope: "self" | "broadcast", titulo: string, cuerpo: string) {
   try {
     await fetch("/api/push/notify", {

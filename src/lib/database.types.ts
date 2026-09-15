@@ -4,6 +4,8 @@ export type Profile = {
   referred_by: string | null;
   avatar_url: string | null;
   is_admin: boolean;
+  bio: string | null;
+  instagram: string | null;
   created_at: string;
 };
 

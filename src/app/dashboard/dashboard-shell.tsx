@@ -18,6 +18,7 @@ const NAV = [
   { href: "/dashboard/rendimiento", label: "Rendimiento anual" },
   { href: "/dashboard/clientes", label: "Clientes" },
   { href: "/dashboard/equipo", label: "Equipo" },
+  { href: "/dashboard/perfil", label: "Perfil" },
 ];
 
 const NAV_ADMIN = { href: "/dashboard/admin", label: "Admin" };
@@ -165,7 +166,9 @@ export default function DashboardShell({
       <AvatarUpload userId={userId} nombre={nombre} url={avatar} size={30} onUploaded={setAvatar} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <span className="truncate text-[12.5px] font-semibold">{nombre}</span>
+          <Link href="/dashboard/perfil" className="truncate text-[12.5px] font-semibold hover:underline">
+            {nombre}
+          </Link>
           {isAdmin && (
             <span className="flex-none rounded-full bg-accent-soft px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent">
               Admin
