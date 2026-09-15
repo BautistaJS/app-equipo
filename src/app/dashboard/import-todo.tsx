@@ -25,6 +25,7 @@ import {
 type ClienteRow = {
   nombre: string;
   telefono: string;
+  email: string;
   fecha: string;
   fondeo: string;
   cuenta: string;
@@ -64,6 +65,7 @@ const CLIENTE_MATCHERS: Record<string, string[]> = {
   nombre: ["nombre completo", "nombre y apellido", "nombre"],
   apellido: ["apellido"],
   telefono: ["telefono", "teléfono", "whatsapp", "celular", "movil", "móvil", "tel"],
+  email: ["correo electronico", "correo electrónico", "email", "correo", "e-mail", "mail"],
   fecha: ["fecha"],
   fondeo: ["fondeo", "fondeado", "deposito", "depósito"],
   cuenta: ["numero de cuenta", "número de cuenta", "n de cuenta", "cuenta", "mt5", "mt4", "login"],
@@ -126,6 +128,7 @@ function parseClientes(rows: unknown[][], calificado: boolean): ClienteRow[] {
     out.push({
       nombre: nombreCompleto,
       telefono: cleanTextStr(get("telefono")),
+      email: cleanTextStr(get("email")).toLowerCase(),
       fecha: toDateStr(get("fecha")),
       fondeo: cleanNumericStr(get("fondeo")),
       cuenta: cleanTextStr(get("cuenta")),
@@ -253,6 +256,7 @@ export default function ImportTodo({ userId, onDone }: { userId: string; onDone:
         owner_id: userId,
         nombre: r.nombre,
         telefono: r.telefono || null,
+        email: r.email || null,
         fecha: r.fecha || null,
         fondeo: r.fondeo || null,
         cuenta: r.cuenta || null,

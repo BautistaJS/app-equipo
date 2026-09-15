@@ -9,6 +9,7 @@ import Modal from "@/components/modal";
 type ParsedRow = {
   nombre: string;
   telefono: string;
+  email: string;
   fecha: string;
   fondeo: string;
   cuenta: string;
@@ -20,6 +21,7 @@ const CAMPO_LABEL: Record<string, string> = {
   nombre: "Nombre",
   apellido: "Apellido",
   telefono: "Teléfono",
+  email: "Email",
   fecha: "Fecha",
   fondeo: "Fondeo",
   cuenta: "N° de cuenta",
@@ -47,6 +49,7 @@ const HEADER_MATCHERS: Record<string, string[]> = {
     "phone",
     "tel",
   ],
+  email: ["correo electronico", "correo electrónico", "email", "correo", "e-mail", "mail"],
   fecha: ["fecha de registro", "fecha de alta", "fecha", "date"],
   fondeo: [
     "monto fondeado",
@@ -183,6 +186,7 @@ function parseSheet(rows: unknown[][]): ParseResult {
     out.push({
       nombre: nombreCompleto,
       telefono: cleanTextStr(get("telefono")),
+      email: cleanTextStr(get("email")).toLowerCase(),
       fecha: toDateStr(get("fecha")),
       fondeo: cleanNumericStr(get("fondeo")),
       cuenta: cleanTextStr(get("cuenta")),
@@ -275,6 +279,7 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
       owner_id: userId,
       nombre: r.nombre,
       telefono: r.telefono || null,
+      email: r.email || null,
       fecha: r.fecha || null,
       fondeo: r.fondeo || null,
       cuenta: r.cuenta || null,
@@ -392,6 +397,7 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
                   <tr className="bg-surface-2 text-[10.5px] uppercase tracking-wide text-ink-faint">
                     <th className="px-2.5 py-2 text-left font-semibold">Nombre</th>
                     <th className="px-2.5 py-2 text-left font-semibold">Teléfono</th>
+                    <th className="px-2.5 py-2 text-left font-semibold">Email</th>
                     <th className="px-2.5 py-2 text-left font-semibold">Fondeo</th>
                     <th className="px-2.5 py-2 text-left font-semibold">Cuenta</th>
                     <th className="px-2.5 py-2 text-left font-semibold">Calif.</th>
@@ -402,6 +408,7 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
                     <tr key={i} className="border-t border-line">
                       <td className="px-2.5 py-1.5 font-semibold">{r.nombre}</td>
                       <td className="px-2.5 py-1.5 text-ink-faint">{r.telefono || "—"}</td>
+                      <td className="px-2.5 py-1.5 text-ink-faint">{r.email || "—"}</td>
                       <td className="px-2.5 py-1.5">{r.fondeo || "—"}</td>
                       <td className="px-2.5 py-1.5">{r.cuenta || "—"}</td>
                       <td className="px-2.5 py-1.5">{r.calificado ? "Sí" : "No"}</td>

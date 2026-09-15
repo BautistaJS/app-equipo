@@ -35,6 +35,7 @@ export default function ClientesPage() {
   const [form, setForm] = useState({
     nombre: "",
     telefono: "",
+    email: "",
     fecha: "",
     fondeo: "",
     cuenta: "",
@@ -67,6 +68,7 @@ export default function ClientesPage() {
       owner_id: userId,
       nombre: form.nombre.trim(),
       telefono: form.telefono.trim() || null,
+      email: form.email.trim() || null,
       fecha: form.fecha || null,
       fondeo: form.fondeo.trim() || null,
       cuenta: form.cuenta.trim() || null,
@@ -74,7 +76,7 @@ export default function ClientesPage() {
       calificado: form.calificado,
       mes_calificacion: form.calificado ? currentMonthKey() : null,
     });
-    setForm({ nombre: "", telefono: "", fecha: "", fondeo: "", cuenta: "", comision: "", calificado: false });
+    setForm({ nombre: "", telefono: "", email: "", fecha: "", fondeo: "", cuenta: "", comision: "", calificado: false });
     load();
   }
 
@@ -112,6 +114,7 @@ export default function ClientesPage() {
       .update({
         nombre: editTarget.nombre,
         telefono: editTarget.telefono,
+        email: editTarget.email,
         fecha: editTarget.fecha,
         fondeo: editTarget.fondeo,
         cuenta: editTarget.cuenta,
@@ -179,7 +182,10 @@ export default function ClientesPage() {
     if (busqueda.trim()) {
       const q = busqueda.trim().toLowerCase();
       rows = rows.filter(
-        (c) => c.nombre.toLowerCase().includes(q) || String(c.cuenta || "").toLowerCase().includes(q),
+        (c) =>
+          c.nombre.toLowerCase().includes(q) ||
+          String(c.cuenta || "").toLowerCase().includes(q) ||
+          String(c.email || "").toLowerCase().includes(q),
       );
     }
     if (orden === "pendientes_primero") {
@@ -233,6 +239,15 @@ export default function ClientesPage() {
             value={form.telefono}
             onChange={(e) => setForm({ ...form, telefono: e.target.value })}
             className="input"
+          />
+        </Field>
+        <Field label="Email">
+          <input
+            type="email"
+            value={form.email}
+            onChange={(e) => setForm({ ...form, email: e.target.value })}
+            className="input"
+            placeholder="cliente@mail.com"
           />
         </Field>
         <Field label="Fecha inicio">
@@ -351,6 +366,7 @@ export default function ClientesPage() {
                 </Th>
                 <Th>Nombre</Th>
                 <Th>Teléfono</Th>
+                <Th>Email</Th>
                 <Th>Fecha</Th>
                 <Th>Fondeo</Th>
                 <Th>Cuenta</Th>
@@ -363,13 +379,13 @@ export default function ClientesPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={10}>
+                  <td colSpan={11}>
                     <LoadingSpinner size={28} label="" />
                   </td>
                 </tr>
               ) : filtrados.length === 0 ? (
                 <tr>
-                  <td colSpan={10} className="p-8 text-center text-ink-faint">
+                  <td colSpan={11} className="p-8 text-center text-ink-faint">
                     Sin clientes con estos filtros.
                   </td>
                 </tr>
@@ -386,6 +402,7 @@ export default function ClientesPage() {
                     </Td>
                     <Td className="font-semibold">{c.nombre}</Td>
                     <Td>{c.telefono || "—"}</Td>
+                    <Td>{c.email || "—"}</Td>
                     <Td>{fmtDate(c.fecha)}</Td>
                     <Td className="num">{c.fondeo ? "$" + c.fondeo : "—"}</Td>
                     <Td className="num">{c.cuenta || "—"}</Td>
@@ -497,6 +514,14 @@ export default function ClientesPage() {
               <input
                 value={editTarget.telefono ?? ""}
                 onChange={(e) => setEditTarget({ ...editTarget, telefono: e.target.value })}
+                className="input"
+              />
+            </Field>
+            <Field label="Email">
+              <input
+                type="email"
+                value={editTarget.email ?? ""}
+                onChange={(e) => setEditTarget({ ...editTarget, email: e.target.value })}
                 className="input"
               />
             </Field>

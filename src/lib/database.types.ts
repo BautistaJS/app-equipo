@@ -14,6 +14,7 @@ export type Cliente = {
   owner_id: string;
   nombre: string;
   telefono: string | null;
+  email: string | null;
   fecha: string | null;
   fondeo: string | null;
   cuenta: string | null;
