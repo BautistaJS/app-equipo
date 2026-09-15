@@ -58,6 +58,36 @@ export function toDateStr(v: unknown): string {
   return "";
 }
 
+const MESES_ES: Record<string, string> = {
+  ene: "01",
+  enero: "01",
+  feb: "02",
+  febrero: "02",
+  mar: "03",
+  marzo: "03",
+  abr: "04",
+  abril: "04",
+  may: "05",
+  mayo: "05",
+  jun: "06",
+  junio: "06",
+  jul: "07",
+  julio: "07",
+  ago: "08",
+  agosto: "08",
+  sep: "09",
+  sept: "09",
+  set: "09",
+  septiembre: "09",
+  setiembre: "09",
+  oct: "10",
+  octubre: "10",
+  nov: "11",
+  noviembre: "11",
+  dic: "12",
+  diciembre: "12",
+};
+
 export function toMonthStr(v: unknown): string {
   const fecha = toDateStr(v);
   if (fecha) return fecha.slice(0, 7);
@@ -66,6 +96,12 @@ export function toMonthStr(v: unknown): string {
   if (m) return `${m[1]}-${m[2].padStart(2, "0")}`;
   const m2 = s.match(/^(\d{1,2})[/-](\d{4})$/);
   if (m2) return `${m2[2]}-${m2[1].padStart(2, "0")}`;
+  // "Enero 2026", "enero de 2026", "Ene 2026", "ENERO-2026", etc.
+  const named = normalize(s).match(/^([a-z]+)\.?\s*(?:de\s+)?[/-]?\s*(\d{4})$/);
+  if (named) {
+    const mm = MESES_ES[named[1]];
+    if (mm) return `${named[2]}-${mm}`;
+  }
   return "";
 }
 
