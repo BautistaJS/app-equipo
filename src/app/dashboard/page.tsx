@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import type { Cliente, Finanza, Ingreso, Profile, TeamCommissionRow } from "@/lib/database.types";
+import type { Cliente, Finanza, HistoricoMensual, Ingreso, Profile, TeamCommissionRow } from "@/lib/database.types";
 import { currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabelShort } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import MonthlyBarChart from "@/components/monthly-bar-chart";
@@ -31,6 +31,7 @@ export default function ResumenPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [finanzas, setFinanzas] = useState<Finanza[]>([]);
   const [ingresos, setIngresos] = useState<Ingreso[]>([]);
+  const [historico, setHistorico] = useState<HistoricoMensual[]>([]);
   const [equipo, setEquipo] = useState<TeamCommissionRow[]>([]);
   const [referidos, setReferidos] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -44,10 +45,11 @@ export default function ResumenPage() {
     setUserId(user.id);
     setUmbralClienteViejo(Date.now() - DIAS_CLIENTE_VIEJO * 24 * 60 * 60 * 1000);
     const mk = currentMonthKey();
-    const [{ data: c }, { data: f }, { data: i }, { data: team }, { data: refs }] = await Promise.all([
+    const [{ data: c }, { data: f }, { data: i }, { data: h }, { data: team }, { data: refs }] = await Promise.all([
       supabase.from("clientes").select("*"),
       supabase.from("finanzas").select("*"),
       supabase.from("ingresos").select("*"),
+      supabase.from("historico_mensual").select("*"),
       supabase.rpc("team_commission_summary", { target_month: mk }),
       supabase
         .from("profiles")
@@ -59,6 +61,7 @@ export default function ResumenPage() {
     setClientes(c ?? []);
     setFinanzas(f ?? []);
     setIngresos(i ?? []);
+    setHistorico(h ?? []);
     setEquipo(team ?? []);
     setReferidos(refs ?? []);
     setLoading(false);
@@ -123,13 +126,26 @@ export default function ResumenPage() {
   const chartData = useMemo(() => {
     const meses = lastNMonthKeys(6);
     return meses.map((m) => {
-      const ingreso = ingresos.filter((i) => i.mes === m).reduce((s, i) => s + Number(i.monto_ars || 0), 0);
-      const gasto = finanzas
-        .filter((f) => f.tipo === "gasto" && monthKey(f.fecha) === m)
-        .reduce((s, f) => s + Number(f.monto || 0), 0);
+      const ingresosMes = ingresos.filter((i) => i.mes === m);
+      const finanzasMes = finanzas.filter((f) => monthKey(f.fecha) === m);
+      const hasLive = ingresosMes.length > 0 || finanzasMes.length > 0;
+      const hist = historico.find((h) => h.mes === m);
+
+      let ingreso: number;
+      let gasto: number;
+      if (hasLive) {
+        ingreso = ingresosMes.reduce((s, i) => s + Number(i.monto_ars || 0), 0);
+        gasto = finanzasMes.filter((f) => f.tipo === "gasto").reduce((s, f) => s + Number(f.monto || 0), 0);
+      } else if (hist) {
+        ingreso = Number(hist.ingreso_spread || 0) + Number(hist.ingreso_cpa || 0);
+        gasto = Number(hist.gastos || 0);
+      } else {
+        ingreso = 0;
+        gasto = 0;
+      }
       return { label: monthLabelShort(m), ingreso, gasto };
     });
-  }, [ingresos, finanzas]);
+  }, [ingresos, finanzas, historico]);
 
   return (
     <section className="animate-in">
