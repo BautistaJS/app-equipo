@@ -188,7 +188,7 @@ export default function ClientesPage() {
     .reduce((s, c) => s + Number(c.comision || 0), 0);
 
   return (
-    <section>
+    <section className="animate-in">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-[26px] font-semibold">Clientes</h2>

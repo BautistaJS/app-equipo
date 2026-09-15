@@ -106,6 +106,18 @@ export type TeamClienteRow = {
   mes_calificacion: string | null;
 };
 
+export type Notificacion = {
+  id: string;
+  owner_id: string;
+  tipo: "cliente_viejo" | "admin";
+  titulo: string;
+  cuerpo: string;
+  cliente_id: string | null;
+  from_nombre: string | null;
+  leido: boolean;
+  created_at: string;
+};
+
 // Minimal shape the Supabase client needs — not the full generated schema,
 // just enough for typed table() calls in this app.
 type TableDef<Row, Insert, Update> = {
@@ -133,6 +145,11 @@ export type Database = {
         Partial<HistoricoMensual> & { owner_id: string; mes: string },
         Partial<HistoricoMensual>
       >;
+      notificaciones: TableDef<
+        Notificacion,
+        Partial<Notificacion> & { owner_id: string; tipo: string; titulo: string; cuerpo: string },
+        Partial<Notificacion>
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -147,6 +164,10 @@ export type Database = {
       team_clientes: {
         Args: Record<string, never>;
         Returns: TeamClienteRow[];
+      };
+      send_broadcast: {
+        Args: { p_titulo: string; p_cuerpo: string };
+        Returns: undefined;
       };
     };
     Enums: Record<string, never>;

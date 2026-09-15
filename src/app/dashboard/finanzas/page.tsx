@@ -296,7 +296,7 @@ export default function FinanzasPage() {
   }, [ingresos, finanzas]);
 
   return (
-    <section>
+    <section className="animate-in">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-[26px] font-semibold">Finanzas</h2>

@@ -23,6 +23,11 @@ export default function EquipoPage() {
   const [estadoFiltro, setEstadoFiltro] = useState<"todos" | "nuevo" | "calificado">("todos");
   const [busqueda, setBusqueda] = useState("");
 
+  const [broadcastTitulo, setBroadcastTitulo] = useState("");
+  const [broadcastCuerpo, setBroadcastCuerpo] = useState("");
+  const [broadcastSending, setBroadcastSending] = useState(false);
+  const [broadcastOk, setBroadcastOk] = useState(false);
+
   const mk = currentMonthKey();
 
   async function load() {
@@ -109,6 +114,25 @@ export default function EquipoPage() {
     saveNiveles(next);
   }
 
+  async function sendBroadcast(e: React.FormEvent) {
+    e.preventDefault();
+    if (!broadcastTitulo.trim() || !broadcastCuerpo.trim()) return;
+    setBroadcastSending(true);
+    setBroadcastOk(false);
+    const { error } = await supabase.rpc("send_broadcast", {
+      p_titulo: broadcastTitulo.trim(),
+      p_cuerpo: broadcastCuerpo.trim(),
+    });
+    setBroadcastSending(false);
+    if (!error) {
+      setBroadcastTitulo("");
+      setBroadcastCuerpo("");
+      setBroadcastOk(true);
+      setTimeout(() => setBroadcastOk(false), 3000);
+    }
+  }
+
+  const isAdmin = me?.referred_by === null;
   const totalIndirecto = rows.reduce((s, r) => s + Number(r.monto || 0), 0);
   const nivelKeys = Object.keys(niveles).map(Number).sort((a, b) => a - b);
 
@@ -125,7 +149,7 @@ export default function EquipoPage() {
   });
 
   return (
-    <section>
+    <section className="animate-in">
       <div className="mb-6">
         <h2 className="font-display text-[26px] font-semibold">Equipo</h2>
         <div className="mt-1 text-[13px] text-ink-soft">Tu red de referidos y la comisión indirecta que generan</div>
@@ -228,48 +252,99 @@ export default function EquipoPage() {
               <div className="p-[18px]">
                 <p className="mb-3.5 text-[13px] text-ink-soft">
                   Lo que cada uno cobra por sus propios clientes calificados es aparte (se ve en
-                  Clientes). Acá configurás cuánto cobrás vos por nivel de tu equipo: Nivel 1 son los
+                  Clientes). Acá se configura cuánto se cobra por nivel de equipo: Nivel 1 son los
                   clientes de la gente que invitaste directo, Nivel 2 los de quienes invitó tu gente,
                   y así.
+                  {!isAdmin && " Solo el líder del equipo puede editar estos valores."}
                 </p>
-                <div className="mb-3 flex flex-col gap-2.5">
-                  {nivelKeys.map((k) => (
-                    <div key={k} className="flex items-end gap-2.5">
-                      <div className="w-[110px] flex-none">
-                        <div className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
-                          Nivel {k}
+                {isAdmin ? (
+                  <>
+                    <div className="mb-3 flex flex-col gap-2.5">
+                      {nivelKeys.map((k) => (
+                        <div key={k} className="flex items-end gap-2.5">
+                          <div className="w-[110px] flex-none">
+                            <div className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+                              Nivel {k}
+                            </div>
+                            <div className="mt-1.5 text-[11.5px] text-ink-faint">
+                              a {k} salto{k > 1 ? "s" : ""}
+                            </div>
+                          </div>
+                          <div className="flex-1">
+                            <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+                              Monto por calificado (USD)
+                            </label>
+                            <input
+                              type="number"
+                              value={niveles[String(k)]}
+                              onChange={(e) => updateNivel(String(k), Number(e.target.value))}
+                              className="input mt-1.5"
+                            />
+                          </div>
+                          <button
+                            onClick={() => removeNivel(String(k))}
+                            className="icon-btn text-danger mb-0.5"
+                            title="Quitar nivel"
+                          >
+                            🗑
+                          </button>
                         </div>
-                        <div className="mt-1.5 text-[11.5px] text-ink-faint">
-                          a {k} salto{k > 1 ? "s" : ""}
-                        </div>
-                      </div>
-                      <div className="flex-1">
-                        <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
-                          Monto por calificado (USD)
-                        </label>
-                        <input
-                          type="number"
-                          value={niveles[String(k)]}
-                          onChange={(e) => updateNivel(String(k), Number(e.target.value))}
-                          className="input mt-1.5"
-                        />
-                      </div>
-                      <button
-                        onClick={() => removeNivel(String(k))}
-                        className="icon-btn text-danger mb-0.5"
-                        title="Quitar nivel"
-                      >
-                        🗑
-                      </button>
+                      ))}
                     </div>
-                  ))}
-                </div>
-                <button onClick={addNivel} className="btn-ghost">
-                  + Agregar nivel
-                </button>
+                    <button onClick={addNivel} className="btn-ghost">
+                      + Agregar nivel
+                    </button>
+                  </>
+                ) : (
+                  <div className="flex flex-col gap-2">
+                    {nivelKeys.map((k) => (
+                      <div
+                        key={k}
+                        className="flex items-center justify-between rounded-lg border border-line px-3 py-2"
+                      >
+                        <span className="text-[13px] font-semibold">Nivel {k}</span>
+                        <span className="num text-[13px] text-ink-soft">US${niveles[String(k)]}/calificado</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
             </div>
           </div>
+
+          {isAdmin && (
+            <div className="mt-4 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+              <div className="border-b border-line p-[18px]">
+                <h3 className="text-[15px] font-semibold">Enviar mensaje al equipo</h3>
+                <div className="mt-0.5 text-[12px] text-ink-soft">
+                  Le llega como notificación a todos, incluida tu cuenta.
+                </div>
+              </div>
+              <form onSubmit={sendBroadcast} className="flex flex-col gap-2.5 p-[18px]">
+                <input
+                  value={broadcastTitulo}
+                  onChange={(e) => setBroadcastTitulo(e.target.value)}
+                  placeholder="Título — ej: Cambio en la comisión de nivel 1"
+                  required
+                  className="input"
+                />
+                <textarea
+                  value={broadcastCuerpo}
+                  onChange={(e) => setBroadcastCuerpo(e.target.value)}
+                  placeholder="Mensaje…"
+                  required
+                  rows={3}
+                  className="input resize-none"
+                />
+                <div className="flex items-center justify-end gap-3">
+                  {broadcastOk && <span className="text-[12px] font-semibold text-success">Enviado ✓</span>}
+                  <button type="submit" className="btn-primary" disabled={broadcastSending}>
+                    {broadcastSending ? "Enviando…" : "Enviar a todo el equipo"}
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
 
           <div className="mt-4 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
             <div className="border-b border-line p-[18px]">

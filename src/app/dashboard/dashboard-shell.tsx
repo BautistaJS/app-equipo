@@ -1,10 +1,15 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import type { Notificacion } from "@/lib/database.types";
+import { fmtDate } from "@/lib/utils";
 import AvatarUpload from "@/components/avatar-upload";
+import NotificationBell from "@/components/notification-bell";
+
+const DIAS_CLIENTE_VIEJO = 45;
 
 const NAV = [
   { href: "/dashboard", label: "Resumen" },
@@ -46,11 +51,13 @@ export default function DashboardShell({
   userId,
   nombre,
   avatarUrl,
+  isAdmin,
   children,
 }: {
   userId: string;
   nombre: string;
   avatarUrl: string | null;
+  isAdmin: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -58,10 +65,80 @@ export default function DashboardShell({
   const supabase = createClient();
   const [avatar, setAvatar] = useState(avatarUrl);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [notifs, setNotifs] = useState<Notificacion[]>([]);
+  const scanned = useRef(false);
 
   useEffect(() => {
     setMenuOpen(false);
   }, [pathname]);
+
+  async function loadNotifs() {
+    const { data } = await supabase
+      .from("notificaciones")
+      .select("*")
+      .order("created_at", { ascending: false })
+      .limit(30);
+    setNotifs(data ?? []);
+  }
+
+  async function scanClientesViejos() {
+    const { data: pendientes } = await supabase
+      .from("clientes")
+      .select("id,nombre,fecha")
+      .eq("owner_id", userId)
+      .eq("calificado", false)
+      .not("fecha", "is", null);
+    if (!pendientes || pendientes.length === 0) return;
+
+    const umbral = Date.now() - DIAS_CLIENTE_VIEJO * 24 * 60 * 60 * 1000;
+    const viejos = pendientes.filter((c) => c.fecha && new Date(c.fecha + "T00:00:00").getTime() < umbral);
+    if (viejos.length === 0) return;
+
+    const { data: existentes } = await supabase
+      .from("notificaciones")
+      .select("cliente_id")
+      .eq("owner_id", userId)
+      .eq("tipo", "cliente_viejo")
+      .in(
+        "cliente_id",
+        viejos.map((c) => c.id),
+      );
+    const yaNotificados = new Set((existentes ?? []).map((n) => n.cliente_id));
+    const nuevos = viejos.filter((c) => !yaNotificados.has(c.id));
+    if (nuevos.length === 0) return;
+
+    await supabase.from("notificaciones").insert(
+      nuevos.map((c) => ({
+        owner_id: userId,
+        tipo: "cliente_viejo",
+        titulo: "Cliente sin calificar hace tiempo",
+        cuerpo: `${c.nombre} sigue sin calificar desde ${fmtDate(c.fecha)} — hace más de ${DIAS_CLIENTE_VIEJO} días.`,
+        cliente_id: c.id,
+      })),
+    );
+  }
+
+  useEffect(() => {
+    if (scanned.current) return;
+    scanned.current = true;
+    (async () => {
+      await scanClientesViejos();
+      await loadNotifs();
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function markRead(id: string) {
+    setNotifs((prev) => prev.map((n) => (n.id === id ? { ...n, leido: true } : n)));
+    await supabase.from("notificaciones").update({ leido: true }).eq("id", id);
+  }
+
+  async function markAllRead() {
+    const unreadIds = notifs.filter((n) => !n.leido).map((n) => n.id);
+    if (unreadIds.length === 0) return;
+    setNotifs((prev) => prev.map((n) => ({ ...n, leido: true })));
+    await supabase.from("notificaciones").update({ leido: true }).in("id", unreadIds);
+  }
 
   async function handleSignOut() {
     await supabase.auth.signOut();
@@ -73,7 +150,14 @@ export default function DashboardShell({
     <div className="flex items-center gap-2.5">
       <AvatarUpload userId={userId} nombre={nombre} url={avatar} size={30} onUploaded={setAvatar} />
       <div className="min-w-0 flex-1">
-        <div className="truncate text-[12.5px] font-semibold">{nombre}</div>
+        <div className="flex items-center gap-1.5">
+          <span className="truncate text-[12.5px] font-semibold">{nombre}</span>
+          {isAdmin && (
+            <span className="flex-none rounded-full bg-accent-soft px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent">
+              Líder
+            </span>
+          )}
+        </div>
         <button type="button" onClick={handleSignOut} className="text-[11px] font-semibold text-accent">
           Cerrar sesión
         </button>
@@ -91,14 +175,17 @@ export default function DashboardShell({
           </div>
           <h1 className="font-display text-[16px] font-semibold">Cartera en Equipo</h1>
         </div>
-        <button
-          type="button"
-          onClick={() => setMenuOpen((v) => !v)}
-          className="icon-btn"
-          aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
-        >
-          {menuOpen ? "✕" : "☰"}
-        </button>
+        <div className="flex items-center gap-1">
+          <NotificationBell notifs={notifs} onMarkRead={markRead} onMarkAllRead={markAllRead} />
+          <button
+            type="button"
+            onClick={() => setMenuOpen((v) => !v)}
+            className="icon-btn"
+            aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
+          >
+            {menuOpen ? "✕" : "☰"}
+          </button>
+        </div>
       </div>
 
       {menuOpen && (
@@ -119,8 +206,11 @@ export default function DashboardShell({
         {/* Sidebar — solo desktop */}
         <aside className="sticky top-0 hidden h-screen w-[232px] flex-none flex-col border-r border-line bg-surface p-4 md:flex">
           <div className="mb-4 border-b border-line pb-5 px-2">
-            <div className="mb-2.5 flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-accent font-display text-[17px] font-bold text-accent-ink">
-              C
+            <div className="mb-2.5 flex items-center justify-between">
+              <div className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-accent font-display text-[17px] font-bold text-accent-ink">
+                C
+              </div>
+              <NotificationBell notifs={notifs} onMarkRead={markRead} onMarkAllRead={markAllRead} />
             </div>
             <h1 className="font-display text-[19px] font-semibold">Cartera en Equipo</h1>
           </div>

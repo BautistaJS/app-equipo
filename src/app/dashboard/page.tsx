@@ -9,6 +9,9 @@ import KpiTile from "@/components/kpi-tile";
 import MonthlyBarChart from "@/components/monthly-bar-chart";
 import Avatar from "@/components/avatar";
 import ImportTodo from "./import-todo";
+import ExportTodo from "./export-todo";
+
+const DIAS_CLIENTE_VIEJO = 45;
 
 function lastNMonthKeys(n: number) {
   const out: string[] = [];
@@ -30,6 +33,7 @@ export default function ResumenPage() {
   const [equipo, setEquipo] = useState<TeamCommissionRow[]>([]);
   const [referidos, setReferidos] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
+  const [umbralClienteViejo, setUmbralClienteViejo] = useState<number | null>(null);
 
   async function load() {
     const {
@@ -37,6 +41,7 @@ export default function ResumenPage() {
     } = await supabase.auth.getUser();
     if (!user) return;
     setUserId(user.id);
+    setUmbralClienteViejo(Date.now() - DIAS_CLIENTE_VIEJO * 24 * 60 * 60 * 1000);
     const mk = currentMonthKey();
     const [{ data: c }, { data: f }, { data: i }, { data: team }, { data: refs }] = await Promise.all([
       supabase.from("clientes").select("*"),
@@ -91,6 +96,13 @@ export default function ResumenPage() {
 
   const sinCalificar = clientes.filter((c) => !c.calificado).length;
 
+  const clientesViejos =
+    umbralClienteViejo == null
+      ? []
+      : clientes.filter(
+          (c) => !c.calificado && c.fecha && new Date(c.fecha + "T00:00:00").getTime() < umbralClienteViejo,
+        );
+
   const ultimosClientes = useMemo(
     () =>
       clientes
@@ -119,7 +131,7 @@ export default function ResumenPage() {
   }, [ingresos, finanzas]);
 
   return (
-    <section>
+    <section className="animate-in">
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-[26px] font-semibold">Resumen</h2>
@@ -132,13 +144,30 @@ export default function ResumenPage() {
             })}
           </div>
         </div>
-        {userId && <ImportTodo userId={userId} onDone={load} />}
+        <div className="flex flex-wrap gap-2">
+          <ExportTodo clientes={clientes} finanzas={finanzas} ingresos={ingresos} />
+          {userId && <ImportTodo userId={userId} onDone={load} />}
+        </div>
       </div>
 
       {loading ? (
         <p className="text-sm text-ink-faint">Cargando…</p>
       ) : (
         <>
+          {clientesViejos.length > 0 && (
+            <Link
+              href="/dashboard/clientes"
+              className="mb-5 flex items-center justify-between rounded-xl border border-line px-4 py-3 text-[13px] transition-colors hover:brightness-95"
+              style={{ background: "var(--warn-soft)", color: "var(--warn)" }}
+            >
+              <span>
+                ⚠️ <span className="font-semibold">{clientesViejos.length}</span> cliente
+                {clientesViejos.length === 1 ? "" : "s"} sin calificar hace más de {DIAS_CLIENTE_VIEJO} días
+              </span>
+              <span className="font-semibold">Ver →</span>
+            </Link>
+          )}
+
           <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
             <KpiTile
               label="Ingresos del mes"
