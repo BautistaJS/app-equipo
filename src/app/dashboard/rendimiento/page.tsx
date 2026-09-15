@@ -192,7 +192,6 @@ export default function RendimientoAnualPage() {
   const chartData = filas.map((f) => ({
     label: monthLabelShort(f.mes),
     ingreso: f.spread + f.cpa,
-    gasto: f.gastos,
   }));
 
   return (
@@ -250,7 +249,8 @@ export default function RendimientoAnualPage() {
           </div>
 
           <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
-            <h3 className="mb-3 text-[15px] font-semibold">Ingreso vs. gasto por mes</h3>
+            <h3 className="mb-3 text-[15px] font-semibold">Progreso del ingreso por mes</h3>
+            <p className="mb-3 -mt-2 text-[12px] text-ink-soft">Los gastos se ven en el detalle de abajo, en &ldquo;División por mes&rdquo;.</p>
             <TradingLineChart data={chartData} />
           </div>
 
