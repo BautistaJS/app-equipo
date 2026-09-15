@@ -3,8 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import type { Cliente, Finanza, HistoricoMensual, Ingreso, Profile, TeamCommissionRow } from "@/lib/database.types";
-import { currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabelShort } from "@/lib/utils";
+import type { Cliente, Finanza, HistoricoMensual, Ingreso, Meta, Profile, TeamCommissionRow } from "@/lib/database.types";
+import { currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabelShort, pctChange, previousMonthKey } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import TradingLineChart from "@/components/trading-line-chart";
 import Avatar from "@/components/avatar";
@@ -32,6 +32,7 @@ export default function ResumenPage() {
   const [finanzas, setFinanzas] = useState<Finanza[]>([]);
   const [ingresos, setIngresos] = useState<Ingreso[]>([]);
   const [historico, setHistorico] = useState<HistoricoMensual[]>([]);
+  const [metas, setMetas] = useState<Meta[]>([]);
   const [equipo, setEquipo] = useState<TeamCommissionRow[]>([]);
   const [referidos, setReferidos] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
@@ -45,23 +46,26 @@ export default function ResumenPage() {
     setUserId(user.id);
     setUmbralClienteViejo(Date.now() - DIAS_CLIENTE_VIEJO * 24 * 60 * 60 * 1000);
     const mk = currentMonthKey();
-    const [{ data: c }, { data: f }, { data: i }, { data: h }, { data: team }, { data: refs }] = await Promise.all([
-      supabase.from("clientes").select("*"),
-      supabase.from("finanzas").select("*"),
-      supabase.from("ingresos").select("*"),
-      supabase.from("historico_mensual").select("*"),
-      supabase.rpc("team_commission_summary", { target_month: mk }),
-      supabase
-        .from("profiles")
-        .select("*")
-        .eq("referred_by", user.id)
-        .order("created_at", { ascending: false })
-        .limit(5),
-    ]);
+    const [{ data: c }, { data: f }, { data: i }, { data: h }, { data: metasData }, { data: team }, { data: refs }] =
+      await Promise.all([
+        supabase.from("clientes").select("*"),
+        supabase.from("finanzas").select("*"),
+        supabase.from("ingresos").select("*"),
+        supabase.from("historico_mensual").select("*"),
+        supabase.from("metas").select("*").order("created_at", { ascending: false }),
+        supabase.rpc("team_commission_summary", { target_month: mk }),
+        supabase
+          .from("profiles")
+          .select("*")
+          .eq("referred_by", user.id)
+          .order("created_at", { ascending: false })
+          .limit(5),
+      ]);
     setClientes(c ?? []);
     setFinanzas(f ?? []);
     setIngresos(i ?? []);
     setHistorico(h ?? []);
+    setMetas(metasData ?? []);
     setEquipo(team ?? []);
     setReferidos(refs ?? []);
     setLoading(false);
@@ -98,6 +102,20 @@ export default function ResumenPage() {
     .filter((f) => f.tipo === "ahorro")
     .reduce((s, f) => s + Number(f.monto || 0), 0);
 
+  const mkAnterior = previousMonthKey(mk);
+  const ingresoMesAnteriorTotal = ingresos
+    .filter((i) => i.mes === mkAnterior)
+    .reduce((s, i) => s + Number(i.monto_ars || 0), 0);
+  const gastoMesAnterior = finanzas
+    .filter((f) => f.tipo === "gasto" && monthKey(f.fecha) === mkAnterior)
+    .reduce((s, f) => s + Number(f.monto || 0), 0);
+  const ahorroMesAnterior = finanzas
+    .filter((f) => f.tipo === "ahorro" && monthKey(f.fecha) === mkAnterior)
+    .reduce((s, f) => s + Number(f.monto || 0), 0);
+  const trendIngreso = pctChange(ingresoTotalMes, ingresoMesAnteriorTotal);
+  const trendGasto = pctChange(gastoMes, gastoMesAnterior);
+  const trendAhorro = pctChange(ahorroMes, ahorroMesAnterior);
+
   const sinCalificar = clientes.filter((c) => !c.calificado).length;
 
   const clientesViejos =
@@ -121,6 +139,17 @@ export default function ResumenPage() {
         })
         .slice(0, 5),
     [clientes],
+  );
+
+  const metasConProgreso = useMemo(
+    () =>
+      metas.map((m) => {
+        const ahorrado = finanzas
+          .filter((f) => f.tipo === "sueno" && f.categoria === m.titulo)
+          .reduce((s, f) => s + Number(f.monto || 0), 0);
+        return { ...m, ahorrado, pct: Math.min(100, Math.round((ahorrado / m.monto_objetivo) * 100)) };
+      }),
+    [metas, finanzas],
   );
 
   const chartData = useMemo(() => {
@@ -186,17 +215,23 @@ export default function ResumenPage() {
               label="Ingresos del mes"
               value={"$" + fmtMoney(ingresoTotalMes)}
               delta={`Spread $${fmtMoney(ingresoSpreadMes)} · CPA $${fmtMoney(ingresoCpaMes)}`}
+              trend={trendIngreso == null ? undefined : { pct: trendIngreso, goodDirection: "up" }}
             />
             <KpiTile
               label="A cobrar este mes"
               value={"US$" + fmtMoney(aCobrar)}
               delta={`Directo US$${fmtMoney(comisionDirecta)} · Indirecto US$${fmtMoney(comisionIndirecta)}`}
             />
-            <KpiTile label="Gastos del mes" value={"$" + fmtMoney(gastoMes)} />
+            <KpiTile
+              label="Gastos del mes"
+              value={"$" + fmtMoney(gastoMes)}
+              trend={trendGasto == null ? undefined : { pct: trendGasto, goodDirection: "down" }}
+            />
             <KpiTile
               label="Ahorro del mes"
               value={"$" + fmtMoney(ahorroMes)}
               delta={`Acumulado $${fmtMoney(ahorroTotal)}`}
+              trend={trendAhorro == null ? undefined : { pct: trendAhorro, goodDirection: "up" }}
             />
             <KpiTile
               label="Clientes sin calificar"
@@ -216,6 +251,36 @@ export default function ResumenPage() {
             <TradingLineChart data={chartData} />
           </div>
 
+          {metasConProgreso.length > 0 && (
+            <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+              <div className="mb-3 flex items-center justify-between">
+                <h3 className="text-[15px] font-semibold">Metas de ahorro</h3>
+                <Link href="/dashboard/finanzas" className="text-[12px] font-semibold text-accent">
+                  Ver finanzas →
+                </Link>
+              </div>
+              <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                {metasConProgreso.map((m) => (
+                  <div key={m.id} className="rounded-lg border border-line p-3.5">
+                    <div className="mb-1.5 font-semibold">{m.titulo}</div>
+                    <div className="h-2.5 rounded-full bg-surface-2">
+                      <div
+                        className="h-2.5 rounded-full transition-[width] duration-500"
+                        style={{ width: `${Math.max(3, m.pct)}%`, background: "var(--accent)" }}
+                      />
+                    </div>
+                    <div className="mt-1.5 flex items-center justify-between text-[12px]">
+                      <span className="text-ink-soft">
+                        ${fmtMoney(m.ahorrado)} de ${fmtMoney(m.monto_objetivo)}
+                      </span>
+                      <span className="num font-semibold text-accent">{m.pct}%</span>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="flex items-center justify-between border-b border-line p-[18px]">
@@ -226,7 +291,13 @@ export default function ResumenPage() {
               </div>
               <div className="flex flex-col">
                 {ultimosClientes.length === 0 ? (
-                  <p className="p-[18px] text-[13px] text-ink-faint">Todavía no cargaste clientes.</p>
+                  <div className="flex flex-col items-center gap-2 p-[26px] text-center">
+                    <span className="text-[24px]">🌱</span>
+                    <p className="text-[13px] text-ink-faint">Todavía no cargaste clientes.</p>
+                    <Link href="/dashboard/clientes" className="text-[12.5px] font-semibold text-accent">
+                      Cargar el primero →
+                    </Link>
+                  </div>
                 ) : (
                   ultimosClientes.map((c) => (
                     <div

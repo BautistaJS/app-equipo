@@ -32,6 +32,14 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="es">
+      <head>
+        <script
+          // Se ejecuta antes del primer paint para no mostrar un flash del tema equivocado.
+          dangerouslySetInnerHTML={{
+            __html: `try{var t=localStorage.getItem("theme");if(t==="light"||t==="dark")document.documentElement.setAttribute("data-theme",t);}catch(e){}`,
+          }}
+        />
+      </head>
       <body className={`${fraunces.variable} ${plexSans.variable} ${plexMono.variable} antialiased`}>
         {children}
       </body>

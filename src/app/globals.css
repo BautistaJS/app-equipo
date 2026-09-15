@@ -23,7 +23,7 @@
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme="light"]) {
     --bg: #141813;
     --surface: #1b211b;
     --surface-2: #212820;
@@ -44,6 +44,29 @@
     --shadow-lift: 0 4px 12px -2px rgba(0, 0, 0, 0.4), 0 24px 44px -16px rgba(0, 0, 0, 0.6);
     color-scheme: dark;
   }
+}
+
+/* Override manual (botón de tema), gana sobre la preferencia del sistema en ambos sentidos. */
+:root[data-theme="dark"] {
+  --bg: #141813;
+  --surface: #1b211b;
+  --surface-2: #212820;
+  --ink: #eae6d9;
+  --ink-soft: #a8ad9e;
+  --ink-faint: #767d6f;
+  --line: #2c3429;
+  --accent: #63bfa0;
+  --accent-ink: #0e1712;
+  --accent-soft: #20342c;
+  --success: #63bfa0;
+  --success-soft: #1e332a;
+  --warn: #d9a85c;
+  --warn-soft: #3a2f1b;
+  --danger: #de8471;
+  --danger-soft: #3a2320;
+  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
+  --shadow-lift: 0 4px 12px -2px rgba(0, 0, 0, 0.4), 0 24px 44px -16px rgba(0, 0, 0, 0.6);
+  color-scheme: dark;
 }
 
 @theme inline {

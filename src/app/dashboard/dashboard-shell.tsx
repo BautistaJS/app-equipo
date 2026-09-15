@@ -9,6 +9,9 @@ import { fmtDate } from "@/lib/utils";
 import { notifyPush } from "@/lib/push";
 import AvatarUpload from "@/components/avatar-upload";
 import NotificationBell from "@/components/notification-bell";
+import ThemeToggle from "@/components/theme-toggle";
+import GlobalSearch from "@/components/global-search";
+import { ToastProvider } from "@/components/toast-provider";
 
 const DIAS_CLIENTE_VIEJO = 45;
 
@@ -183,6 +186,7 @@ export default function DashboardShell({
   );
 
   return (
+    <ToastProvider>
     <div className="min-h-screen">
       {/* Barra superior — solo mobile/tablet */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:hidden">
@@ -193,6 +197,16 @@ export default function DashboardShell({
           <h1 className="font-display text-[16px] font-semibold">Cartera en Equipo</h1>
         </div>
         <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("open-global-search"))}
+            className="icon-btn"
+            aria-label="Buscar"
+            title="Buscar"
+          >
+            🔍
+          </button>
+          <ThemeToggle />
           <NotificationBell userId={userId} notifs={notifs} onMarkRead={markRead} onMarkAllRead={markAllRead} />
           <button
             type="button"
@@ -227,10 +241,24 @@ export default function DashboardShell({
               <div className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-accent font-display text-[17px] font-bold text-accent-ink">
                 C
               </div>
-              <NotificationBell userId={userId} notifs={notifs} onMarkRead={markRead} onMarkAllRead={markAllRead} />
+              <div className="flex items-center gap-1">
+                <ThemeToggle />
+                <NotificationBell userId={userId} notifs={notifs} onMarkRead={markRead} onMarkAllRead={markAllRead} />
+              </div>
             </div>
             <h1 className="font-display text-[19px] font-semibold">Cartera en Equipo</h1>
           </div>
+
+          <button
+            type="button"
+            onClick={() => window.dispatchEvent(new Event("open-global-search"))}
+            className="mb-3 flex items-center justify-between rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[12.5px] text-ink-faint transition-colors hover:text-ink"
+          >
+            <span>Buscar…</span>
+            <span className="rounded border border-line bg-surface px-1.5 py-0.5 text-[10.5px] font-semibold">
+              ⌘K
+            </span>
+          </button>
 
           <NavLinks pathname={pathname} isAdmin={isAdmin} />
 
@@ -239,6 +267,9 @@ export default function DashboardShell({
 
         <main className="min-w-0 flex-1 overflow-x-hidden px-4 py-6 md:px-10 md:py-8">{children}</main>
       </div>
+
+      <GlobalSearch />
     </div>
+    </ToastProvider>
   );
 }

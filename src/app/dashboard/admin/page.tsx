@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Profile, Settings } from "@/lib/database.types";
 import { fmtDate } from "@/lib/utils";
 import LoadingSpinner from "@/components/loading-spinner";
+import { useToast } from "@/components/toast-provider";
 
 export default function AdminPage() {
   const supabase = createClient();
@@ -21,6 +22,7 @@ export default function AdminPage() {
 
   const [adminError, setAdminError] = useState<string | null>(null);
   const [changingId, setChangingId] = useState<string | null>(null);
+  const notify = useToast();
 
   async function load() {
     const {
@@ -101,6 +103,7 @@ export default function AdminPage() {
     }
     setMiembros((prev) => prev.map((p) => (p.id === m.id ? { ...p, is_admin: makeAdmin } : p)));
     if (m.id === me?.id) setMe((prev) => (prev ? { ...prev, is_admin: makeAdmin } : prev));
+    notify(makeAdmin ? `${m.nombre} ahora es admin` : `Se le quitó el admin a ${m.nombre}`);
   }
 
   const nivelKeys = Object.keys(niveles).map(Number).sort((a, b) => a - b);

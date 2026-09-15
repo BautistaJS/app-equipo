@@ -15,6 +15,18 @@ export function monthKey(iso: string | null | undefined) {
   return iso ? iso.slice(0, 7) : null;
 }
 
+export function previousMonthKey(key: string) {
+  const [y, m] = key.split("-").map(Number);
+  const d = new Date(y, m - 2, 1);
+  return d.toISOString().slice(0, 7);
+}
+
+/** % de variación de `curr` respecto a `prev`. null si no hay base de comparación. */
+export function pctChange(curr: number, prev: number): number | null {
+  if (prev === 0) return curr === 0 ? null : 100;
+  return ((curr - prev) / Math.abs(prev)) * 100;
+}
+
 export function monthLabel(key: string | null | undefined) {
   if (!key) return "—";
   const [y, m] = key.split("-").map(Number);

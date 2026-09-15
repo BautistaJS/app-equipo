@@ -9,6 +9,7 @@ import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
 import UndoToast from "@/components/undo-toast";
 import LoadingSpinner from "@/components/loading-spinner";
+import { useToast } from "@/components/toast-provider";
 import ImportMovimientos from "./import-movimientos";
 import ImportIngresos from "./import-ingresos";
 
@@ -63,6 +64,7 @@ export default function FinanzasPage() {
   const [busqueda, setBusqueda] = useState("");
   const [editTarget, setEditTarget] = useState<Finanza | null>(null);
   const { toast, scheduleDelete, undo } = useUndoDelete();
+  const notify = useToast();
 
   const [metas, setMetas] = useState<Meta[]>([]);
   const [metaForm, setMetaForm] = useState({ titulo: "", monto_objetivo: "" });
@@ -157,6 +159,7 @@ export default function FinanzasPage() {
       monto: Number(form.monto),
     });
     setForm({ ...form, categoria: "", descripcion: "", monto: "" });
+    notify(form.tipo === "gasto" ? "Gasto registrado" : "Ahorro registrado");
     load();
   }
 
@@ -169,6 +172,7 @@ export default function FinanzasPage() {
       monto_objetivo: Number(metaForm.monto_objetivo),
     });
     setMetaForm({ titulo: "", monto_objetivo: "" });
+    notify(`Meta "${metaForm.titulo.trim()}" creada`);
     load();
   }
 
@@ -244,6 +248,7 @@ export default function FinanzasPage() {
     });
 
     setSpreadForm({ ...spreadForm, monto: "" });
+    notify("Ingreso de spread registrado");
     load();
     loadEquipoRanking(equipoMes);
   }
@@ -265,6 +270,7 @@ export default function FinanzasPage() {
     });
 
     setCpaForm({ ...cpaForm, monto: "" });
+    notify("Ingreso CPA registrado");
     load();
     loadEquipoRanking(equipoMes);
   }

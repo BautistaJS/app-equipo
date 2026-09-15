@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Cliente } from "@/lib/database.types";
 import { commissionForFondeo, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
@@ -9,19 +10,22 @@ import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
 import UndoToast from "@/components/undo-toast";
 import LoadingSpinner from "@/components/loading-spinner";
+import { useToast } from "@/components/toast-provider";
+import ActivityHeatmap from "@/components/activity-heatmap";
 import ImportExcel from "./import-excel";
 
 type EstadoFiltro = "todos" | "nuevo" | "calificado";
 
 export default function ClientesPage() {
   const supabase = createClient();
+  const searchParams = useSearchParams();
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
 
   const [estado, setEstado] = useState<EstadoFiltro>("todos");
   const [mesFiltro, setMesFiltro] = useState("todos");
-  const [busqueda, setBusqueda] = useState("");
+  const [busqueda, setBusqueda] = useState(searchParams.get("q") ?? "");
   const [orden, setOrden] = useState<"reciente" | "pendientes_primero" | "calificados_primero">("reciente");
 
   const [qualifyTarget, setQualifyTarget] = useState<Cliente | null>(null);
@@ -31,6 +35,7 @@ export default function ClientesPage() {
   const [editTarget, setEditTarget] = useState<Cliente | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
   const { toast, scheduleDelete, undo } = useUndoDelete();
+  const notify = useToast();
 
   const [form, setForm] = useState({
     nombre: "",
@@ -77,6 +82,7 @@ export default function ClientesPage() {
       mes_calificacion: form.calificado ? currentMonthKey() : null,
     });
     setForm({ nombre: "", telefono: "", email: "", fecha: "", fondeo: "", cuenta: "", comision: "", calificado: false });
+    notify(`${form.nombre.trim()} se agregó a la cartera`);
     load();
   }
 
@@ -97,7 +103,9 @@ export default function ClientesPage() {
         comision: qualifyComision ? Number(qualifyComision) : null,
       })
       .eq("id", qualifyTarget.id);
+    const nombre = qualifyTarget.nombre;
     setQualifyTarget(null);
+    notify(`${nombre} quedó calificado 🎉`);
     load();
   }
 
@@ -123,6 +131,7 @@ export default function ClientesPage() {
       })
       .eq("id", editTarget.id);
     setEditTarget(null);
+    notify("Cambios guardados");
     load();
   }
 
@@ -300,6 +309,13 @@ export default function ClientesPage() {
         <KpiTile label="Comisión del mes" value={"US$" + fmtMoney(comisionMes)} delta={monthLabel(mk)} />
       </div>
 
+      {clientes.length > 0 && (
+        <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+          <h3 className="mb-3 text-[15px] font-semibold">Actividad — altas por día</h3>
+          <ActivityHeatmap dates={clientes.map((c) => c.fecha)} />
+        </div>
+      )}
+
       <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <div className="flex flex-wrap items-center gap-2.5 p-[18px] pb-3">
           <div className="flex gap-0.5 rounded-lg bg-surface-2 p-[3px]">
@@ -381,6 +397,18 @@ export default function ClientesPage() {
                 <tr>
                   <td colSpan={11}>
                     <LoadingSpinner size={28} label="" />
+                  </td>
+                </tr>
+              ) : filtrados.length === 0 && clientes.length === 0 ? (
+                <tr>
+                  <td colSpan={11} className="p-10 text-center">
+                    <div className="mx-auto flex max-w-[320px] flex-col items-center gap-2">
+                      <span className="text-[28px]">🌱</span>
+                      <p className="font-semibold text-ink">Todavía no cargaste ningún cliente</p>
+                      <p className="text-[12.5px] text-ink-faint">
+                        Agregalo a mano con el formulario de arriba, o importalo desde un Excel.
+                      </p>
+                    </div>
                   </td>
                 </tr>
               ) : filtrados.length === 0 ? (
