@@ -1,9 +1,9 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Profile, TeamCommissionRow } from "@/lib/database.types";
-import { currentMonthKey, fmtMoney, monthLabel } from "@/lib/utils";
+import type { Profile, TeamClienteRow, TeamCommissionRow } from "@/lib/database.types";
+import { currentMonthKey, fmtDate, fmtMoney, monthLabel } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 
 function initials(nombre: string) {
@@ -17,6 +17,11 @@ export default function EquipoPage() {
   const [niveles, setNiveles] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [misPropios, setMisPropios] = useState({ qualified: 0, commission: 0, pendientes: 0 });
+
+  const [teamClientes, setTeamClientes] = useState<TeamClienteRow[]>([]);
+  const [clientesLoading, setClientesLoading] = useState(true);
+  const [estadoFiltro, setEstadoFiltro] = useState<"todos" | "nuevo" | "calificado">("todos");
+  const [busqueda, setBusqueda] = useState("");
 
   const mk = currentMonthKey();
 
@@ -55,10 +60,33 @@ export default function EquipoPage() {
     setLoading(false);
   }
 
+  async function loadTeamClientes() {
+    const { data } = await supabase.rpc("team_clientes");
+    setTeamClientes(data ?? []);
+    setClientesLoading(false);
+  }
+
   useEffect(() => {
     load();
+    loadTeamClientes();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const teamClientesFiltrados = useMemo(() => {
+    let rows = teamClientes.slice();
+    if (estadoFiltro === "nuevo") rows = rows.filter((c) => !c.calificado);
+    else if (estadoFiltro === "calificado") rows = rows.filter((c) => c.calificado);
+    if (busqueda.trim()) {
+      const q = busqueda.trim().toLowerCase();
+      rows = rows.filter(
+        (c) =>
+          c.nombre.toLowerCase().includes(q) ||
+          String(c.cuenta || "").toLowerCase().includes(q) ||
+          c.owner_nombre.toLowerCase().includes(q),
+      );
+    }
+    return rows;
+  }, [teamClientes, estadoFiltro, busqueda]);
 
   async function saveNiveles(next: Record<string, number>) {
     setNiveles(next);
@@ -286,6 +314,119 @@ export default function EquipoPage() {
                 </tbody>
               </table>
             </div>
+          </div>
+
+          <div className="mt-4 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+            <div className="border-b border-line p-[18px]">
+              <h3 className="text-[15px] font-semibold">Clientes del equipo — vista jerárquica</h3>
+              <div className="mt-0.5 text-[12px] text-ink-soft">
+                Vos y tu red hacia abajo. Quien te invitó, o cualquiera fuera de tu red, no ve esto.
+              </div>
+            </div>
+            <div className="flex flex-wrap items-center gap-2.5 p-[18px] pb-3">
+              <div className="flex gap-0.5 rounded-lg bg-surface-2 p-[3px]">
+                {(["todos", "nuevo", "calificado"] as const).map((v) => (
+                  <button
+                    key={v}
+                    onClick={() => setEstadoFiltro(v)}
+                    className={`rounded-md px-3 py-1.5 text-[12.5px] font-semibold ${
+                      estadoFiltro === v ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
+                    }`}
+                  >
+                    {v === "todos" ? "Todos" : v === "nuevo" ? "Sin calificar" : "Calificados"}
+                  </button>
+                ))}
+              </div>
+              <input
+                value={busqueda}
+                onChange={(e) => setBusqueda(e.target.value)}
+                placeholder="Buscar cliente, cuenta o integrante…"
+                className="input min-w-[200px] flex-1"
+              />
+            </div>
+
+            {clientesLoading ? (
+              <p className="p-6 text-center text-[13px] text-ink-faint">Cargando…</p>
+            ) : teamClientesFiltrados.length === 0 ? (
+              <p className="border-t border-line p-6 text-center text-[13px] text-ink-faint">
+                {teamClientes.length === 0
+                  ? "Todavía nadie de tu red cargó clientes."
+                  : "Sin clientes con estos filtros."}
+              </p>
+            ) : (
+              <>
+                <div className="hidden overflow-x-auto border-t border-line sm:block">
+                  <table className="w-full text-[13px]">
+                    <thead>
+                      <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
+                        <th className="whitespace-nowrap px-3.5 py-2.5 text-left font-semibold">Nivel</th>
+                        <th className="whitespace-nowrap px-3.5 py-2.5 text-left font-semibold">Integrante</th>
+                        <th className="whitespace-nowrap px-3.5 py-2.5 text-left font-semibold">Cliente</th>
+                        <th className="whitespace-nowrap px-3.5 py-2.5 text-left font-semibold">Teléfono</th>
+                        <th className="whitespace-nowrap px-3.5 py-2.5 text-left font-semibold">Fecha</th>
+                        <th className="whitespace-nowrap px-3.5 py-2.5 text-left font-semibold">Fondeo</th>
+                        <th className="whitespace-nowrap px-3.5 py-2.5 text-left font-semibold">Cuenta</th>
+                        <th className="whitespace-nowrap px-3.5 py-2.5 text-left font-semibold">Estado</th>
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {teamClientesFiltrados.map((c) => (
+                        <tr key={c.cliente_id} className="border-t border-line hover:bg-surface-2">
+                          <td className="whitespace-nowrap px-3.5 py-2.5 text-ink-faint">
+                            {c.depth === 0 ? "Vos" : `Nivel ${c.depth}`}
+                          </td>
+                          <td className="whitespace-nowrap px-3.5 py-2.5 font-semibold">{c.owner_nombre}</td>
+                          <td className="whitespace-nowrap px-3.5 py-2.5">{c.nombre}</td>
+                          <td className="whitespace-nowrap px-3.5 py-2.5 text-ink-faint">{c.telefono || "—"}</td>
+                          <td className="whitespace-nowrap px-3.5 py-2.5">{fmtDate(c.fecha)}</td>
+                          <td className="num whitespace-nowrap px-3.5 py-2.5">{c.fondeo ? "$" + c.fondeo : "—"}</td>
+                          <td className="num whitespace-nowrap px-3.5 py-2.5">{c.cuenta || "—"}</td>
+                          <td className="whitespace-nowrap px-3.5 py-2.5">
+                            {c.calificado ? (
+                              <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
+                                Calificado
+                              </span>
+                            ) : (
+                              <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[11px] font-semibold text-warn">
+                                Nuevo
+                              </span>
+                            )}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+
+                <div className="flex flex-col gap-2 border-t border-line p-[18px] sm:hidden">
+                  {teamClientesFiltrados.map((c) => (
+                    <div key={c.cliente_id} className="rounded-lg border border-line p-3">
+                      <div className="flex items-center justify-between">
+                        <span className="font-semibold">{c.nombre}</span>
+                        {c.calificado ? (
+                          <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
+                            Calificado
+                          </span>
+                        ) : (
+                          <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[11px] font-semibold text-warn">
+                            Nuevo
+                          </span>
+                        )}
+                      </div>
+                      <div className="mt-1 text-[12px] text-ink-soft">
+                        {c.owner_nombre} · {c.depth === 0 ? "Vos" : `Nivel ${c.depth}`}
+                      </div>
+                      <div className="mt-1 text-[12px] text-ink-faint">
+                        {c.telefono || "Sin teléfono"} · {fmtDate(c.fecha)}
+                      </div>
+                      <div className="mt-1 text-[12px] text-ink-faint">
+                        Fondeo {c.fondeo ? "$" + c.fondeo : "—"} · Cuenta {c.cuenta || "—"}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              </>
+            )}
           </div>
         </>
       )}

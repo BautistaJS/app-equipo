@@ -92,6 +92,20 @@ export type TeamIncomeRow = {
   total: number;
 };
 
+export type TeamClienteRow = {
+  cliente_id: string;
+  owner_id: string;
+  owner_nombre: string;
+  depth: number;
+  nombre: string;
+  telefono: string | null;
+  fecha: string | null;
+  fondeo: string | null;
+  cuenta: string | null;
+  calificado: boolean;
+  mes_calificacion: string | null;
+};
+
 // Minimal shape the Supabase client needs — not the full generated schema,
 // just enough for typed table() calls in this app.
 type TableDef<Row, Insert, Update> = {
@@ -129,6 +143,10 @@ export type Database = {
       team_income_ranking: {
         Args: { target_month: string };
         Returns: TeamIncomeRow[];
+      };
+      team_clientes: {
+        Args: Record<string, never>;
+        Returns: TeamClienteRow[];
       };
     };
     Enums: Record<string, never>;
