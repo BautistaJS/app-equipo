@@ -95,7 +95,14 @@ export default function ResumenPage() {
     () =>
       clientes
         .slice()
-        .sort((a, b) => (b.created_at < a.created_at ? -1 : 1))
+        .sort((a, b) => {
+          // Ordenar por la fecha real del cliente, no por cuándo se cargó
+          // el registro — si no tiene fecha, cae al final del todo.
+          const ka = a.fecha ?? "";
+          const kb = b.fecha ?? "";
+          if (ka !== kb) return kb < ka ? -1 : 1;
+          return b.created_at < a.created_at ? -1 : 1;
+        })
         .slice(0, 5),
     [clientes],
   );
