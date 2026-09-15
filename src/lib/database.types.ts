@@ -215,6 +215,14 @@ export type Database = {
         Args: { target_id: string; make_admin: boolean };
         Returns: undefined;
       };
+      scan_clientes_viejos_cron: {
+        Args: { p_secret: string };
+        Returns: { owner_id: string; titulo: string; cuerpo: string; cantidad: number }[];
+      };
+      get_push_subscriptions_for_cron: {
+        Args: { p_secret: string; p_owner_ids: string[] };
+        Returns: PushSubscriptionForSend[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

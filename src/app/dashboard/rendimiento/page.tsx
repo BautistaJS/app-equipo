@@ -9,6 +9,7 @@ import Modal from "@/components/modal";
 import LoadingSpinner from "@/components/loading-spinner";
 import TradingLineChart from "@/components/trading-line-chart";
 import ImportRendimiento from "./import-excel";
+import ExportPdf from "./export-pdf";
 
 type Fila = {
   mes: string;
@@ -212,6 +213,14 @@ export default function RendimientoAnualPage() {
               </option>
             ))}
           </select>
+          <ExportPdf
+            year={year}
+            filas={filas}
+            totalIngreso={totalIngreso}
+            totalGastos={totalGastos}
+            totalAhorros={totalAhorros}
+            saldo={saldo}
+          />
           {userId && <ImportRendimiento userId={userId} onDone={load} />}
         </div>
       </div>
