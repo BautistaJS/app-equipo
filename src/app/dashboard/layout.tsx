@@ -23,7 +23,7 @@ export default async function DashboardLayout({ children }: { children: React.Re
       userId={user.id}
       nombre={profile.nombre}
       avatarUrl={profile.avatar_url}
-      isAdmin={profile.referred_by === null}
+      isAdmin={profile.is_admin}
     >
       {children}
     </DashboardShell>

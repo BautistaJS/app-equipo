@@ -3,6 +3,7 @@ export type Profile = {
   nombre: string;
   referred_by: string | null;
   avatar_url: string | null;
+  is_admin: boolean;
   created_at: string;
 };
 
@@ -206,6 +207,10 @@ export type Database = {
       get_all_push_subscriptions: {
         Args: Record<string, never>;
         Returns: PushSubscriptionForSend[];
+      };
+      set_admin: {
+        Args: { target_id: string; make_admin: boolean };
+        Returns: undefined;
       };
     };
     Enums: Record<string, never>;

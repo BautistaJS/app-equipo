@@ -20,16 +20,21 @@ const NAV = [
   { href: "/dashboard/equipo", label: "Equipo" },
 ];
 
+const NAV_ADMIN = { href: "/dashboard/admin", label: "Admin" };
+
 function NavLinks({
   pathname,
+  isAdmin,
   onNavigate,
 }: {
   pathname: string;
+  isAdmin: boolean;
   onNavigate?: () => void;
 }) {
+  const items = isAdmin ? [...NAV, NAV_ADMIN] : NAV;
   return (
     <nav className="flex flex-col gap-0.5">
-      {NAV.map((item) => {
+      {items.map((item) => {
         const active = pathname === item.href;
         return (
           <Link
@@ -163,7 +168,7 @@ export default function DashboardShell({
           <span className="truncate text-[12.5px] font-semibold">{nombre}</span>
           {isAdmin && (
             <span className="flex-none rounded-full bg-accent-soft px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent">
-              Líder
+              Admin
             </span>
           )}
         </div>
@@ -205,7 +210,7 @@ export default function DashboardShell({
             aria-hidden="true"
           />
           <div className="fixed inset-x-0 top-[57px] z-30 max-h-[calc(100vh-57px)] overflow-y-auto border-b border-line bg-surface p-4 shadow-[var(--shadow)] md:hidden">
-            <NavLinks pathname={pathname} onNavigate={() => setMenuOpen(false)} />
+            <NavLinks pathname={pathname} isAdmin={isAdmin} onNavigate={() => setMenuOpen(false)} />
             <div className="mt-3.5 border-t border-line pt-3.5">{userBlock}</div>
           </div>
         </>
@@ -224,7 +229,7 @@ export default function DashboardShell({
             <h1 className="font-display text-[19px] font-semibold">Cartera en Equipo</h1>
           </div>
 
-          <NavLinks pathname={pathname} />
+          <NavLinks pathname={pathname} isAdmin={isAdmin} />
 
           <div className="mt-auto border-t border-line pt-3.5">{userBlock}</div>
         </aside>

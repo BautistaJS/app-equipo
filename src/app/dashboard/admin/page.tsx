@@ -1,0 +1,251 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import type { Profile, Settings } from "@/lib/database.types";
+import { fmtDate } from "@/lib/utils";
+import LoadingSpinner from "@/components/loading-spinner";
+
+export default function AdminPage() {
+  const supabase = createClient();
+  const [me, setMe] = useState<Profile | null>(null);
+  const [miembros, setMiembros] = useState<Profile[]>([]);
+  const [niveles, setNiveles] = useState<Record<string, number>>({});
+  const [loading, setLoading] = useState(true);
+
+  const [broadcastTitulo, setBroadcastTitulo] = useState("");
+  const [broadcastCuerpo, setBroadcastCuerpo] = useState("");
+  const [broadcastSending, setBroadcastSending] = useState(false);
+  const [broadcastOk, setBroadcastOk] = useState(false);
+  const [broadcastError, setBroadcastError] = useState<string | null>(null);
+
+  const [adminError, setAdminError] = useState<string | null>(null);
+  const [changingId, setChangingId] = useState<string | null>(null);
+
+  async function load() {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const [{ data: profile }, { data: todos }, { data: settings }] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase.from("profiles").select("*").order("nombre"),
+      supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
+    ]);
+
+    setMe(profile ?? null);
+    setMiembros(todos ?? []);
+    setNiveles((settings?.comision_indirecta as Record<string, number>) ?? {});
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function saveNiveles(next: Record<string, number>) {
+    setNiveles(next);
+    await supabase.from("settings").update({ comision_indirecta: next } satisfies Partial<Settings>).eq("id", 1);
+  }
+
+  function addNivel() {
+    const keys = Object.keys(niveles).map(Number);
+    const nextKey = keys.length ? Math.max(...keys) + 1 : 1;
+    saveNiveles({ ...niveles, [String(nextKey)]: 10 });
+  }
+
+  function updateNivel(key: string, value: number) {
+    saveNiveles({ ...niveles, [key]: value });
+  }
+
+  function removeNivel(key: string) {
+    const next = { ...niveles };
+    delete next[key];
+    saveNiveles(next);
+  }
+
+  async function sendBroadcast(e: React.FormEvent) {
+    e.preventDefault();
+    if (!broadcastTitulo.trim() || !broadcastCuerpo.trim()) return;
+    setBroadcastSending(true);
+    setBroadcastOk(false);
+    setBroadcastError(null);
+    const res = await fetch("/api/push/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope: "broadcast", titulo: broadcastTitulo.trim(), cuerpo: broadcastCuerpo.trim() }),
+    });
+    setBroadcastSending(false);
+    if (res.ok) {
+      setBroadcastTitulo("");
+      setBroadcastCuerpo("");
+      setBroadcastOk(true);
+      setTimeout(() => setBroadcastOk(false), 3000);
+    } else {
+      const body = await res.json().catch(() => null);
+      setBroadcastError(body?.error ?? "No se pudo enviar el mensaje.");
+    }
+  }
+
+  async function toggleAdmin(m: Profile) {
+    setAdminError(null);
+    setChangingId(m.id);
+    const makeAdmin = !m.is_admin;
+    const { error } = await supabase.rpc("set_admin", { target_id: m.id, make_admin: makeAdmin });
+    setChangingId(null);
+    if (error) {
+      setAdminError(error.message);
+      return;
+    }
+    setMiembros((prev) => prev.map((p) => (p.id === m.id ? { ...p, is_admin: makeAdmin } : p)));
+    if (m.id === me?.id) setMe((prev) => (prev ? { ...prev, is_admin: makeAdmin } : prev));
+  }
+
+  const nivelKeys = Object.keys(niveles).map(Number).sort((a, b) => a - b);
+
+  if (loading) {
+    return (
+      <section className="animate-in">
+        <LoadingSpinner />
+      </section>
+    );
+  }
+
+  if (!me?.is_admin) {
+    return (
+      <section className="animate-in">
+        <div className="mb-6">
+          <h2 className="font-display text-[26px] font-semibold">Admin</h2>
+        </div>
+        <p className="text-[13px] text-ink-soft">No tenés permisos de administrador.</p>
+      </section>
+    );
+  }
+
+  return (
+    <section className="animate-in">
+      <div className="mb-6">
+        <h2 className="font-display text-[26px] font-semibold">Admin</h2>
+        <div className="mt-1 text-[13px] text-ink-soft">
+          Mensajes a todo el equipo, comisión por nivel y permisos de administrador
+        </div>
+      </div>
+
+      <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+        <div className="border-b border-line p-[18px]">
+          <h3 className="text-[15px] font-semibold">Enviar mensaje al equipo</h3>
+          <div className="mt-0.5 text-[12px] text-ink-soft">Le llega como notificación a todos, vos incluido.</div>
+        </div>
+        <form onSubmit={sendBroadcast} className="flex flex-col gap-2.5 p-[18px]">
+          <input
+            value={broadcastTitulo}
+            onChange={(e) => setBroadcastTitulo(e.target.value)}
+            placeholder="Título — ej: Cambio en la comisión de nivel 1"
+            required
+            className="input"
+          />
+          <textarea
+            value={broadcastCuerpo}
+            onChange={(e) => setBroadcastCuerpo(e.target.value)}
+            placeholder="Mensaje…"
+            required
+            rows={3}
+            className="input resize-none"
+          />
+          {broadcastError && <p className="text-[12px] text-danger">{broadcastError}</p>}
+          <div className="flex items-center justify-end gap-3">
+            {broadcastOk && <span className="text-[12px] font-semibold text-success">Enviado ✓</span>}
+            <button type="submit" className="btn-primary" disabled={broadcastSending}>
+              {broadcastSending ? "Enviando…" : "Enviar a todo el equipo"}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+        <div className="border-b border-line p-[18px]">
+          <h3 className="text-[15px] font-semibold">Comisión por nivel</h3>
+          <div className="mt-0.5 text-[12px] text-ink-soft">
+            Nivel 1 son los clientes de la gente que invitó cada uno directo, Nivel 2 los de quienes
+            invitaron sus invitados, y así.
+          </div>
+        </div>
+        <div className="p-[18px]">
+          <div className="mb-3 flex flex-col gap-2.5">
+            {nivelKeys.map((k) => (
+              <div key={k} className="flex items-end gap-2.5">
+                <div className="w-[110px] flex-none">
+                  <div className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+                    Nivel {k}
+                  </div>
+                  <div className="mt-1.5 text-[11.5px] text-ink-faint">
+                    a {k} salto{k > 1 ? "s" : ""}
+                  </div>
+                </div>
+                <div className="flex-1">
+                  <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+                    Monto por calificado (USD)
+                  </label>
+                  <input
+                    type="number"
+                    value={niveles[String(k)]}
+                    onChange={(e) => updateNivel(String(k), Number(e.target.value))}
+                    className="input mt-1.5"
+                  />
+                </div>
+                <button onClick={() => removeNivel(String(k))} className="icon-btn text-danger mb-0.5" title="Quitar nivel">
+                  🗑
+                </button>
+              </div>
+            ))}
+          </div>
+          <button onClick={addNivel} className="btn-ghost">
+            + Agregar nivel
+          </button>
+        </div>
+      </div>
+
+      <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+        <div className="border-b border-line p-[18px]">
+          <h3 className="text-[15px] font-semibold">Permisos de administrador</h3>
+          <div className="mt-0.5 text-[12px] text-ink-soft">
+            Un admin puede editar la comisión por nivel y enviar mensajes a todo el equipo. Tiene que
+            quedar al menos uno.
+          </div>
+        </div>
+        {adminError && (
+          <p className="border-b border-line bg-danger-soft px-[18px] py-2.5 text-[12.5px] text-danger">
+            {adminError}
+          </p>
+        )}
+        <div className="flex flex-col">
+          {miembros.map((m) => (
+            <div
+              key={m.id}
+              className="flex items-center justify-between gap-3 border-t border-line px-[18px] py-3 first:border-t-0"
+            >
+              <div className="min-w-0">
+                <div className="flex items-center gap-1.5">
+                  <span className="truncate text-[13.5px] font-semibold">{m.nombre}</span>
+                  {m.id === me?.id && <span className="flex-none text-[11px] text-ink-faint">(vos)</span>}
+                </div>
+                <div className="text-[11.5px] text-ink-faint">Se unió el {fmtDate(m.created_at.slice(0, 10))}</div>
+              </div>
+              <button
+                onClick={() => toggleAdmin(m)}
+                disabled={changingId === m.id}
+                className={`flex-none rounded-lg px-3 py-1.5 text-[12px] font-semibold transition-colors ${
+                  m.is_admin ? "bg-accent-soft text-accent" : "border border-line text-ink-soft hover:bg-surface-2"
+                }`}
+              >
+                {changingId === m.id ? "…" : m.is_admin ? "Admin ✓" : "Hacer admin"}
+              </button>
+            </div>
+          ))}
+        </div>
+      </div>
+    </section>
+  );
+}
