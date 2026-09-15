@@ -2,10 +2,13 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Finanza, Ingreso, TeamIncomeRow, UserSettings } from "@/lib/database.types";
+import type { Finanza, Ingreso, Meta, TeamIncomeRow, UserSettings } from "@/lib/database.types";
 import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
+import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
+import UndoToast from "@/components/undo-toast";
+import LoadingSpinner from "@/components/loading-spinner";
 import ImportMovimientos from "./import-movimientos";
 import ImportIngresos from "./import-ingresos";
 
@@ -59,6 +62,10 @@ export default function FinanzasPage() {
   const [categoriaFiltro, setCategoriaFiltro] = useState("todas");
   const [busqueda, setBusqueda] = useState("");
   const [editTarget, setEditTarget] = useState<Finanza | null>(null);
+  const { toast, scheduleDelete, undo } = useUndoDelete();
+
+  const [metas, setMetas] = useState<Meta[]>([]);
+  const [metaForm, setMetaForm] = useState({ titulo: "", monto_objetivo: "" });
 
   const [form, setForm] = useState<{
     tipo: "gasto" | "ahorro" | "inversion" | "sueno";
@@ -95,14 +102,16 @@ export default function FinanzasPage() {
     if (!user) return;
     setUserId(user.id);
 
-    const [{ data: fin }, { data: ing }, { data: settings }] = await Promise.all([
+    const [{ data: fin }, { data: ing }, { data: settings }, { data: metasData }] = await Promise.all([
       supabase.from("finanzas").select("*").order("fecha", { ascending: false }),
       supabase.from("ingresos").select("*").order("fecha", { ascending: false }),
       supabase.from("user_settings").select("*").eq("owner_id", user.id).maybeSingle(),
+      supabase.from("metas").select("*").order("created_at", { ascending: false }),
     ]);
 
     setFinanzas(fin ?? []);
     setIngresos(ing ?? []);
+    setMetas(metasData ?? []);
     if (settings) {
       setUserSettings(settings);
     } else {
@@ -151,9 +160,38 @@ export default function FinanzasPage() {
     load();
   }
 
-  async function handleDelete(id: string) {
-    await supabase.from("finanzas").delete().eq("id", id);
+  async function handleAddMeta(e: React.FormEvent) {
+    e.preventDefault();
+    if (!userId || !metaForm.titulo.trim() || !metaForm.monto_objetivo) return;
+    await supabase.from("metas").insert({
+      owner_id: userId,
+      titulo: metaForm.titulo.trim(),
+      monto_objetivo: Number(metaForm.monto_objetivo),
+    });
+    setMetaForm({ titulo: "", monto_objetivo: "" });
     load();
+  }
+
+  function handleDeleteMeta(m: Meta) {
+    setMetas((prev) => prev.filter((x) => x.id !== m.id));
+    scheduleDelete(
+      `Eliminaste la meta "${m.titulo}"`,
+      async () => {
+        await supabase.from("metas").delete().eq("id", m.id);
+      },
+      () => load(),
+    );
+  }
+
+  function handleDelete(f: Finanza) {
+    setFinanzas((prev) => prev.filter((x) => x.id !== f.id));
+    scheduleDelete(
+      `Eliminaste "${f.descripcion}"`,
+      async () => {
+        await supabase.from("finanzas").delete().eq("id", f.id);
+      },
+      () => load(),
+    );
   }
 
   async function saveEdit(e: React.FormEvent) {
@@ -231,10 +269,19 @@ export default function FinanzasPage() {
     loadEquipoRanking(equipoMes);
   }
 
-  async function handleDeleteIngreso(id: string) {
-    await supabase.from("ingresos").delete().eq("id", id);
-    load();
-    loadEquipoRanking(equipoMes);
+  function handleDeleteIngreso(i: Ingreso) {
+    setIngresos((prev) => prev.filter((x) => x.id !== i.id));
+    scheduleDelete(
+      i.tipo === "spread" ? `Eliminaste el ingreso de ${fmtDate(i.fecha)}` : `Eliminaste el CPA de ${monthLabel(i.mes)}`,
+      async () => {
+        await supabase.from("ingresos").delete().eq("id", i.id);
+        loadEquipoRanking(equipoMes);
+      },
+      () => {
+        load();
+        loadEquipoRanking(equipoMes);
+      },
+    );
   }
 
   const meses = useMemo(
@@ -277,6 +324,17 @@ export default function FinanzasPage() {
       .sort((a, b) => b.monto - a.monto);
   }, [finanzas]);
   const maxGastoCategoria = Math.max(1, ...gastosPorCategoria.map((c) => c.monto));
+
+  const metasConProgreso = useMemo(
+    () =>
+      metas.map((m) => {
+        const ahorrado = finanzas
+          .filter((f) => f.tipo === "sueno" && f.categoria === m.titulo)
+          .reduce((s, f) => s + Number(f.monto || 0), 0);
+        return { ...m, ahorrado, pct: Math.min(100, Math.round((ahorrado / m.monto_objetivo) * 100)) };
+      }),
+    [metas, finanzas],
+  );
 
   const spreadEntries = ingresos.filter((i) => i.tipo === "spread").sort((a, b) => (b.fecha < a.fecha ? -1 : 1));
   const cpaEntries = ingresos.filter((i) => i.tipo === "cpa").sort((a, b) => (b.mes < a.mes ? -1 : 1));
@@ -440,7 +498,7 @@ export default function FinanzasPage() {
                         ${fmtMoney(i.ahorro_monto)}
                       </Td>
                       <Td>
-                        <button onClick={() => handleDeleteIngreso(i.id)} className="icon-btn text-danger" title="Eliminar">
+                        <button onClick={() => handleDeleteIngreso(i)} className="icon-btn text-danger" title="Eliminar">
                           🗑
                         </button>
                       </Td>
@@ -521,7 +579,7 @@ export default function FinanzasPage() {
                       </Td>
                       <Td className="num">${fmtMoney(i.monto_ars)}</Td>
                       <Td>
-                        <button onClick={() => handleDeleteIngreso(i.id)} className="icon-btn text-danger" title="Eliminar">
+                        <button onClick={() => handleDeleteIngreso(i)} className="icon-btn text-danger" title="Eliminar">
                           🗑
                         </button>
                       </Td>
@@ -707,15 +765,20 @@ export default function FinanzasPage() {
         </Field>
         <Field label="Categoría">
           <input
-            list="categorias"
+            list={form.tipo === "sueno" ? "metas-titulos" : "categorias"}
             value={form.categoria}
             onChange={(e) => setForm({ ...form, categoria: e.target.value })}
             className="input"
-            placeholder="Ej: Verdulería…"
+            placeholder={form.tipo === "sueno" ? "Nombre de la meta…" : "Ej: Verdulería…"}
           />
           <datalist id="categorias">
             {CATEGORIAS_GASTO.map((c) => (
               <option key={c} value={c} />
+            ))}
+          </datalist>
+          <datalist id="metas-titulos">
+            {metas.map((m) => (
+              <option key={m.id} value={m.titulo} />
             ))}
           </datalist>
         </Field>
@@ -750,6 +813,70 @@ export default function FinanzasPage() {
         <KpiTile label="Total ahorros" value={"$" + fmtMoney(totalPorTipo("ahorro"))} />
         <KpiTile label="Total inversión" value={"$" + fmtMoney(totalPorTipo("inversion"))} />
         <KpiTile label="Total sueños" value={"$" + fmtMoney(totalPorTipo("sueno"))} />
+      </div>
+
+      <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+        <h3 className="mb-1 text-[15px] font-semibold">Metas de ahorro</h3>
+        <p className="mb-3.5 text-[12px] text-ink-soft">
+          El progreso suma los movimientos de tipo &ldquo;Sueño&rdquo; cuya categoría coincide con el
+          título de la meta — cargalos como siempre, más abajo, usando ese mismo nombre en Categoría.
+        </p>
+
+        <form onSubmit={handleAddMeta} className="mb-4 grid grid-cols-[1fr_140px_auto] gap-2.5">
+          <input
+            value={metaForm.titulo}
+            onChange={(e) => setMetaForm({ ...metaForm, titulo: e.target.value })}
+            placeholder="Ej: Viaje a Bariloche"
+            required
+            className="input"
+          />
+          <input
+            type="number"
+            step="0.01"
+            min="0"
+            value={metaForm.monto_objetivo}
+            onChange={(e) => setMetaForm({ ...metaForm, monto_objetivo: e.target.value })}
+            placeholder="Monto objetivo"
+            required
+            className="input"
+          />
+          <button type="submit" className="btn-primary">
+            + Meta
+          </button>
+        </form>
+
+        {metasConProgreso.length === 0 ? (
+          <p className="text-[13px] text-ink-faint">Todavía no cargaste ninguna meta.</p>
+        ) : (
+          <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+            {metasConProgreso.map((m) => (
+              <div key={m.id} className="rounded-lg border border-line p-3.5">
+                <div className="mb-1.5 flex items-center justify-between gap-2">
+                  <span className="font-semibold">{m.titulo}</span>
+                  <button
+                    onClick={() => handleDeleteMeta(m)}
+                    className="icon-btn text-danger flex-none"
+                    title="Eliminar meta"
+                  >
+                    🗑
+                  </button>
+                </div>
+                <div className="h-2.5 rounded-full bg-surface-2">
+                  <div
+                    className="h-2.5 rounded-full transition-[width] duration-500"
+                    style={{ width: `${Math.max(3, m.pct)}%`, background: "var(--accent)" }}
+                  />
+                </div>
+                <div className="mt-1.5 flex items-center justify-between text-[12px]">
+                  <span className="text-ink-soft">
+                    ${fmtMoney(m.ahorrado)} de ${fmtMoney(m.monto_objetivo)}
+                  </span>
+                  <span className="num font-semibold text-accent">{m.pct}%</span>
+                </div>
+              </div>
+            ))}
+          </div>
+        )}
       </div>
 
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
@@ -828,8 +955,8 @@ export default function FinanzasPage() {
               <tbody>
                 {loading ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-ink-faint">
-                      Cargando…
+                    <td colSpan={6}>
+                      <LoadingSpinner size={28} label="" />
                     </td>
                   </tr>
                 ) : filtrados.length === 0 ? (
@@ -864,7 +991,7 @@ export default function FinanzasPage() {
                             ✎
                           </button>
                           <button
-                            onClick={() => handleDelete(f.id)}
+                            onClick={() => handleDelete(f)}
                             className="icon-btn text-danger"
                             title="Eliminar"
                           >
@@ -934,7 +1061,7 @@ export default function FinanzasPage() {
             </Field>
             <Field label="Categoría">
               <input
-                list="categorias"
+                list={editTarget.tipo === "sueno" ? "metas-titulos" : "categorias"}
                 value={editTarget.categoria ?? ""}
                 onChange={(e) => setEditTarget({ ...editTarget, categoria: e.target.value })}
                 className="input"
@@ -969,6 +1096,8 @@ export default function FinanzasPage() {
           </form>
         )}
       </Modal>
+
+      <UndoToast label={toast} onUndo={undo} />
     </section>
   );
 }

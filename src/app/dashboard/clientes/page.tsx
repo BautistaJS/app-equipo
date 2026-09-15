@@ -4,8 +4,11 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Cliente } from "@/lib/database.types";
 import { commissionForFondeo, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
+import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
+import UndoToast from "@/components/undo-toast";
+import LoadingSpinner from "@/components/loading-spinner";
 import ImportExcel from "./import-excel";
 
 type EstadoFiltro = "todos" | "nuevo" | "calificado";
@@ -26,9 +29,8 @@ export default function ClientesPage() {
   const [qualifyComision, setQualifyComision] = useState("");
 
   const [editTarget, setEditTarget] = useState<Cliente | null>(null);
-  const [deleteTarget, setDeleteTarget] = useState<Cliente | null>(null);
   const [selected, setSelected] = useState<Set<string>>(new Set());
-  const [confirmBulkDelete, setConfirmBulkDelete] = useState(false);
+  const { toast, scheduleDelete, undo } = useUndoDelete();
 
   const [form, setForm] = useState({
     nombre: "",
@@ -121,11 +123,21 @@ export default function ClientesPage() {
     load();
   }
 
-  async function confirmDelete() {
-    if (!deleteTarget) return;
-    await supabase.from("clientes").delete().eq("id", deleteTarget.id);
-    setDeleteTarget(null);
-    load();
+  function handleDelete(c: Cliente) {
+    setClientes((prev) => prev.filter((x) => x.id !== c.id));
+    setSelected((prev) => {
+      if (!prev.has(c.id)) return prev;
+      const next = new Set(prev);
+      next.delete(c.id);
+      return next;
+    });
+    scheduleDelete(
+      `Eliminaste a ${c.nombre}`,
+      async () => {
+        await supabase.from("clientes").delete().eq("id", c.id);
+      },
+      () => load(),
+    );
   }
 
   function toggleSelected(id: string) {
@@ -137,12 +149,18 @@ export default function ClientesPage() {
     });
   }
 
-  async function confirmBulkDeleteAction() {
-    if (selected.size === 0) return;
-    await supabase.from("clientes").delete().in("id", Array.from(selected));
+  function handleBulkDelete() {
+    const ids = Array.from(selected);
+    if (ids.length === 0) return;
+    setClientes((prev) => prev.filter((c) => !selected.has(c.id)));
     setSelected(new Set());
-    setConfirmBulkDelete(false);
-    load();
+    scheduleDelete(
+      `Eliminaste ${ids.length} cliente${ids.length === 1 ? "" : "s"}`,
+      async () => {
+        await supabase.from("clientes").delete().in("id", ids);
+      },
+      () => load(),
+    );
   }
 
   const meses = useMemo(
@@ -312,7 +330,7 @@ export default function ClientesPage() {
             className="input min-w-[180px] flex-1"
           />
           {selected.size > 0 && (
-            <button onClick={() => setConfirmBulkDelete(true)} className="btn-ghost text-danger">
+            <button onClick={handleBulkDelete} className="btn-ghost text-danger">
               Eliminar {selected.size} seleccionado{selected.size === 1 ? "" : "s"}
             </button>
           )}
@@ -345,8 +363,8 @@ export default function ClientesPage() {
             <tbody>
               {loading ? (
                 <tr>
-                  <td colSpan={10} className="p-8 text-center text-ink-faint">
-                    Cargando…
+                  <td colSpan={10}>
+                    <LoadingSpinner size={28} label="" />
                   </td>
                 </tr>
               ) : filtrados.length === 0 ? (
@@ -399,7 +417,7 @@ export default function ClientesPage() {
                           </button>
                         )}
                         <button
-                          onClick={() => setDeleteTarget(c)}
+                          onClick={() => handleDelete(c)}
                           className="icon-btn text-danger"
                           title="Eliminar"
                         >
@@ -524,35 +542,7 @@ export default function ClientesPage() {
         )}
       </Modal>
 
-      <Modal open={!!deleteTarget} title="Confirmar" onClose={() => setDeleteTarget(null)}>
-        <p className="text-[13px] text-ink-soft">¿Eliminar a {deleteTarget?.nombre}?</p>
-        <div className="mt-5 flex justify-between">
-          <button onClick={() => setDeleteTarget(null)} className="btn-ghost">
-            Cancelar
-          </button>
-          <button onClick={confirmDelete} className="rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-accent-ink">
-            Eliminar
-          </button>
-        </div>
-      </Modal>
-
-      <Modal open={confirmBulkDelete} title="Confirmar" onClose={() => setConfirmBulkDelete(false)}>
-        <p className="text-[13px] text-ink-soft">
-          ¿Eliminar {selected.size} cliente{selected.size === 1 ? "" : "s"} seleccionado
-          {selected.size === 1 ? "" : "s"}? Esta acción no se puede deshacer.
-        </p>
-        <div className="mt-5 flex justify-between">
-          <button onClick={() => setConfirmBulkDelete(false)} className="btn-ghost">
-            Cancelar
-          </button>
-          <button
-            onClick={confirmBulkDeleteAction}
-            className="rounded-lg bg-danger px-4 py-2 text-sm font-semibold text-accent-ink"
-          >
-            Eliminar
-          </button>
-        </div>
-      </Modal>
+      <UndoToast label={toast} onUndo={undo} />
     </section>
   );
 }

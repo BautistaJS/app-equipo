@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
+import LoadingSpinner from "@/components/loading-spinner";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -89,7 +90,7 @@ export default function OnboardingPage() {
   if (checking) {
     return (
       <main className="flex min-h-screen items-center justify-center bg-bg">
-        <p className="text-sm text-ink-faint">Cargando…</p>
+        <LoadingSpinner />
       </main>
     );
   }

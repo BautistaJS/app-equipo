@@ -8,6 +8,7 @@ import { currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabelShort } from "@
 import KpiTile from "@/components/kpi-tile";
 import MonthlyBarChart from "@/components/monthly-bar-chart";
 import Avatar from "@/components/avatar";
+import LoadingSpinner from "@/components/loading-spinner";
 import ImportTodo from "./import-todo";
 import ExportTodo from "./export-todo";
 
@@ -151,7 +152,7 @@ export default function ResumenPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-ink-faint">Cargando…</p>
+        <LoadingSpinner />
       ) : (
         <>
           {clientesViejos.length > 0 && (

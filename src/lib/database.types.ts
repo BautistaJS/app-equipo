@@ -134,6 +134,14 @@ export type PushSubscriptionForSend = {
   auth: string;
 };
 
+export type Meta = {
+  id: string;
+  owner_id: string;
+  titulo: string;
+  monto_objetivo: number;
+  created_at: string;
+};
+
 // Minimal shape the Supabase client needs — not the full generated schema,
 // just enough for typed table() calls in this app.
 type TableDef<Row, Insert, Update> = {
@@ -170,6 +178,11 @@ export type Database = {
         PushSubscriptionRow,
         Partial<PushSubscriptionRow> & { owner_id: string; endpoint: string; p256dh: string; auth: string },
         Partial<PushSubscriptionRow>
+      >;
+      metas: TableDef<
+        Meta,
+        Partial<Meta> & { owner_id: string; titulo: string; monto_objetivo: number },
+        Partial<Meta>
       >;
     };
     Views: Record<string, never>;

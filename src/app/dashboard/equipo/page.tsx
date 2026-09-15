@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Profile, TeamClienteRow, TeamCommissionRow } from "@/lib/database.types";
 import { currentMonthKey, fmtDate, fmtMoney, monthLabel } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
+import LoadingSpinner from "@/components/loading-spinner";
 
 function initials(nombre: string) {
   return nombre.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -160,7 +161,7 @@ export default function EquipoPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-ink-faint">Cargando…</p>
+        <LoadingSpinner />
       ) : (
         <>
           <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
@@ -425,7 +426,7 @@ export default function EquipoPage() {
             </div>
 
             {clientesLoading ? (
-              <p className="p-6 text-center text-[13px] text-ink-faint">Cargando…</p>
+              <LoadingSpinner size={28} label="" />
             ) : teamClientesFiltrados.length === 0 ? (
               <p className="border-t border-line p-6 text-center text-[13px] text-ink-faint">
                 {teamClientes.length === 0

@@ -6,6 +6,7 @@ import type { Finanza, HistoricoMensual, Ingreso } from "@/lib/database.types";
 import { fmtMoney, monthKey, monthLabelShort } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
+import LoadingSpinner from "@/components/loading-spinner";
 import TradingLineChart from "@/components/trading-line-chart";
 import ImportRendimiento from "./import-excel";
 
@@ -216,7 +217,7 @@ export default function RendimientoAnualPage() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-ink-faint">Cargando…</p>
+        <LoadingSpinner />
       ) : (
         <>
           <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
