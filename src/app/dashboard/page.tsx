@@ -6,7 +6,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Cliente, Finanza, HistoricoMensual, Ingreso, Profile, TeamCommissionRow } from "@/lib/database.types";
 import { currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabelShort } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
-import MonthlyBarChart from "@/components/monthly-bar-chart";
+import TradingLineChart from "@/components/trading-line-chart";
 import Avatar from "@/components/avatar";
 import LoadingSpinner from "@/components/loading-spinner";
 import ImportTodo from "./import-todo";
@@ -132,18 +132,14 @@ export default function ResumenPage() {
       const hist = historico.find((h) => h.mes === m);
 
       let ingreso: number;
-      let gasto: number;
       if (hasLive) {
         ingreso = ingresosMes.reduce((s, i) => s + Number(i.monto_ars || 0), 0);
-        gasto = finanzasMes.filter((f) => f.tipo === "gasto").reduce((s, f) => s + Number(f.monto || 0), 0);
       } else if (hist) {
         ingreso = Number(hist.ingreso_spread || 0) + Number(hist.ingreso_cpa || 0);
-        gasto = Number(hist.gastos || 0);
       } else {
         ingreso = 0;
-        gasto = 0;
       }
-      return { label: monthLabelShort(m), ingreso, gasto };
+      return { label: monthLabelShort(m), ingreso };
     });
   }, [ingresos, finanzas, historico]);
 
@@ -216,7 +212,8 @@ export default function ResumenPage() {
                 Ver rendimiento anual →
               </Link>
             </div>
-            <MonthlyBarChart data={chartData} />
+            <p className="mb-3 -mt-2 text-[12px] text-ink-soft">Los gastos se ven en Finanzas.</p>
+            <TradingLineChart data={chartData} />
           </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
