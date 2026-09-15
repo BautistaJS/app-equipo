@@ -119,12 +119,16 @@ export default function EquipoPage() {
     if (!broadcastTitulo.trim() || !broadcastCuerpo.trim()) return;
     setBroadcastSending(true);
     setBroadcastOk(false);
-    const { error } = await supabase.rpc("send_broadcast", {
-      p_titulo: broadcastTitulo.trim(),
-      p_cuerpo: broadcastCuerpo.trim(),
+    // La ruta hace las dos cosas: escribe la notificación en la app (vía
+    // send_broadcast) y además manda el push real a todo el equipo —
+    // necesita la clave privada de VAPID, que solo existe en el servidor.
+    const res = await fetch("/api/push/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ scope: "broadcast", titulo: broadcastTitulo.trim(), cuerpo: broadcastCuerpo.trim() }),
     });
     setBroadcastSending(false);
-    if (!error) {
+    if (res.ok) {
       setBroadcastTitulo("");
       setBroadcastCuerpo("");
       setBroadcastOk(true);

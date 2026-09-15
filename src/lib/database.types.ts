@@ -118,6 +118,22 @@ export type Notificacion = {
   created_at: string;
 };
 
+export type PushSubscriptionRow = {
+  id: string;
+  owner_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+  created_at: string;
+};
+
+export type PushSubscriptionForSend = {
+  owner_id: string;
+  endpoint: string;
+  p256dh: string;
+  auth: string;
+};
+
 // Minimal shape the Supabase client needs — not the full generated schema,
 // just enough for typed table() calls in this app.
 type TableDef<Row, Insert, Update> = {
@@ -150,6 +166,11 @@ export type Database = {
         Partial<Notificacion> & { owner_id: string; tipo: string; titulo: string; cuerpo: string },
         Partial<Notificacion>
       >;
+      push_subscriptions: TableDef<
+        PushSubscriptionRow,
+        Partial<PushSubscriptionRow> & { owner_id: string; endpoint: string; p256dh: string; auth: string },
+        Partial<PushSubscriptionRow>
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -168,6 +189,10 @@ export type Database = {
       send_broadcast: {
         Args: { p_titulo: string; p_cuerpo: string };
         Returns: undefined;
+      };
+      get_all_push_subscriptions: {
+        Args: Record<string, never>;
+        Returns: PushSubscriptionForSend[];
       };
     };
     Enums: Record<string, never>;

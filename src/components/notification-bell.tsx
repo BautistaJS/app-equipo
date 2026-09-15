@@ -1,20 +1,31 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { pushSupported, subscribeToPush } from "@/lib/push";
 import type { Notificacion } from "@/lib/database.types";
 import { fmtDate } from "@/lib/utils";
 
 export default function NotificationBell({
+  userId,
   notifs,
   onMarkRead,
   onMarkAllRead,
 }: {
+  userId: string;
   notifs: Notificacion[];
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
 }) {
+  const supabase = createClient();
   const [open, setOpen] = useState(false);
+  const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
+  const [activating, setActivating] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    setPermission(pushSupported() ? Notification.permission : "unsupported");
+  }, []);
 
   useEffect(() => {
     function onClickOutside(e: MouseEvent) {
@@ -23,6 +34,13 @@ export default function NotificationBell({
     document.addEventListener("mousedown", onClickOutside);
     return () => document.removeEventListener("mousedown", onClickOutside);
   }, []);
+
+  async function activarPush() {
+    setActivating(true);
+    const result = await subscribeToPush(supabase, userId);
+    setPermission(result === "unsupported" ? "unsupported" : result);
+    setActivating(false);
+  }
 
   const unreadCount = notifs.filter((n) => !n.leido).length;
 
@@ -54,6 +72,26 @@ export default function NotificationBell({
               </button>
             )}
           </div>
+
+          {permission === "default" && (
+            <div className="flex items-center justify-between gap-2 border-b border-line bg-accent-soft px-3.5 py-2.5">
+              <span className="text-[11.5px] text-accent">Recibí avisos aunque no tengas la app abierta</span>
+              <button
+                onClick={activarPush}
+                disabled={activating}
+                className="flex-none whitespace-nowrap text-[11.5px] font-semibold text-accent underline"
+              >
+                {activating ? "Activando…" : "Activar"}
+              </button>
+            </div>
+          )}
+          {permission === "denied" && (
+            <div className="border-b border-line bg-warn-soft px-3.5 py-2 text-[11px] text-warn">
+              Bloqueaste las notificaciones del navegador para este sitio — para recibir avisos push
+              habilitalas desde la configuración del sitio.
+            </div>
+          )}
+
           <div className="max-h-[360px] overflow-y-auto">
             {notifs.length === 0 ? (
               <p className="p-4 text-center text-[12.5px] text-ink-faint">Sin notificaciones.</p>

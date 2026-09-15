@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Notificacion } from "@/lib/database.types";
 import { fmtDate } from "@/lib/utils";
+import { notifyPush } from "@/lib/push";
 import AvatarUpload from "@/components/avatar-upload";
 import NotificationBell from "@/components/notification-bell";
 
@@ -116,6 +117,14 @@ export default function DashboardShell({
         cliente_id: c.id,
       })),
     );
+
+    const titulo =
+      nuevos.length === 1 ? "1 cliente sin calificar hace tiempo" : `${nuevos.length} clientes sin calificar hace tiempo`;
+    const cuerpo =
+      nuevos.length === 1
+        ? `${nuevos[0].nombre} sigue sin calificar hace más de ${DIAS_CLIENTE_VIEJO} días.`
+        : `${nuevos.map((c) => c.nombre).join(", ")} siguen sin calificar hace más de ${DIAS_CLIENTE_VIEJO} días.`;
+    await notifyPush("self", titulo, cuerpo);
   }
 
   useEffect(() => {
@@ -176,7 +185,7 @@ export default function DashboardShell({
           <h1 className="font-display text-[16px] font-semibold">Cartera en Equipo</h1>
         </div>
         <div className="flex items-center gap-1">
-          <NotificationBell notifs={notifs} onMarkRead={markRead} onMarkAllRead={markAllRead} />
+          <NotificationBell userId={userId} notifs={notifs} onMarkRead={markRead} onMarkAllRead={markAllRead} />
           <button
             type="button"
             onClick={() => setMenuOpen((v) => !v)}
@@ -210,7 +219,7 @@ export default function DashboardShell({
               <div className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-accent font-display text-[17px] font-bold text-accent-ink">
                 C
               </div>
-              <NotificationBell notifs={notifs} onMarkRead={markRead} onMarkAllRead={markAllRead} />
+              <NotificationBell userId={userId} notifs={notifs} onMarkRead={markRead} onMarkAllRead={markAllRead} />
             </div>
             <h1 className="font-display text-[19px] font-semibold">Cartera en Equipo</h1>
           </div>
