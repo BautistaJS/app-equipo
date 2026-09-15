@@ -75,63 +75,83 @@ export default function RendimientoAnualPage() {
     return Array.from(set).sort((a, b) => b - a);
   }, [ingresos, finanzas, historico]);
 
+  function buildFila(mk: string, ingresos: Ingreso[], finanzas: Finanza[], historico: HistoricoMensual[]): Fila {
+    const ingresosMes = ingresos.filter((i) => i.mes === mk);
+    const finanzasMes = finanzas.filter((f) => monthKey(f.fecha) === mk);
+    const hasLive = ingresosMes.length > 0 || finanzasMes.length > 0;
+    const hist = historico.find((h) => h.mes === mk);
+
+    if (hasLive) {
+      return {
+        mes: mk,
+        spread: ingresosMes.filter((i) => i.tipo === "spread").reduce((s, i) => s + Number(i.monto_ars || 0), 0),
+        cpa: ingresosMes.filter((i) => i.tipo === "cpa").reduce((s, i) => s + Number(i.monto_ars || 0), 0),
+        gastos: finanzasMes.filter((f) => f.tipo === "gasto").reduce((s, f) => s + Number(f.monto || 0), 0),
+        ahorros: finanzasMes.filter((f) => f.tipo === "ahorro").reduce((s, f) => s + Number(f.monto || 0), 0),
+        fondeosNuevos: null,
+        clientesCalificados: null,
+        comision: null,
+        notas: null,
+        fuente: "vivo",
+      };
+    }
+    if (hist) {
+      return {
+        mes: mk,
+        spread: Number(hist.ingreso_spread || 0),
+        cpa: Number(hist.ingreso_cpa || 0),
+        gastos: Number(hist.gastos || 0),
+        ahorros: Number(hist.ahorros || 0),
+        fondeosNuevos: hist.fondeos_nuevos,
+        clientesCalificados: hist.clientes_calificados,
+        comision: Number(hist.comision || 0),
+        notas: hist.notas,
+        fuente: "manual",
+      };
+    }
+    return {
+      mes: mk,
+      spread: 0,
+      cpa: 0,
+      gastos: 0,
+      ahorros: 0,
+      fondeosNuevos: null,
+      clientesCalificados: null,
+      comision: null,
+      notas: null,
+      fuente: "vacio",
+    };
+  }
+
   const filas: Fila[] = useMemo(() => {
     const out: Fila[] = [];
     for (let m = 1; m <= 12; m++) {
-      const mk = `${year}-${String(m).padStart(2, "0")}`;
-      const ingresosMes = ingresos.filter((i) => i.mes === mk);
-      const finanzasMes = finanzas.filter((f) => monthKey(f.fecha) === mk);
-      const hasLive = ingresosMes.length > 0 || finanzasMes.length > 0;
-      const hist = historico.find((h) => h.mes === mk);
-
-      if (hasLive) {
-        out.push({
-          mes: mk,
-          spread: ingresosMes.filter((i) => i.tipo === "spread").reduce((s, i) => s + Number(i.monto_ars || 0), 0),
-          cpa: ingresosMes.filter((i) => i.tipo === "cpa").reduce((s, i) => s + Number(i.monto_ars || 0), 0),
-          gastos: finanzasMes.filter((f) => f.tipo === "gasto").reduce((s, f) => s + Number(f.monto || 0), 0),
-          ahorros: finanzasMes.filter((f) => f.tipo === "ahorro").reduce((s, f) => s + Number(f.monto || 0), 0),
-          fondeosNuevos: null,
-          clientesCalificados: null,
-          comision: null,
-          notas: null,
-          fuente: "vivo",
-        });
-      } else if (hist) {
-        out.push({
-          mes: mk,
-          spread: Number(hist.ingreso_spread || 0),
-          cpa: Number(hist.ingreso_cpa || 0),
-          gastos: Number(hist.gastos || 0),
-          ahorros: Number(hist.ahorros || 0),
-          fondeosNuevos: hist.fondeos_nuevos,
-          clientesCalificados: hist.clientes_calificados,
-          comision: Number(hist.comision || 0),
-          notas: hist.notas,
-          fuente: "manual",
-        });
-      } else {
-        out.push({
-          mes: mk,
-          spread: 0,
-          cpa: 0,
-          gastos: 0,
-          ahorros: 0,
-          fondeosNuevos: null,
-          clientesCalificados: null,
-          comision: null,
-          notas: null,
-          fuente: "vacio",
-        });
-      }
+      out.push(buildFila(`${year}-${String(m).padStart(2, "0")}`, ingresos, finanzas, historico));
     }
     return out;
+     
   }, [year, ingresos, finanzas, historico]);
 
   const totalIngreso = filas.reduce((s, f) => s + f.spread + f.cpa, 0);
   const totalGastos = filas.reduce((s, f) => s + f.gastos, 0);
   const totalAhorros = filas.reduce((s, f) => s + f.ahorros, 0);
   const saldo = totalIngreso - totalGastos;
+
+  const filasTodas: Fila[] = useMemo(() => {
+    const out: Fila[] = [];
+    for (const y of years) {
+      for (let m = 1; m <= 12; m++) {
+        out.push(buildFila(`${y}-${String(m).padStart(2, "0")}`, ingresos, finanzas, historico));
+      }
+    }
+    return out;
+     
+  }, [years, ingresos, finanzas, historico]);
+
+  const totalIngresoGeneral = filasTodas.reduce((s, f) => s + f.spread + f.cpa, 0);
+  const totalGastosGeneral = filasTodas.reduce((s, f) => s + f.gastos, 0);
+  const totalAhorrosGeneral = filasTodas.reduce((s, f) => s + f.ahorros, 0);
+  const saldoGeneral = totalIngresoGeneral - totalGastosGeneral;
 
   function openEdit(mes: string) {
     const hist = historico.find((h) => h.mes === mes);
@@ -200,6 +220,24 @@ export default function RendimientoAnualPage() {
         <p className="text-sm text-ink-faint">Cargando…</p>
       ) : (
         <>
+          <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+            <h3 className="mb-3 text-[15px] font-semibold">
+              Resultados generales <span className="font-normal text-ink-faint">— todos los años</span>
+            </h3>
+            <div className="grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
+              <KpiTile label="Ingreso total" value={"$" + fmtMoney(totalIngresoGeneral)} />
+              <KpiTile label="Gastos" value={"$" + fmtMoney(totalGastosGeneral)} />
+              <KpiTile label="Ahorro" value={"$" + fmtMoney(totalAhorrosGeneral)} />
+              <KpiTile
+                label="Saldo"
+                value={"$" + fmtMoney(saldoGeneral)}
+                delta={saldoGeneral >= 0 ? "Positivo" : "Negativo"}
+              />
+            </div>
+          </div>
+
+          <h3 className="mb-3 font-display text-[19px] font-semibold">Resultados {year}</h3>
+
           <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
             <KpiTile label={`Ingreso total ${year}`} value={"$" + fmtMoney(totalIngreso)} />
             <KpiTile label={`Gastos ${year}`} value={"$" + fmtMoney(totalGastos)} />
@@ -218,13 +256,13 @@ export default function RendimientoAnualPage() {
 
           <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
             <div className="border-b border-line p-[18px]">
-              <h3 className="text-[15px] font-semibold">Detalle mensual — {year}</h3>
+              <h3 className="text-[15px] font-semibold">División por mes — {year}</h3>
               <div className="mt-0.5 text-[12px] text-ink-soft">
                 &ldquo;En vivo&rdquo; = cargado día a día en Finanzas. &ldquo;Manual&rdquo; = cargado o
                 importado acá para completar el histórico.
               </div>
             </div>
-            <div className="overflow-x-auto border-t border-line">
+            <div className="hidden overflow-x-auto border-t border-line sm:block">
               <table className="w-full text-[13px]">
                 <thead>
                   <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
@@ -254,19 +292,7 @@ export default function RendimientoAnualPage() {
                       <Td className="text-ink-faint">{f.fondeosNuevos ?? "—"}</Td>
                       <Td className="text-ink-faint">{f.clientesCalificados ?? "—"}</Td>
                       <Td>
-                        {f.fuente === "vivo" ? (
-                          <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
-                            En vivo
-                          </span>
-                        ) : f.fuente === "manual" ? (
-                          <span className="rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
-                            Manual
-                          </span>
-                        ) : (
-                          <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold text-ink-faint">
-                            Sin datos
-                          </span>
-                        )}
+                        <FuenteBadge fuente={f.fuente} />
                       </Td>
                       <Td>
                         {f.fuente !== "vivo" && (
@@ -279,6 +305,38 @@ export default function RendimientoAnualPage() {
                   ))}
                 </tbody>
               </table>
+            </div>
+
+            <div className="flex flex-col gap-2 border-t border-line p-[18px] sm:hidden">
+              {filas.map((f) => (
+                <div key={f.mes} className="rounded-lg border border-line p-3">
+                  <div className="flex items-center justify-between">
+                    <span className="font-semibold">{monthLabelShort(f.mes)}</span>
+                    <div className="flex items-center gap-1.5">
+                      <FuenteBadge fuente={f.fuente} />
+                      {f.fuente !== "vivo" && (
+                        <button onClick={() => openEdit(f.mes)} className="icon-btn" title="Cargar / editar">
+                          ✎
+                        </button>
+                      )}
+                    </div>
+                  </div>
+                  <div className="mt-1.5 text-[12px] text-ink-soft">
+                    Spread ${fmtMoney(f.spread)} · CPA ${fmtMoney(f.cpa)} ·{" "}
+                    <span className="font-semibold text-ink">Total ${fmtMoney(f.spread + f.cpa)}</span>
+                  </div>
+                  <div className="mt-1 text-[12px]">
+                    <span style={{ color: "var(--danger)" }}>Gastos ${fmtMoney(f.gastos)}</span>
+                    {" · "}
+                    <span>Ahorros ${fmtMoney(f.ahorros)}</span>
+                  </div>
+                  {(f.fondeosNuevos != null || f.clientesCalificados != null) && (
+                    <div className="mt-1 text-[12px] text-ink-faint">
+                      Fondeos {f.fondeosNuevos ?? "—"} · Calif. {f.clientesCalificados ?? "—"}
+                    </div>
+                  )}
+                </div>
+              ))}
             </div>
           </div>
         </>
@@ -365,6 +423,28 @@ export default function RendimientoAnualPage() {
         </div>
       </Modal>
     </section>
+  );
+}
+
+function FuenteBadge({ fuente }: { fuente: Fila["fuente"] }) {
+  if (fuente === "vivo") {
+    return (
+      <span className="whitespace-nowrap rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
+        En vivo
+      </span>
+    );
+  }
+  if (fuente === "manual") {
+    return (
+      <span className="whitespace-nowrap rounded-full bg-accent-soft px-2.5 py-0.5 text-[11px] font-semibold text-accent">
+        Manual
+      </span>
+    );
+  }
+  return (
+    <span className="whitespace-nowrap rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold text-ink-faint">
+      Sin datos
+    </span>
   );
 }
 
