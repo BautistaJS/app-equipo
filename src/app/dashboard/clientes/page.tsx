@@ -15,6 +15,7 @@ import ActivityHeatmap from "@/components/activity-heatmap";
 import ClienteComentarios from "@/components/cliente-comentarios";
 import SectionIntro from "@/components/section-intro";
 import { enqueue, getQueue, removeFromQueue } from "@/lib/offline-queue";
+import { sendCelebration } from "@/lib/celebrations";
 import ImportExcel from "./import-excel";
 
 type EstadoFiltro = "todos" | "nuevo" | "calificado";
@@ -28,6 +29,7 @@ export default function ClientesPage() {
   const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
+  const [meNombre, setMeNombre] = useState<string | null>(null);
 
   const [stats, setStats] = useState({ total: 0, nuevos: 0, calificados: 0, comisionMes: 0 });
   const [fechas, setFechas] = useState<(string | null)[]>([]);
@@ -123,7 +125,13 @@ export default function ClientesPage() {
   }
 
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => setUserId(user?.id ?? null));
+    supabase.auth.getUser().then(async ({ data: { user } }) => {
+      setUserId(user?.id ?? null);
+      if (user) {
+        const { data } = await supabase.from("profiles").select("nombre").eq("id", user.id).maybeSingle();
+        setMeNombre(data?.nombre ?? null);
+      }
+    });
     loadFechas();
     loadStats();
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -156,6 +164,10 @@ export default function ClientesPage() {
       if (error) break; // seguimos sin conexión (u otro error) — probamos de nuevo más tarde
       removeFromQueue("clientes", _localId);
       syncedAny = true;
+      const hoy = new Date().toISOString().slice(0, 10);
+      if (payload.fecha === hoy) {
+        sendCelebration(String(payload.nombre), meNombre ?? "Alguien del equipo");
+      }
     }
     setQueuedCount(getQueue("clientes").length);
     if (syncedAny) {
@@ -208,6 +220,10 @@ export default function ClientesPage() {
     }
     setForm({ nombre: "", telefono: "", email: "", fecha: "", fondeo: "", cuenta: "", comision: "", calificado: false });
     notify(`${payload.nombre} se agregó a la cartera`);
+    const hoy = new Date().toISOString().slice(0, 10);
+    if (payload.fecha === hoy) {
+      sendCelebration(payload.nombre, meNombre ?? "Alguien del equipo");
+    }
     refreshAll();
   }
 

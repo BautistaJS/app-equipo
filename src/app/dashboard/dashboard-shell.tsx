@@ -16,6 +16,7 @@ import { ToastProvider } from "@/components/toast-provider";
 import { OnlinePresenceProvider, useOnlinePresence } from "@/components/online-presence";
 import LiveNotificationToast from "@/components/live-notification-toast";
 import OfflineBanner from "@/components/offline-banner";
+import CelebrationToast from "@/components/celebration-toast";
 import { primeNotifSound } from "@/lib/sound";
 
 const DIAS_CLIENTE_VIEJO = 45;
@@ -310,6 +311,7 @@ export default function DashboardShell({
 
       <GlobalSearch />
       <OfflineBanner />
+      <CelebrationToast />
       <LiveNotificationToast
         userId={userId}
         onNew={(n) => setNotifs((prev) => (prev.some((p) => p.id === n.id) ? prev : [n, ...prev]))}
