@@ -23,7 +23,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     setItems((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {
       setItems((prev) => prev.filter((t) => t.id !== id));
-    }, 2800);
+    }, 5000);
   }, []);
 
   return (
