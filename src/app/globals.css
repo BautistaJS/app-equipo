@@ -216,6 +216,16 @@ tr,
     border-color 0.15s ease;
 }
 
+/* Mini "zoom" al clickear cualquier botón, aunque no use .btn-primary/.btn-ghost/
+   .icon-btn (pestañas de filtro, toggles, etc.) — esas clases ya tienen su propio
+   :active más específico, así que esto solo completa lo que falta. */
+button:not(:disabled) {
+  transition: transform 0.12s ease;
+}
+button:not(:disabled):active {
+  transform: scale(0.95);
+}
+
 @media (prefers-reduced-motion: reduce) {
   .animate-in,
   .modal-backdrop,
@@ -226,8 +236,12 @@ tr,
   .icon-btn,
   .btn-ghost,
   .input,
-  .btn-primary {
+  .btn-primary,
+  button {
     transition: none;
+  }
+  button:active {
+    transform: none;
   }
 }
 
