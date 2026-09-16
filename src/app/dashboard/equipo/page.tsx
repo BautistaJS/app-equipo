@@ -6,6 +6,9 @@ import type { Profile, TeamClienteRow, TeamCommissionRow } from "@/lib/database.
 import { currentMonthKey, fmtDate, fmtMoney, monthLabel } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import LoadingSpinner from "@/components/loading-spinner";
+import TeamTree from "@/components/team-tree";
+import Avatar from "@/components/avatar";
+import { useOnlinePresence } from "@/components/online-presence";
 
 function initials(nombre: string) {
   return nombre.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -23,6 +26,7 @@ export default function EquipoPage() {
   const [clientesLoading, setClientesLoading] = useState(true);
   const [estadoFiltro, setEstadoFiltro] = useState<"todos" | "nuevo" | "calificado">("todos");
   const [busqueda, setBusqueda] = useState("");
+  const online = useOnlinePresence();
 
   const mk = currentMonthKey();
 
@@ -160,6 +164,30 @@ export default function EquipoPage() {
               )}
             </div>
           </div>
+
+          {online.length > 0 && (
+            <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+              <h3 className="mb-3 text-[15px] font-semibold">En línea ahora</h3>
+              <div className="flex flex-wrap gap-2.5">
+                {online.map((u) => (
+                  <div key={u.id} className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pl-1 pr-3">
+                    <span className="relative flex-none">
+                      <Avatar nombre={u.nombre} url={u.avatar_url} size={22} />
+                      <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border-2 border-surface-2 bg-success" />
+                    </span>
+                    <span className="text-[12px] font-semibold">{u.nombre}</span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {me && (
+            <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+              <h3 className="mb-3 text-[15px] font-semibold">Árbol del equipo</h3>
+              <TeamTree rootId={me.id} rootNombre={me.nombre} rows={rows} />
+            </div>
+          )}
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.3fr_1fr]">
             <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">

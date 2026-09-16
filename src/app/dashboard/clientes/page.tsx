@@ -12,21 +12,30 @@ import UndoToast from "@/components/undo-toast";
 import LoadingSpinner from "@/components/loading-spinner";
 import { useToast } from "@/components/toast-provider";
 import ActivityHeatmap from "@/components/activity-heatmap";
+import ClienteComentarios from "@/components/cliente-comentarios";
 import ImportExcel from "./import-excel";
 
 type EstadoFiltro = "todos" | "nuevo" | "calificado";
+
+const PAGE_SIZE = 50;
 
 export default function ClientesPage() {
   const supabase = createClient();
   const searchParams = useSearchParams();
   const [clientes, setClientes] = useState<Cliente[]>([]);
+  const [totalCount, setTotalCount] = useState(0);
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
 
+  const [stats, setStats] = useState({ total: 0, nuevos: 0, calificados: 0, comisionMes: 0 });
+  const [fechas, setFechas] = useState<(string | null)[]>([]);
+
   const [estado, setEstado] = useState<EstadoFiltro>("todos");
   const [mesFiltro, setMesFiltro] = useState("todos");
+  const [busquedaInput, setBusquedaInput] = useState(searchParams.get("q") ?? "");
   const [busqueda, setBusqueda] = useState(searchParams.get("q") ?? "");
   const [orden, setOrden] = useState<"reciente" | "pendientes_primero" | "calificados_primero">("reciente");
+  const [page, setPage] = useState(1);
 
   const [qualifyTarget, setQualifyTarget] = useState<Cliente | null>(null);
   const [qualifyMes, setQualifyMes] = useState(currentMonthKey());
@@ -48,21 +57,88 @@ export default function ClientesPage() {
     calificado: false,
   });
 
-  async function load() {
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    setUserId(user?.id ?? null);
-    const { data } = await supabase.from("clientes").select("*").order("fecha", { ascending: false });
+  function buildFilteredQuery() {
+    let query = supabase.from("clientes").select("*", { count: "exact" });
+    if (estado === "nuevo") {
+      query = query.eq("calificado", false);
+    } else {
+      if (estado === "calificado") query = query.eq("calificado", true);
+      if (mesFiltro !== "todos") {
+        const [fy, fm] = mesFiltro.split("-").map(Number);
+        const start = `${mesFiltro}-01`;
+        const end = new Date(fy, fm, 1).toISOString().slice(0, 10);
+        query = query.gte("fecha", start).lt("fecha", end);
+      }
+    }
+    const q = busqueda.trim().replace(/[%,]/g, "");
+    if (q) query = query.or(`nombre.ilike.%${q}%,cuenta.ilike.%${q}%,email.ilike.%${q}%`);
+
+    if (orden === "pendientes_primero") {
+      query = query.order("calificado", { ascending: true }).order("fecha", { ascending: false });
+    } else if (orden === "calificados_primero") {
+      query = query.order("calificado", { ascending: false }).order("fecha", { ascending: false });
+    } else {
+      query = query.order("fecha", { ascending: false });
+    }
+    return query;
+  }
+
+  async function loadPage() {
+    setLoading(true);
+    const from = (page - 1) * PAGE_SIZE;
+    const { data, count } = await buildFilteredQuery().range(from, from + PAGE_SIZE - 1);
     setClientes(data ?? []);
+    setTotalCount(count ?? 0);
     setSelected(new Set());
     setLoading(false);
   }
 
+  /** Liviano — solo la columna fecha, de todos los clientes, para el heatmap y el filtro de meses. */
+  async function loadFechas() {
+    const { data } = await supabase.from("clientes").select("fecha").not("fecha", "is", null);
+    setFechas((data ?? []).map((r) => r.fecha));
+  }
+
+  async function loadStats() {
+    const mk = currentMonthKey();
+    const [{ count: total }, { count: nuevos }, { count: calificados }, { data: calificadosMes }] = await Promise.all([
+      supabase.from("clientes").select("*", { count: "exact", head: true }),
+      supabase.from("clientes").select("*", { count: "exact", head: true }).eq("calificado", false),
+      supabase.from("clientes").select("*", { count: "exact", head: true }).eq("calificado", true),
+      supabase.from("clientes").select("comision").eq("calificado", true).eq("mes_calificacion", mk),
+    ]);
+    setStats({
+      total: total ?? 0,
+      nuevos: nuevos ?? 0,
+      calificados: calificados ?? 0,
+      comisionMes: (calificadosMes ?? []).reduce((s, c) => s + Number(c.comision || 0), 0),
+    });
+  }
+
+  async function refreshAll() {
+    await Promise.all([loadPage(), loadFechas(), loadStats()]);
+  }
+
   useEffect(() => {
-    load();
+    supabase.auth.getUser().then(({ data: { user } }) => setUserId(user?.id ?? null));
+    loadFechas();
+    loadStats();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const t = setTimeout(() => setBusqueda(busquedaInput), 350);
+    return () => clearTimeout(t);
+  }, [busquedaInput]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [estado, mesFiltro, busqueda, orden]);
+
+  useEffect(() => {
+    loadPage();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [page, estado, mesFiltro, busqueda, orden]);
 
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
@@ -83,7 +159,7 @@ export default function ClientesPage() {
     });
     setForm({ nombre: "", telefono: "", email: "", fecha: "", fondeo: "", cuenta: "", comision: "", calificado: false });
     notify(`${form.nombre.trim()} se agregó a la cartera`);
-    load();
+    refreshAll();
   }
 
   function openQualify(c: Cliente) {
@@ -106,12 +182,12 @@ export default function ClientesPage() {
     const nombre = qualifyTarget.nombre;
     setQualifyTarget(null);
     notify(`${nombre} quedó calificado 🎉`);
-    load();
+    refreshAll();
   }
 
   async function unqualify(c: Cliente) {
     await supabase.from("clientes").update({ calificado: false, mes_calificacion: null }).eq("id", c.id);
-    load();
+    refreshAll();
   }
 
   async function saveEdit(e: React.FormEvent) {
@@ -132,7 +208,7 @@ export default function ClientesPage() {
       .eq("id", editTarget.id);
     setEditTarget(null);
     notify("Cambios guardados");
-    load();
+    refreshAll();
   }
 
   function handleDelete(c: Cliente) {
@@ -148,7 +224,7 @@ export default function ClientesPage() {
       async () => {
         await supabase.from("clientes").delete().eq("id", c.id);
       },
-      () => load(),
+      () => refreshAll(),
     );
   }
 
@@ -171,54 +247,26 @@ export default function ClientesPage() {
       async () => {
         await supabase.from("clientes").delete().in("id", ids);
       },
-      () => load(),
+      () => refreshAll(),
     );
   }
 
   const meses = useMemo(
-    () => Array.from(new Set(clientes.map((c) => monthKey(c.fecha)).filter(Boolean) as string[])).sort().reverse(),
-    [clientes],
+    () => Array.from(new Set(fechas.map((f) => monthKey(f)).filter(Boolean) as string[])).sort().reverse(),
+    [fechas],
   );
-
-  const filtrados = useMemo(() => {
-    let rows = clientes.slice();
-    if (estado === "nuevo") {
-      rows = rows.filter((c) => !c.calificado);
-    } else {
-      if (estado === "calificado") rows = rows.filter((c) => c.calificado);
-      if (mesFiltro !== "todos") rows = rows.filter((c) => monthKey(c.fecha) === mesFiltro);
-    }
-    if (busqueda.trim()) {
-      const q = busqueda.trim().toLowerCase();
-      rows = rows.filter(
-        (c) =>
-          c.nombre.toLowerCase().includes(q) ||
-          String(c.cuenta || "").toLowerCase().includes(q) ||
-          String(c.email || "").toLowerCase().includes(q),
-      );
-    }
-    if (orden === "pendientes_primero") {
-      rows = rows.map((c, i) => ({ c, i })).sort((a, b) => Number(a.c.calificado) - Number(b.c.calificado) || a.i - b.i).map((x) => x.c);
-    } else if (orden === "calificados_primero") {
-      rows = rows.map((c, i) => ({ c, i })).sort((a, b) => Number(b.c.calificado) - Number(a.c.calificado) || a.i - b.i).map((x) => x.c);
-    }
-    return rows;
-  }, [clientes, estado, mesFiltro, busqueda, orden]);
 
   function toggleSelectAll() {
     setSelected((prev) => {
-      if (filtrados.every((c) => prev.has(c.id))) return new Set();
-      return new Set(filtrados.map((c) => c.id));
+      if (clientes.length > 0 && clientes.every((c) => prev.has(c.id))) return new Set();
+      return new Set(clientes.map((c) => c.id));
     });
   }
 
   const mk = currentMonthKey();
-  const nuevos = clientes.filter((c) => !c.calificado).length;
-  const calificados = clientes.filter((c) => c.calificado).length;
-  const tasa = clientes.length ? Math.round((calificados / clientes.length) * 100) : 0;
-  const comisionMes = clientes
-    .filter((c) => c.calificado && c.mes_calificacion === mk)
-    .reduce((s, c) => s + Number(c.comision || 0), 0);
+  const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
+  const tasa = stats.total ? Math.round((stats.calificados / stats.total) * 100) : 0;
+  const hayFiltros = estado !== "todos" || mesFiltro !== "todos" || busqueda.trim() !== "";
 
   return (
     <section className="animate-in">
@@ -227,7 +275,7 @@ export default function ClientesPage() {
           <h2 className="font-display text-[26px] font-semibold">Clientes</h2>
           <div className="mt-1 text-[13px] text-ink-soft">Pipeline de referidos: nuevos → calificados</div>
         </div>
-        {userId && <ImportExcel userId={userId} onDone={load} />}
+        {userId && <ImportExcel userId={userId} onDone={refreshAll} />}
       </div>
 
       <form
@@ -302,17 +350,17 @@ export default function ClientesPage() {
       </form>
 
       <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
-        <KpiTile label="Total clientes" value={clientes.length} />
-        <KpiTile label="Sin calificar" value={nuevos} />
-        <KpiTile label="Calificados" value={calificados} />
+        <KpiTile label="Total clientes" value={stats.total} />
+        <KpiTile label="Sin calificar" value={stats.nuevos} />
+        <KpiTile label="Calificados" value={stats.calificados} />
         <KpiTile label="Tasa de calificación" value={tasa + "%"} />
-        <KpiTile label="Comisión del mes" value={"US$" + fmtMoney(comisionMes)} delta={monthLabel(mk)} />
+        <KpiTile label="Comisión del mes" value={"US$" + fmtMoney(stats.comisionMes)} delta={monthLabel(mk)} />
       </div>
 
-      {clientes.length > 0 && (
+      {fechas.length > 0 && (
         <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
           <h3 className="mb-3 text-[15px] font-semibold">Actividad — altas por día</h3>
-          <ActivityHeatmap dates={clientes.map((c) => c.fecha)} />
+          <ActivityHeatmap dates={fechas} />
         </div>
       )}
 
@@ -355,9 +403,9 @@ export default function ClientesPage() {
             <option value="calificados_primero">Calificados arriba</option>
           </select>
           <input
-            value={busqueda}
-            onChange={(e) => setBusqueda(e.target.value)}
-            placeholder="Buscar nombre o cuenta…"
+            value={busquedaInput}
+            onChange={(e) => setBusquedaInput(e.target.value)}
+            placeholder="Buscar nombre, cuenta o email…"
             className="input min-w-[180px] flex-1"
           />
           {selected.size > 0 && (
@@ -374,7 +422,7 @@ export default function ClientesPage() {
                 <Th>
                   <input
                     type="checkbox"
-                    checked={filtrados.length > 0 && filtrados.every((c) => selected.has(c.id))}
+                    checked={clientes.length > 0 && clientes.every((c) => selected.has(c.id))}
                     onChange={toggleSelectAll}
                     className="h-4 w-4 accent-accent"
                     title="Seleccionar todos"
@@ -399,7 +447,7 @@ export default function ClientesPage() {
                     <LoadingSpinner size={28} label="" />
                   </td>
                 </tr>
-              ) : filtrados.length === 0 && clientes.length === 0 ? (
+              ) : clientes.length === 0 && !hayFiltros && stats.total === 0 ? (
                 <tr>
                   <td colSpan={11} className="p-10 text-center">
                     <div className="mx-auto flex max-w-[320px] flex-col items-center gap-2">
@@ -411,14 +459,14 @@ export default function ClientesPage() {
                     </div>
                   </td>
                 </tr>
-              ) : filtrados.length === 0 ? (
+              ) : clientes.length === 0 ? (
                 <tr>
                   <td colSpan={11} className="p-8 text-center text-ink-faint">
                     Sin clientes con estos filtros.
                   </td>
                 </tr>
               ) : (
-                filtrados.map((c) => (
+                clientes.map((c) => (
                   <tr key={c.id} className="border-t border-line hover:bg-surface-2">
                     <Td>
                       <input
@@ -476,6 +524,33 @@ export default function ClientesPage() {
             </tbody>
           </table>
         </div>
+
+        {totalCount > 0 && (
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-[18px] py-3 text-[12.5px] text-ink-soft">
+            <span>
+              {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, totalCount)} de {totalCount}
+            </span>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                className="btn-ghost disabled:opacity-40"
+              >
+                ← Anterior
+              </button>
+              <span className="text-ink-faint">
+                Página {page} de {totalPages}
+              </span>
+              <button
+                onClick={() => setPage((p) => Math.min(totalPages, p + 1))}
+                disabled={page >= totalPages}
+                className="btn-ghost disabled:opacity-40"
+              >
+                Siguiente →
+              </button>
+            </div>
+          </div>
+        )}
       </div>
 
       <Modal open={!!qualifyTarget} title="Marcar como calificado" onClose={() => setQualifyTarget(null)}>
@@ -592,6 +667,14 @@ export default function ClientesPage() {
               </button>
             </div>
           </form>
+        )}
+        {editTarget && (
+          <div className="mt-4 border-t border-line pt-3.5">
+            <label className="mb-1.5 block text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+              Comentarios del equipo
+            </label>
+            <ClienteComentarios clienteId={editTarget.id} userId={userId} />
+          </div>
         )}
       </Modal>
 

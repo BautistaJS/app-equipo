@@ -7,11 +7,13 @@ import { createClient } from "@/lib/supabase/client";
 import type { Notificacion } from "@/lib/database.types";
 import { fmtDate } from "@/lib/utils";
 import { notifyPush } from "@/lib/push";
+import Avatar from "@/components/avatar";
 import AvatarUpload from "@/components/avatar-upload";
 import NotificationBell from "@/components/notification-bell";
 import ThemeToggle from "@/components/theme-toggle";
 import GlobalSearch from "@/components/global-search";
 import { ToastProvider } from "@/components/toast-provider";
+import { OnlinePresenceProvider, useOnlinePresence } from "@/components/online-presence";
 
 const DIAS_CLIENTE_VIEJO = 45;
 
@@ -187,6 +189,7 @@ export default function DashboardShell({
 
   return (
     <ToastProvider>
+    <OnlinePresenceProvider userId={userId} nombre={nombre} avatarUrl={avatar}>
     <div className="min-h-screen">
       {/* Barra superior — solo mobile/tablet */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:hidden">
@@ -249,6 +252,8 @@ export default function DashboardShell({
             <h1 className="font-display text-[19px] font-semibold">Cartera en Equipo</h1>
           </div>
 
+          <OnlineStrip excludeId={userId} />
+
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("open-global-search"))}
@@ -270,6 +275,31 @@ export default function DashboardShell({
 
       <GlobalSearch />
     </div>
+    </OnlinePresenceProvider>
     </ToastProvider>
+  );
+}
+
+function OnlineStrip({ excludeId }: { excludeId: string }) {
+  const online = useOnlinePresence();
+  const others = online.filter((u) => u.id !== excludeId);
+  if (others.length === 0) return null;
+  return (
+    <div className="mb-3 flex items-center gap-2 rounded-lg border border-line bg-surface-2 px-2.5 py-2">
+      <span className="relative flex h-2 w-2 flex-none">
+        <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+        <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+      </span>
+      <div className="flex -space-x-1.5">
+        {others.slice(0, 5).map((u) => (
+          <span key={u.id} title={u.nombre} className="ring-2 ring-surface-2 rounded-full">
+            <Avatar nombre={u.nombre} url={u.avatar_url} size={20} />
+          </span>
+        ))}
+      </div>
+      <span className="text-[11.5px] text-ink-soft">
+        {others.length === 1 ? `${others[0].nombre} en línea` : `${others.length} en línea`}
+      </span>
+    </div>
   );
 }

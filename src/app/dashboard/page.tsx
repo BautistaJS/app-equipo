@@ -152,24 +152,37 @@ export default function ResumenPage() {
     [metas, finanzas],
   );
 
+  function monthIngreso(m: string) {
+    const ingresosMes = ingresos.filter((i) => i.mes === m);
+    const finanzasMes = finanzas.filter((f) => monthKey(f.fecha) === m);
+    const hasLive = ingresosMes.length > 0 || finanzasMes.length > 0;
+    const hist = historico.find((h) => h.mes === m);
+    if (hasLive) return ingresosMes.reduce((s, i) => s + Number(i.monto_ars || 0), 0);
+    if (hist) return Number(hist.ingreso_spread || 0) + Number(hist.ingreso_cpa || 0);
+    return 0;
+  }
+
+  const proyeccion = useMemo(() => {
+    const now = new Date();
+    const year = now.getFullYear();
+    const mesActual = now.getMonth() + 1;
+    const mesesTranscurridos = Array.from({ length: mesActual }, (_, i) => `${year}-${String(i + 1).padStart(2, "0")}`);
+    const ytd = mesesTranscurridos.reduce((s, m) => s + monthIngreso(m), 0);
+    const ultimos3 = mesesTranscurridos.slice(-3);
+    const promedio = ultimos3.length ? ultimos3.reduce((s, m) => s + monthIngreso(m), 0) / ultimos3.length : 0;
+    const mesesRestantes = 12 - mesActual;
+    const proyectado = ytd + promedio * mesesRestantes;
+    return { year, mesesRestantes, proyectado };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [ingresos, finanzas, historico]);
+
   const chartData = useMemo(() => {
     const meses = lastNMonthKeys(6);
     return meses.map((m) => {
-      const ingresosMes = ingresos.filter((i) => i.mes === m);
-      const finanzasMes = finanzas.filter((f) => monthKey(f.fecha) === m);
-      const hasLive = ingresosMes.length > 0 || finanzasMes.length > 0;
-      const hist = historico.find((h) => h.mes === m);
-
-      let ingreso: number;
-      if (hasLive) {
-        ingreso = ingresosMes.reduce((s, i) => s + Number(i.monto_ars || 0), 0);
-      } else if (hist) {
-        ingreso = Number(hist.ingreso_spread || 0) + Number(hist.ingreso_cpa || 0);
-      } else {
-        ingreso = 0;
-      }
+      const ingreso = monthIngreso(m);
       return { label: monthLabelShort(m), ingreso };
     });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [ingresos, finanzas, historico]);
 
   return (
@@ -249,6 +262,12 @@ export default function ResumenPage() {
             </div>
             <p className="mb-3 -mt-2 text-[12px] text-ink-soft">Los gastos se ven en Finanzas.</p>
             <TradingLineChart data={chartData} />
+            {proyeccion.mesesRestantes > 0 && proyeccion.proyectado > 0 && (
+              <p className="mt-3 border-t border-line pt-3 text-[12.5px] text-ink-soft">
+                📈 A este ritmo (promedio de los últimos 3 meses), en diciembre de {proyeccion.year} vas a llegar a{" "}
+                <span className="font-semibold text-accent">${fmtMoney(proyeccion.proyectado)}</span>.
+              </p>
+            )}
           </div>
 
           {metasConProgreso.length > 0 && (
