@@ -11,6 +11,16 @@ export function currentMonthKey() {
   return new Date().toISOString().slice(0, 7);
 }
 
+/** Fecha de hoy en horario local (YYYY-MM-DD) — a diferencia de toISOString(), no se
+ * adelanta un día apenas pasan las 21hs en Argentina (UTC-3). */
+export function todayLocalISO() {
+  const d = new Date();
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, "0");
+  const day = String(d.getDate()).padStart(2, "0");
+  return `${y}-${m}-${day}`;
+}
+
 export function monthKey(iso: string | null | undefined) {
   return iso ? iso.slice(0, 7) : null;
 }

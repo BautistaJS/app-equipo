@@ -4,7 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Cliente } from "@/lib/database.types";
-import { commissionForFondeo, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
+import { commissionForFondeo, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel, todayLocalISO } from "@/lib/utils";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
@@ -164,7 +164,7 @@ export default function ClientesPage() {
       if (error) break; // seguimos sin conexión (u otro error) — probamos de nuevo más tarde
       removeFromQueue("clientes", _localId);
       syncedAny = true;
-      const hoy = new Date().toISOString().slice(0, 10);
+      const hoy = todayLocalISO();
       if (payload.fecha === hoy) {
         sendCelebration(String(payload.nombre), meNombre ?? "Alguien del equipo");
       }
@@ -220,7 +220,7 @@ export default function ClientesPage() {
     }
     setForm({ nombre: "", telefono: "", email: "", fecha: "", fondeo: "", cuenta: "", comision: "", calificado: false });
     notify(`${payload.nombre} se agregó a la cartera`);
-    const hoy = new Date().toISOString().slice(0, 10);
+    const hoy = todayLocalISO();
     if (payload.fecha === hoy) {
       sendCelebration(payload.nombre, meNombre ?? "Alguien del equipo");
     }
