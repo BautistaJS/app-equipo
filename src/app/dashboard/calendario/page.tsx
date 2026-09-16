@@ -1,0 +1,486 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import type { EventoCalendario, Profile, SolicitudLlamada } from "@/lib/database.types";
+import { fmtDateTime } from "@/lib/utils";
+import LoadingSpinner from "@/components/loading-spinner";
+import SectionIntro from "@/components/section-intro";
+import { useToast } from "@/components/toast-provider";
+
+const emptyEventoForm = { titulo: "", descripcion: "", fecha: "", hora: "", avisar: true };
+const emptySolicitudForm = { tipo: "grupal" as "grupal" | "individual", adminId: "", motivo: "" };
+
+export default function CalendarioPage() {
+  const supabase = createClient();
+  const notify = useToast();
+
+  const [me, setMe] = useState<Profile | null>(null);
+  const [admins, setAdmins] = useState<Profile[]>([]);
+  const [eventos, setEventos] = useState<EventoCalendario[]>([]);
+  const [solicitudes, setSolicitudes] = useState<SolicitudLlamada[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [eventoForm, setEventoForm] = useState(emptyEventoForm);
+  const [creandoEvento, setCreandoEvento] = useState(false);
+
+  const [solicitudForm, setSolicitudForm] = useState(emptySolicitudForm);
+  const [enviandoSolicitud, setEnviandoSolicitud] = useState(false);
+
+  const [agendando, setAgendando] = useState<string | null>(null);
+  const [agendaFecha, setAgendaFecha] = useState("");
+  const [agendaHora, setAgendaHora] = useState("");
+
+  async function load() {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return;
+
+    const [{ data: profile }, { data: adminsData }, { data: eventosData }, { data: solicitudesData }] =
+      await Promise.all([
+        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+        supabase.from("profiles").select("*").eq("is_admin", true).order("nombre"),
+        supabase.from("eventos_calendario").select("*").order("fecha_hora", { ascending: true }),
+        supabase.from("solicitudes_llamada").select("*").order("created_at", { ascending: false }),
+      ]);
+
+    setMe(profile ?? null);
+    setAdmins(adminsData ?? []);
+    setEventos(eventosData ?? []);
+    setSolicitudes(solicitudesData ?? []);
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  const ahora = new Date().getTime();
+  const eventosFuturos = eventos.filter((e) => new Date(e.fecha_hora).getTime() >= ahora - 60 * 60 * 1000);
+  const eventosPasados = eventos.filter((e) => !eventosFuturos.includes(e));
+
+  async function handleCrearEvento(e: React.FormEvent) {
+    e.preventDefault();
+    if (!me || !eventoForm.titulo.trim() || !eventoForm.fecha || !eventoForm.hora) return;
+    setCreandoEvento(true);
+    const fechaHora = new Date(`${eventoForm.fecha}T${eventoForm.hora}`).toISOString();
+    const { error } = await supabase.from("eventos_calendario").insert({
+      created_by: me.id,
+      titulo: eventoForm.titulo.trim(),
+      descripcion: eventoForm.descripcion.trim() || null,
+      fecha_hora: fechaHora,
+    });
+    setCreandoEvento(false);
+    if (error) {
+      notify("No se pudo crear el evento", "error");
+      return;
+    }
+    if (eventoForm.avisar) {
+      await fetch("/api/push/notify", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          scope: "broadcast",
+          titulo: `📅 Llamada grupal: ${eventoForm.titulo.trim()}`,
+          cuerpo: `${fmtDateTime(fechaHora)}${eventoForm.descripcion.trim() ? " — " + eventoForm.descripcion.trim() : ""}`,
+        }),
+      });
+    }
+    setEventoForm(emptyEventoForm);
+    notify("Llamada agendada");
+    load();
+  }
+
+  async function eliminarEvento(id: string) {
+    setEventos((prev) => prev.filter((e) => e.id !== id));
+    await supabase.from("eventos_calendario").delete().eq("id", id);
+  }
+
+  async function notificarEvento(ev: EventoCalendario) {
+    await fetch("/api/push/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scope: "broadcast",
+        titulo: `📅 Recordatorio: ${ev.titulo}`,
+        cuerpo: `${fmtDateTime(ev.fecha_hora)}${ev.descripcion ? " — " + ev.descripcion : ""}`,
+      }),
+    });
+    notify("Aviso enviado a todo el equipo");
+  }
+
+  async function handleSolicitar(e: React.FormEvent) {
+    e.preventDefault();
+    if (!me || !solicitudForm.motivo.trim()) return;
+    if (solicitudForm.tipo === "individual" && !solicitudForm.adminId) return;
+    setEnviandoSolicitud(true);
+    const admin = admins.find((a) => a.id === solicitudForm.adminId);
+    const { error } = await supabase.from("solicitudes_llamada").insert({
+      owner_id: me.id,
+      owner_nombre: me.nombre,
+      tipo: solicitudForm.tipo,
+      admin_id: solicitudForm.tipo === "individual" ? solicitudForm.adminId : null,
+      admin_nombre: solicitudForm.tipo === "individual" ? admin?.nombre ?? null : null,
+      motivo: solicitudForm.motivo.trim(),
+    });
+    setEnviandoSolicitud(false);
+    if (error) {
+      notify("No se pudo enviar la solicitud", "error");
+      return;
+    }
+    setSolicitudForm(emptySolicitudForm);
+    notify("Solicitud enviada");
+    load();
+  }
+
+  function abrirAgendar(s: SolicitudLlamada) {
+    setAgendando(s.id);
+    setAgendaFecha("");
+    setAgendaHora("");
+  }
+
+  async function confirmarAgendar(s: SolicitudLlamada) {
+    if (!agendaFecha || !agendaHora) return;
+    const fechaHora = new Date(`${agendaFecha}T${agendaHora}`).toISOString();
+    const { error } = await supabase
+      .from("solicitudes_llamada")
+      .update({ estado: "agendada", fecha_hora: fechaHora })
+      .eq("id", s.id);
+    if (error) {
+      notify("No se pudo agendar", "error");
+      return;
+    }
+    await supabase.rpc("notify_user", {
+      target_id: s.owner_id,
+      p_titulo: "Tu llamada quedó agendada",
+      p_cuerpo: `${s.tipo === "individual" ? `Con ${s.admin_nombre} — ` : ""}${fmtDateTime(fechaHora)}`,
+    });
+    setAgendando(null);
+    notify(`Llamada con ${s.owner_nombre} agendada`);
+    load();
+  }
+
+  async function rechazarSolicitud(s: SolicitudLlamada) {
+    const { error } = await supabase.from("solicitudes_llamada").update({ estado: "rechazada" }).eq("id", s.id);
+    if (error) return;
+    await supabase.rpc("notify_user", {
+      target_id: s.owner_id,
+      p_titulo: "Tu solicitud de llamada fue rechazada",
+      p_cuerpo: `Motivo que habías puesto: "${s.motivo}"`,
+    });
+    notify(`Solicitud de ${s.owner_nombre} rechazada`);
+    load();
+  }
+
+  const misSolicitudes = me ? solicitudes.filter((s) => s.owner_id === me.id) : [];
+  const solicitudesPendientes = solicitudes.filter((s) => s.estado === "pendiente");
+
+  if (loading) {
+    return (
+      <section className="animate-in">
+        <LoadingSpinner />
+      </section>
+    );
+  }
+
+  return (
+    <section className="animate-in">
+      <SectionIntro
+        id="calendario"
+        title="Coordiná las llamadas del equipo"
+        tips={[
+          "Acá se ven todas las llamadas grupales que agenda un admin, con notificación incluida.",
+          "¿Necesitás una llamada puntual? Solicitala — grupal o individual con quien elijas — y contá el motivo.",
+          "Un admin la acepta con fecha y hora, o la rechaza — en los dos casos te llega el aviso.",
+        ]}
+      />
+      <div className="mb-6">
+        <h2 className="font-display text-[26px] font-semibold">Calendario</h2>
+        <div className="mt-1 text-[13px] text-ink-soft">Llamadas grupales del equipo y solicitudes de llamada</div>
+      </div>
+
+      {me?.is_admin && (
+        <form
+          onSubmit={handleCrearEvento}
+          className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] gap-2.5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]"
+        >
+          <Field label="Título" className="col-span-2">
+            <input
+              required
+              value={eventoForm.titulo}
+              onChange={(e) => setEventoForm({ ...eventoForm, titulo: e.target.value })}
+              placeholder="Llamada semanal del equipo"
+              className="input"
+            />
+          </Field>
+          <Field label="Fecha">
+            <input
+              required
+              type="date"
+              value={eventoForm.fecha}
+              onChange={(e) => setEventoForm({ ...eventoForm, fecha: e.target.value })}
+              className="input"
+            />
+          </Field>
+          <Field label="Hora">
+            <input
+              required
+              type="time"
+              value={eventoForm.hora}
+              onChange={(e) => setEventoForm({ ...eventoForm, hora: e.target.value })}
+              className="input"
+            />
+          </Field>
+          <Field label="Descripción (opcional)" className="col-span-2">
+            <input
+              value={eventoForm.descripcion}
+              onChange={(e) => setEventoForm({ ...eventoForm, descripcion: e.target.value })}
+              placeholder="Link, agenda, lo que haga falta"
+              className="input"
+            />
+          </Field>
+          <div className="col-span-2 flex flex-wrap items-center justify-between gap-2">
+            <label className="flex items-center gap-2 text-[12.5px] font-medium text-ink-soft">
+              <input
+                type="checkbox"
+                checked={eventoForm.avisar}
+                onChange={(e) => setEventoForm({ ...eventoForm, avisar: e.target.checked })}
+                className="h-4 w-4 accent-accent"
+              />
+              Avisar a todo el equipo ahora
+            </label>
+            <button type="submit" className="btn-primary" disabled={creandoEvento}>
+              {creandoEvento ? "Agendando…" : "Agendar llamada grupal"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+        <div className="border-b border-line p-[18px]">
+          <h3 className="text-[15px] font-semibold">📅 Próximas llamadas grupales</h3>
+        </div>
+        <div className="flex flex-col">
+          {eventosFuturos.length === 0 ? (
+            <p className="p-[18px] text-[13px] text-ink-faint">No hay llamadas grupales agendadas.</p>
+          ) : (
+            eventosFuturos.map((ev) => (
+              <div key={ev.id} className="flex items-center gap-3 border-t border-line px-[18px] py-3 first:border-t-0">
+                <div className="min-w-0 flex-1">
+                  <div className="text-[13.5px] font-semibold">{ev.titulo}</div>
+                  <div className="text-[11.5px] text-ink-faint">
+                    {fmtDateTime(ev.fecha_hora)}
+                    {ev.descripcion ? ` — ${ev.descripcion}` : ""}
+                  </div>
+                </div>
+                {me?.is_admin && (
+                  <div className="flex flex-none gap-1">
+                    <button onClick={() => notificarEvento(ev)} className="icon-btn" title="Notificar de nuevo">
+                      🔔
+                    </button>
+                    <button onClick={() => eliminarEvento(ev.id)} className="icon-btn text-danger" title="Eliminar">
+                      🗑
+                    </button>
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+        {eventosPasados.length > 0 && (
+          <details className="border-t border-line">
+            <summary className="cursor-pointer px-[18px] py-2.5 text-[12px] font-semibold text-ink-faint">
+              Ver llamadas pasadas ({eventosPasados.length})
+            </summary>
+            <div className="flex flex-col">
+              {eventosPasados.map((ev) => (
+                <div key={ev.id} className="flex items-center gap-3 border-t border-line px-[18px] py-2.5">
+                  <div className="min-w-0 flex-1 opacity-60">
+                    <div className="text-[13px] font-semibold">{ev.titulo}</div>
+                    <div className="text-[11px] text-ink-faint">{fmtDateTime(ev.fecha_hora)}</div>
+                  </div>
+                  {me?.is_admin && (
+                    <button onClick={() => eliminarEvento(ev.id)} className="icon-btn text-danger" title="Eliminar">
+                      🗑
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+          </details>
+        )}
+      </div>
+
+      {!me?.is_admin && (
+        <form
+          onSubmit={handleSolicitar}
+          className="mb-5 flex flex-col gap-2.5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]"
+        >
+          <h3 className="text-[15px] font-semibold">Solicitar una llamada</h3>
+          <div className="flex gap-0.5 rounded-lg bg-surface-2 p-[3px]">
+            {(["grupal", "individual"] as const).map((t) => (
+              <button
+                key={t}
+                type="button"
+                onClick={() => setSolicitudForm({ ...solicitudForm, tipo: t })}
+                className={`rounded-md px-3 py-1.5 text-[12.5px] font-semibold ${
+                  solicitudForm.tipo === t ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
+                }`}
+              >
+                {t === "grupal" ? "Grupal" : "Individual"}
+              </button>
+            ))}
+          </div>
+          {solicitudForm.tipo === "individual" && (
+            <Field label="¿Con quién?">
+              <select
+                required
+                value={solicitudForm.adminId}
+                onChange={(e) => setSolicitudForm({ ...solicitudForm, adminId: e.target.value })}
+                className="input"
+              >
+                <option value="">Elegir admin…</option>
+                {admins.map((a) => (
+                  <option key={a.id} value={a.id}>
+                    {a.nombre}
+                  </option>
+                ))}
+              </select>
+            </Field>
+          )}
+          <Field label="Motivo">
+            <textarea
+              required
+              value={solicitudForm.motivo}
+              onChange={(e) => setSolicitudForm({ ...solicitudForm, motivo: e.target.value })}
+              placeholder="Contá para qué necesitás la llamada…"
+              rows={3}
+              className="input resize-none"
+            />
+          </Field>
+          <div className="flex justify-end">
+            <button type="submit" className="btn-primary" disabled={enviandoSolicitud}>
+              {enviandoSolicitud ? "Enviando…" : "Enviar solicitud"}
+            </button>
+          </div>
+        </form>
+      )}
+
+      <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+        <div className="border-b border-line p-[18px]">
+          <h3 className="text-[15px] font-semibold">{me?.is_admin ? "Solicitudes del equipo" : "Mis solicitudes"}</h3>
+          {me?.is_admin && solicitudesPendientes.length > 0 && (
+            <div className="mt-0.5 text-[12px] text-warn">
+              {solicitudesPendientes.length} pendiente{solicitudesPendientes.length === 1 ? "" : "s"}
+            </div>
+          )}
+        </div>
+        <div className="flex flex-col">
+          {(me?.is_admin ? solicitudes : misSolicitudes).length === 0 ? (
+            <p className="p-[18px] text-[13px] text-ink-faint">
+              {me?.is_admin ? "Nadie pidió una llamada todavía." : "Todavía no pediste ninguna llamada."}
+            </p>
+          ) : (
+            (me?.is_admin ? solicitudes : misSolicitudes).map((s) => (
+              <div key={s.id} className="border-t border-line px-[18px] py-3 first:border-t-0">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <div className="text-[13px] font-semibold">
+                    {me?.is_admin ? s.owner_nombre : s.tipo === "individual" ? `Con ${s.admin_nombre}` : "Grupal"}
+                    <span className="ml-1.5 font-normal text-ink-faint">
+                      · {s.tipo === "individual" ? `individual con ${s.admin_nombre}` : "grupal"}
+                    </span>
+                  </div>
+                  <EstadoBadge estado={s.estado} />
+                </div>
+                <p className="mt-1 text-[12.5px] text-ink-soft">{s.motivo}</p>
+                {s.estado === "agendada" && s.fecha_hora && (
+                  <p className="mt-1 text-[12px] font-semibold text-success">📅 {fmtDateTime(s.fecha_hora)}</p>
+                )}
+                {me?.is_admin && s.estado === "pendiente" && (
+                  <div className="mt-2.5">
+                    {agendando === s.id ? (
+                      <div className="flex flex-wrap items-end gap-2">
+                        <Field label="Fecha">
+                          <input
+                            type="date"
+                            value={agendaFecha}
+                            onChange={(e) => setAgendaFecha(e.target.value)}
+                            className="input"
+                          />
+                        </Field>
+                        <Field label="Hora">
+                          <input
+                            type="time"
+                            value={agendaHora}
+                            onChange={(e) => setAgendaHora(e.target.value)}
+                            className="input"
+                          />
+                        </Field>
+                        <button onClick={() => confirmarAgendar(s)} className="btn-primary">
+                          Confirmar
+                        </button>
+                        <button onClick={() => setAgendando(null)} className="btn-ghost">
+                          Cancelar
+                        </button>
+                      </div>
+                    ) : (
+                      <div className="flex gap-2">
+                        <button onClick={() => abrirAgendar(s)} className="btn-primary">
+                          Agendar
+                        </button>
+                        <button onClick={() => rechazarSolicitud(s)} className="btn-ghost text-danger">
+                          Rechazar
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                )}
+              </div>
+            ))
+          )}
+        </div>
+      </div>
+    </section>
+  );
+}
+
+function EstadoBadge({ estado }: { estado: SolicitudLlamada["estado"] }) {
+  if (estado === "agendada") {
+    return (
+      <span className="flex-none rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
+        Agendada
+      </span>
+    );
+  }
+  if (estado === "rechazada") {
+    return (
+      <span className="flex-none rounded-full bg-danger-soft px-2.5 py-0.5 text-[11px] font-semibold text-danger">
+        Rechazada
+      </span>
+    );
+  }
+  return (
+    <span className="flex-none rounded-full bg-warn-soft px-2.5 py-0.5 text-[11px] font-semibold text-warn">
+      Pendiente
+    </span>
+  );
+}
+
+function Field({
+  label,
+  children,
+  className = "",
+}: {
+  label: string;
+  children: React.ReactNode;
+  className?: string;
+}) {
+  return (
+    <div className={`flex flex-col gap-1.5 ${className}`}>
+      <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">{label}</label>
+      {children}
+    </div>
+  );
+}

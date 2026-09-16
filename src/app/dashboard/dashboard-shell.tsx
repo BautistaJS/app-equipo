@@ -26,6 +26,7 @@ const NAV = [
   { href: "/dashboard/rendimiento", label: "Rendimiento anual" },
   { href: "/dashboard/clientes", label: "Clientes" },
   { href: "/dashboard/equipo", label: "Equipo" },
+  { href: "/dashboard/calendario", label: "Calendario" },
   { href: "/dashboard/perfil", label: "Perfil" },
 ];
 

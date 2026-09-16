@@ -48,6 +48,18 @@ export function fmtDate(iso: string | null | undefined) {
   });
 }
 
+/** Fecha y hora local a partir de un timestamptz ISO (ej. de eventos de calendario). */
+export function fmtDateTime(iso: string | null | undefined) {
+  if (!iso) return "—";
+  return new Date(iso).toLocaleString("es-AR", {
+    weekday: "short",
+    day: "2-digit",
+    month: "short",
+    hour: "2-digit",
+    minute: "2-digit",
+  });
+}
+
 /** Comisión automática por tramo de fondeo (Exness): 300→50, 600→100, 1000→200 USD. */
 export function parseFondeoUSD(v: string | number | null | undefined): number | null {
   if (v == null || v === "") return null;

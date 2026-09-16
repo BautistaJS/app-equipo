@@ -161,6 +161,28 @@ export type TeamActivityRow = {
   activity_date: string;
 };
 
+export type EventoCalendario = {
+  id: string;
+  created_by: string;
+  titulo: string;
+  descripcion: string | null;
+  fecha_hora: string;
+  created_at: string;
+};
+
+export type SolicitudLlamada = {
+  id: string;
+  owner_id: string;
+  owner_nombre: string;
+  tipo: "grupal" | "individual";
+  admin_id: string | null;
+  admin_nombre: string | null;
+  motivo: string;
+  estado: "pendiente" | "agendada" | "rechazada";
+  fecha_hora: string | null;
+  created_at: string;
+};
+
 export type ClienteComentario = {
   id: string;
   cliente_id: string;
@@ -221,6 +243,16 @@ export type Database = {
         Partial<Broadcast> & { from_id: string; from_nombre: string; titulo: string; cuerpo: string },
         Partial<Broadcast>
       >;
+      eventos_calendario: TableDef<
+        EventoCalendario,
+        Partial<EventoCalendario> & { created_by: string; titulo: string; fecha_hora: string },
+        Partial<EventoCalendario>
+      >;
+      solicitudes_llamada: TableDef<
+        SolicitudLlamada,
+        Partial<SolicitudLlamada> & { owner_id: string; owner_nombre: string; tipo: string; motivo: string },
+        Partial<SolicitudLlamada>
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -263,6 +295,10 @@ export type Database = {
       scan_inactivos_cron: {
         Args: { p_secret: string };
         Returns: { owner_id: string; titulo: string; cuerpo: string }[];
+      };
+      notify_user: {
+        Args: { target_id: string; p_titulo: string; p_cuerpo: string };
+        Returns: undefined;
       };
     };
     Enums: Record<string, never>;
