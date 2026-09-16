@@ -8,6 +8,7 @@ import LoadingSpinner from "@/components/loading-spinner";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import Avatar from "@/components/avatar";
+import { CalendarDays, Bell, Trash2 } from "lucide-react";
 
 const emptyEventoForm = { titulo: "", descripcion: "", fecha: "", hora: "", avisar: true };
 const emptySolicitudForm = { tipo: "grupal" as "grupal" | "individual", adminId: "", motivo: "" };
@@ -291,7 +292,9 @@ export default function CalendarioPage() {
 
       <div className="card-accent-top mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <div className="border-b border-line p-[18px]">
-          <h3 className="text-[15px] font-semibold">📅 Próximas llamadas grupales</h3>
+          <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+            <CalendarDays size={16} strokeWidth={2} /> Próximas llamadas grupales
+          </h3>
         </div>
         <div className="flex flex-col">
           {eventosFuturos.length === 0 ? (
@@ -314,10 +317,10 @@ export default function CalendarioPage() {
                     {me?.is_admin && (
                       <div className="flex flex-none gap-1">
                         <button onClick={() => notificarEvento(ev)} className="icon-btn" title="Notificar de nuevo">
-                          🔔
+                          <Bell size={14} strokeWidth={2} />
                         </button>
                         <button onClick={() => eliminarEvento(ev.id)} className="icon-btn text-danger" title="Eliminar">
-                          🗑
+                          <Trash2 size={14} strokeWidth={2} />
                         </button>
                       </div>
                     )}
@@ -378,7 +381,7 @@ export default function CalendarioPage() {
                   </div>
                   {me?.is_admin && (
                     <button onClick={() => eliminarEvento(ev.id)} className="icon-btn text-danger" title="Eliminar">
-                      🗑
+                      <Trash2 size={14} strokeWidth={2} />
                     </button>
                   )}
                 </div>

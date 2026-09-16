@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import Avatar from "./avatar";
+import { Pencil } from "lucide-react";
 
 export default function AvatarUpload({
   userId,
@@ -75,7 +76,7 @@ export default function AvatarUpload({
       >
         <Avatar nombre={nombre} url={url} size={size} />
         <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-[10px] font-semibold text-white opacity-0 transition group-hover:opacity-100">
-          {uploading ? "…" : "✎"}
+          {uploading ? "…" : <Pencil size={Math.max(10, size * 0.35)} strokeWidth={2} />}
         </span>
       </button>
       <input ref={fileInput} type="file" accept="image/*" onChange={handleFile} className="hidden" />

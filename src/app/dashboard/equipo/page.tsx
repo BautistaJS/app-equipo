@@ -30,6 +30,7 @@ import { useOnlinePresence } from "@/components/online-presence";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import { exportTeamMonthPdf } from "./export-team-pdf";
+import { Target, Trophy, Flame, AlertTriangle, BarChart3 } from "lucide-react";
 
 function initials(nombre: string) {
   return nombre.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -290,7 +291,9 @@ export default function EquipoPage() {
           <div className="card-accent-top mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-[18px]">
               <div>
-                <h3 className="text-[15px] font-semibold">🎯 Meta del equipo — {monthLabel(mk)}</h3>
+                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+                  <Target size={16} strokeWidth={2} /> Meta del equipo — {monthLabel(mk)}
+                </h3>
                 <div className="mt-0.5 text-[12px] text-ink-soft">Un objetivo grupal, todos suman al mismo número</div>
               </div>
               <button
@@ -456,7 +459,9 @@ export default function EquipoPage() {
           <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
             <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
-                <h3 className="text-[15px] font-semibold">🏆 Clientes nuevos del mes</h3>
+                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+                  <Trophy size={16} strokeWidth={2} /> Clientes nuevos del mes
+                </h3>
                 <div className="mt-0.5 text-[12px] text-ink-soft">{monthLabel(mk)} — solo tu red</div>
               </div>
               <div className="flex flex-col">
@@ -484,7 +489,9 @@ export default function EquipoPage() {
 
             <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
-                <h3 className="text-[15px] font-semibold">🔥 Racha de actividad</h3>
+                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+                  <Flame size={16} strokeWidth={2} /> Racha de actividad
+                </h3>
                 <div className="mt-0.5 text-[12px] text-ink-soft">Días seguidos cargando algo — clientes, ingresos o gastos</div>
               </div>
               <div className="flex flex-col">
@@ -514,9 +521,10 @@ export default function EquipoPage() {
                 )}
               </div>
               {inactivos.length > 0 && (
-                <div className="border-t border-line bg-warn-soft px-[18px] py-2.5 text-[12px] text-warn">
-                  ⚠️ {inactivos.length === 1 ? "1 persona lleva" : `${inactivos.length} personas llevan`} 7 días o
-                  más sin cargar nada.
+                <div className="flex items-center gap-1.5 border-t border-line bg-warn-soft px-[18px] py-2.5 text-[12px] text-warn">
+                  <AlertTriangle size={14} strokeWidth={2} className="flex-none" />
+                  {inactivos.length === 1 ? "1 persona lleva" : `${inactivos.length} personas llevan`} 7 días o más
+                  sin cargar nada.
                 </div>
               )}
             </div>
@@ -525,7 +533,9 @@ export default function EquipoPage() {
           {embudo.personas.length > 0 && (
             <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
-                <h3 className="text-[15px] font-semibold">📊 Embudo de conversión — nuevo → calificado</h3>
+                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+                  <BarChart3 size={16} strokeWidth={2} /> Embudo de conversión — nuevo → calificado
+                </h3>
                 <div className="mt-0.5 text-[12px] text-ink-soft">
                   Estimado: días entre la fecha de alta y el mes en que calificó · {embudo.totalCalificados} cliente
                   {embudo.totalCalificados === 1 ? "" : "s"} calificados en tu red

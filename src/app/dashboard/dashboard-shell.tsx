@@ -18,20 +18,33 @@ import LiveNotificationToast from "@/components/live-notification-toast";
 import OfflineBanner from "@/components/offline-banner";
 import CelebrationToast from "@/components/celebration-toast";
 import { primeNotifSound } from "@/lib/sound";
+import {
+  LayoutDashboard,
+  Wallet,
+  TrendingUp,
+  Users,
+  UsersRound,
+  CalendarDays,
+  UserCircle,
+  ShieldCheck,
+  Search,
+  Menu,
+  X,
+} from "lucide-react";
 
 const DIAS_CLIENTE_VIEJO = 45;
 
 const NAV = [
-  { href: "/dashboard", label: "Resumen" },
-  { href: "/dashboard/finanzas", label: "Finanzas" },
-  { href: "/dashboard/rendimiento", label: "Rendimiento anual" },
-  { href: "/dashboard/clientes", label: "Clientes" },
-  { href: "/dashboard/equipo", label: "Equipo" },
-  { href: "/dashboard/calendario", label: "Calendario" },
-  { href: "/dashboard/perfil", label: "Perfil" },
+  { href: "/dashboard", label: "Resumen", Icon: LayoutDashboard },
+  { href: "/dashboard/finanzas", label: "Finanzas", Icon: Wallet },
+  { href: "/dashboard/rendimiento", label: "Rendimiento anual", Icon: TrendingUp },
+  { href: "/dashboard/clientes", label: "Clientes", Icon: Users },
+  { href: "/dashboard/equipo", label: "Equipo", Icon: UsersRound },
+  { href: "/dashboard/calendario", label: "Calendario", Icon: CalendarDays },
+  { href: "/dashboard/perfil", label: "Perfil", Icon: UserCircle },
 ];
 
-const NAV_ADMIN = { href: "/dashboard/admin", label: "Admin" };
+const NAV_ADMIN = { href: "/dashboard/admin", label: "Admin", Icon: ShieldCheck };
 
 function NavLinks({
   pathname,
@@ -47,15 +60,17 @@ function NavLinks({
     <nav className="flex flex-col gap-0.5">
       {items.map((item) => {
         const active = pathname === item.href;
+        const Icon = item.Icon;
         return (
           <Link
             key={item.href}
             href={item.href}
             onClick={onNavigate}
-            className={`rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition ${
+            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition ${
               active ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-surface-2 hover:text-ink"
             }`}
           >
+            <Icon size={16} strokeWidth={2} className="flex-none" />
             {item.label}
           </Link>
         );
@@ -235,7 +250,7 @@ export default function DashboardShell({
             aria-label="Buscar"
             title="Buscar"
           >
-            🔍
+            <Search size={16} strokeWidth={2} />
           </button>
           <ThemeToggle />
           <NotificationBell userId={userId} notifs={notifs} onMarkRead={markRead} onMarkAllRead={markAllRead} />
@@ -245,7 +260,7 @@ export default function DashboardShell({
             className="icon-btn"
             aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
           >
-            {menuOpen ? "✕" : "☰"}
+            {menuOpen ? <X size={16} strokeWidth={2} /> : <Menu size={16} strokeWidth={2} />}
           </button>
         </div>
       </div>
@@ -295,7 +310,10 @@ export default function DashboardShell({
             onClick={() => window.dispatchEvent(new Event("open-global-search"))}
             className="mb-3 flex items-center justify-between rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[12.5px] text-ink-faint transition-colors hover:text-ink"
           >
-            <span>Buscar…</span>
+            <span className="flex items-center gap-1.5">
+              <Search size={14} strokeWidth={2} />
+              Buscar…
+            </span>
             <span className="rounded border border-line bg-surface px-1.5 py-0.5 text-[10.5px] font-semibold">
               ⌘K
             </span>

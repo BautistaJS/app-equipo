@@ -9,6 +9,7 @@ import Modal from "@/components/modal";
 import LoadingSpinner from "@/components/loading-spinner";
 import TradingLineChart from "@/components/trading-line-chart";
 import SectionIntro from "@/components/section-intro";
+import { Pencil } from "lucide-react";
 import ImportRendimiento from "./import-excel";
 import ExportPdf from "./export-pdf";
 
@@ -317,7 +318,7 @@ export default function RendimientoAnualPage() {
                       <Td>
                         {f.fuente !== "vivo" && (
                           <button onClick={() => openEdit(f.mes)} className="icon-btn" title="Cargar / editar">
-                            ✎
+                            <Pencil size={14} strokeWidth={2} />
                           </button>
                         )}
                       </Td>
@@ -336,7 +337,7 @@ export default function RendimientoAnualPage() {
                       <FuenteBadge fuente={f.fuente} />
                       {f.fuente !== "vivo" && (
                         <button onClick={() => openEdit(f.mes)} className="icon-btn" title="Cargar / editar">
-                          ✎
+                          <Pencil size={14} strokeWidth={2} />
                         </button>
                       )}
                     </div>

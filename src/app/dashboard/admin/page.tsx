@@ -7,6 +7,7 @@ import { fmtDate } from "@/lib/utils";
 import LoadingSpinner from "@/components/loading-spinner";
 import { useToast } from "@/components/toast-provider";
 import SectionIntro from "@/components/section-intro";
+import { Trash2 } from "lucide-react";
 
 export default function AdminPage() {
   const supabase = createClient();
@@ -236,7 +237,7 @@ export default function AdminPage() {
                   />
                 </div>
                 <button onClick={() => removeNivel(String(k))} className="icon-btn text-danger mb-0.5" title="Quitar nivel">
-                  🗑
+                  <Trash2 size={14} strokeWidth={2} />
                 </button>
               </div>
             ))}

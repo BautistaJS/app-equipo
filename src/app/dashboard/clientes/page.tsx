@@ -5,6 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Cliente } from "@/lib/database.types";
 import { commissionForFondeo, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel, todayLocalISO } from "@/lib/utils";
+import { Pencil, RotateCcw, CheckCircle2, Trash2 } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
@@ -584,15 +585,15 @@ export default function ClientesPage() {
                     <Td>
                       <div className="flex justify-end gap-1">
                         <button onClick={() => setEditTarget(c)} className="icon-btn" title="Editar">
-                          ✎
+                          <Pencil size={14} strokeWidth={2} />
                         </button>
                         {c.calificado ? (
                           <button onClick={() => unqualify(c)} className="icon-btn" title="Marcar como nuevo">
-                            ↺
+                            <RotateCcw size={14} strokeWidth={2} />
                           </button>
                         ) : (
                           <button onClick={() => openQualify(c)} className="icon-btn" title="Marcar como calificado">
-                            ✓
+                            <CheckCircle2 size={14} strokeWidth={2} />
                           </button>
                         )}
                         <button
@@ -600,7 +601,7 @@ export default function ClientesPage() {
                           className="icon-btn text-danger"
                           title="Eliminar"
                         >
-                          🗑
+                          <Trash2 size={14} strokeWidth={2} />
                         </button>
                       </div>
                     </Td>

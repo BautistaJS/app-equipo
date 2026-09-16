@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Finanza, Ingreso, Meta, TeamIncomeRow, UserSettings } from "@/lib/database.types";
 import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
+import { Trash2, Pencil } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
@@ -515,7 +516,7 @@ export default function FinanzasPage() {
                       </Td>
                       <Td>
                         <button onClick={() => handleDeleteIngreso(i)} className="icon-btn text-danger" title="Eliminar">
-                          🗑
+                          <Trash2 size={14} strokeWidth={2} />
                         </button>
                       </Td>
                     </tr>
@@ -596,7 +597,7 @@ export default function FinanzasPage() {
                       <Td className="num">${fmtMoney(i.monto_ars)}</Td>
                       <Td>
                         <button onClick={() => handleDeleteIngreso(i)} className="icon-btn text-danger" title="Eliminar">
-                          🗑
+                          <Trash2 size={14} strokeWidth={2} />
                         </button>
                       </Td>
                     </tr>
@@ -874,7 +875,7 @@ export default function FinanzasPage() {
                     className="icon-btn text-danger flex-none"
                     title="Eliminar meta"
                   >
-                    🗑
+                    <Trash2 size={14} strokeWidth={2} />
                   </button>
                 </div>
                 <div className="h-2.5 rounded-full bg-surface-2">
@@ -1004,14 +1005,14 @@ export default function FinanzasPage() {
                       <Td>
                         <div className="flex justify-end gap-1">
                           <button onClick={() => setEditTarget(f)} className="icon-btn" title="Editar">
-                            ✎
+                            <Pencil size={14} strokeWidth={2} />
                           </button>
                           <button
                             onClick={() => handleDelete(f)}
                             className="icon-btn text-danger"
                             title="Eliminar"
                           >
-                            🗑
+                            <Trash2 size={14} strokeWidth={2} />
                           </button>
                         </div>
                       </Td>

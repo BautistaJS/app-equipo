@@ -12,6 +12,7 @@ import LoadingSpinner from "@/components/loading-spinner";
 import { useOnlinePresence } from "@/components/online-presence";
 import { quoteOfTheDay } from "@/lib/quotes";
 import SectionIntro from "@/components/section-intro";
+import { AlertTriangle } from "lucide-react";
 import ImportTodo from "./import-todo";
 import ExportTodo from "./export-todo";
 
@@ -257,8 +258,9 @@ export default function ResumenPage() {
               className="mb-5 flex items-center justify-between rounded-xl border border-line px-4 py-3 text-[13px] transition-colors hover:brightness-95"
               style={{ background: "var(--warn-soft)", color: "var(--warn)" }}
             >
-              <span>
-                ⚠️ <span className="font-semibold">{clientesViejos.length}</span> cliente
+              <span className="flex items-center gap-1.5">
+                <AlertTriangle size={15} strokeWidth={2} className="flex-none" />
+                <span className="font-semibold">{clientesViejos.length}</span> cliente
                 {clientesViejos.length === 1 ? "" : "s"} sin calificar hace más de {DIAS_CLIENTE_VIEJO} días
               </span>
               <span className="font-semibold">Ver →</span>
