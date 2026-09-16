@@ -185,6 +185,14 @@ export type SolicitudLlamada = {
   created_at: string;
 };
 
+export type EventoAsistencia = {
+  evento_id: string;
+  owner_id: string;
+  owner_nombre: string;
+  confirmado: boolean;
+  created_at: string;
+};
+
 export type ClienteComentario = {
   id: string;
   cliente_id: string;
@@ -254,6 +262,11 @@ export type Database = {
         SolicitudLlamada,
         Partial<SolicitudLlamada> & { owner_id: string; owner_nombre: string; tipo: string; motivo: string },
         Partial<SolicitudLlamada>
+      >;
+      evento_asistencia: TableDef<
+        EventoAsistencia,
+        Partial<EventoAsistencia> & { evento_id: string; owner_id: string; owner_nombre: string; confirmado: boolean },
+        Partial<EventoAsistencia>
       >;
     };
     Views: Record<string, never>;

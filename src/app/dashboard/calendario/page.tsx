@@ -2,11 +2,12 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { EventoCalendario, Profile, SolicitudLlamada } from "@/lib/database.types";
+import type { EventoAsistencia, EventoCalendario, Profile, SolicitudLlamada } from "@/lib/database.types";
 import { fmtDateTime } from "@/lib/utils";
 import LoadingSpinner from "@/components/loading-spinner";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
+import Avatar from "@/components/avatar";
 
 const emptyEventoForm = { titulo: "", descripcion: "", fecha: "", hora: "", avisar: true };
 const emptySolicitudForm = { tipo: "grupal" as "grupal" | "individual", adminId: "", motivo: "" };
@@ -19,6 +20,7 @@ export default function CalendarioPage() {
   const [admins, setAdmins] = useState<Profile[]>([]);
   const [eventos, setEventos] = useState<EventoCalendario[]>([]);
   const [solicitudes, setSolicitudes] = useState<SolicitudLlamada[]>([]);
+  const [asistencias, setAsistencias] = useState<EventoAsistencia[]>([]);
   const [loading, setLoading] = useState(true);
 
   const [eventoForm, setEventoForm] = useState(emptyEventoForm);
@@ -37,19 +39,38 @@ export default function CalendarioPage() {
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    const [{ data: profile }, { data: adminsData }, { data: eventosData }, { data: solicitudesData }] =
+    const [{ data: profile }, { data: adminsData }, { data: eventosData }, { data: solicitudesData }, { data: asistenciasData }] =
       await Promise.all([
         supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
         supabase.from("profiles").select("*").eq("is_admin", true).order("nombre"),
         supabase.from("eventos_calendario").select("*").order("fecha_hora", { ascending: true }),
         supabase.from("solicitudes_llamada").select("*").order("created_at", { ascending: false }),
+        supabase.from("evento_asistencia").select("*"),
       ]);
 
     setMe(profile ?? null);
     setAdmins(adminsData ?? []);
     setEventos(eventosData ?? []);
     setSolicitudes(solicitudesData ?? []);
+    setAsistencias(asistenciasData ?? []);
     setLoading(false);
+  }
+
+  async function confirmarAsistencia(eventoId: string, confirmado: boolean) {
+    if (!me) return;
+    setAsistencias((prev) => [
+      ...prev.filter((a) => !(a.evento_id === eventoId && a.owner_id === me.id)),
+      { evento_id: eventoId, owner_id: me.id, owner_nombre: me.nombre, confirmado, created_at: new Date().toISOString() },
+    ]);
+    const { error } = await supabase
+      .from("evento_asistencia")
+      .upsert({ evento_id: eventoId, owner_id: me.id, owner_nombre: me.nombre, confirmado }, { onConflict: "evento_id,owner_id" });
+    if (error) {
+      notify("No se pudo guardar tu respuesta", "error");
+      load();
+      return;
+    }
+    notify(confirmado ? "Confirmaste tu asistencia" : "Marcaste que no vas");
   }
 
   useEffect(() => {
@@ -194,6 +215,7 @@ export default function CalendarioPage() {
           "Acá se ven todas las llamadas grupales que agenda un admin, con notificación incluida.",
           "¿Necesitás una llamada puntual? Solicitala — grupal o individual con quien elijas — y contá el motivo.",
           "Un admin la acepta con fecha y hora, o la rechaza — en los dos casos te llega el aviso.",
+          "Confirmá si vas o no a cada llamada grupal con los botones ✅/❌ — todos ven quién confirmó.",
         ]}
       />
       <div className="mb-6">
@@ -266,27 +288,72 @@ export default function CalendarioPage() {
           {eventosFuturos.length === 0 ? (
             <p className="p-[18px] text-[13px] text-ink-faint">No hay llamadas grupales agendadas.</p>
           ) : (
-            eventosFuturos.map((ev) => (
-              <div key={ev.id} className="flex items-center gap-3 border-t border-line px-[18px] py-3 first:border-t-0">
-                <div className="min-w-0 flex-1">
-                  <div className="text-[13.5px] font-semibold">{ev.titulo}</div>
-                  <div className="text-[11.5px] text-ink-faint">
-                    {fmtDateTime(ev.fecha_hora)}
-                    {ev.descripcion ? ` — ${ev.descripcion}` : ""}
+            eventosFuturos.map((ev) => {
+              const asistenciasEvento = asistencias.filter((a) => a.evento_id === ev.id);
+              const confirmados = asistenciasEvento.filter((a) => a.confirmado);
+              const miRespuesta = me ? asistenciasEvento.find((a) => a.owner_id === me.id) : undefined;
+              return (
+                <div key={ev.id} className="border-t border-line px-[18px] py-3 first:border-t-0">
+                  <div className="flex items-center gap-3">
+                    <div className="min-w-0 flex-1">
+                      <div className="text-[13.5px] font-semibold">{ev.titulo}</div>
+                      <div className="text-[11.5px] text-ink-faint">
+                        {fmtDateTime(ev.fecha_hora)}
+                        {ev.descripcion ? ` — ${ev.descripcion}` : ""}
+                      </div>
+                    </div>
+                    {me?.is_admin && (
+                      <div className="flex flex-none gap-1">
+                        <button onClick={() => notificarEvento(ev)} className="icon-btn" title="Notificar de nuevo">
+                          🔔
+                        </button>
+                        <button onClick={() => eliminarEvento(ev.id)} className="icon-btn text-danger" title="Eliminar">
+                          🗑
+                        </button>
+                      </div>
+                    )}
+                  </div>
+                  <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+                    <div className="flex items-center gap-1.5">
+                      <button
+                        onClick={() => confirmarAsistencia(ev.id, true)}
+                        className={`rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors ${
+                          miRespuesta?.confirmado
+                            ? "bg-success-soft text-success"
+                            : "border border-line text-ink-soft hover:bg-surface-2"
+                        }`}
+                      >
+                        ✅ Voy
+                      </button>
+                      <button
+                        onClick={() => confirmarAsistencia(ev.id, false)}
+                        className={`rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors ${
+                          miRespuesta && !miRespuesta.confirmado
+                            ? "bg-danger-soft text-danger"
+                            : "border border-line text-ink-soft hover:bg-surface-2"
+                        }`}
+                      >
+                        ❌ No voy
+                      </button>
+                    </div>
+                    {confirmados.length > 0 && (
+                      <div className="flex items-center gap-1.5">
+                        <div className="flex -space-x-1.5">
+                          {confirmados.slice(0, 6).map((a) => (
+                            <span key={a.owner_id} title={a.owner_nombre} className="rounded-full ring-2 ring-surface">
+                              <Avatar nombre={a.owner_nombre} url={null} size={20} />
+                            </span>
+                          ))}
+                        </div>
+                        <span className="text-[11px] text-ink-faint">
+                          {confirmados.length} confirmado{confirmados.length === 1 ? "" : "s"}
+                        </span>
+                      </div>
+                    )}
                   </div>
                 </div>
-                {me?.is_admin && (
-                  <div className="flex flex-none gap-1">
-                    <button onClick={() => notificarEvento(ev)} className="icon-btn" title="Notificar de nuevo">
-                      🔔
-                    </button>
-                    <button onClick={() => eliminarEvento(ev.id)} className="icon-btn text-danger" title="Eliminar">
-                      🗑
-                    </button>
-                  </div>
-                )}
-              </div>
-            ))
+              );
+            })
           )}
         </div>
         {eventosPasados.length > 0 && (
