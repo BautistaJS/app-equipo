@@ -31,7 +31,7 @@ export default function LoginPage() {
       return;
     }
 
-    router.push("/onboarding");
+    router.push(mode === "signin" ? "/dashboard" : "/onboarding");
     router.refresh();
   }
 

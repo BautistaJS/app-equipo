@@ -10,6 +10,7 @@ import TradingLineChart from "@/components/trading-line-chart";
 import Avatar from "@/components/avatar";
 import LoadingSpinner from "@/components/loading-spinner";
 import { useOnlinePresence } from "@/components/online-presence";
+import { quoteOfTheDay } from "@/lib/quotes";
 import ImportTodo from "./import-todo";
 import ExportTodo from "./export-todo";
 
@@ -39,6 +40,7 @@ export default function ResumenPage() {
   const [loading, setLoading] = useState(true);
   const [umbralClienteViejo, setUmbralClienteViejo] = useState<number | null>(null);
   const online = useOnlinePresence();
+  const frase = useMemo(() => quoteOfTheDay(), []);
 
   async function load() {
     const {
@@ -200,6 +202,7 @@ export default function ResumenPage() {
               year: "numeric",
             })}
           </div>
+          <p className="mt-1.5 max-w-[520px] text-[12.5px] italic text-accent">&ldquo;{frase}&rdquo;</p>
         </div>
         <div className="flex flex-wrap gap-2">
           <ExportTodo clientes={clientes} finanzas={finanzas} ingresos={ingresos} />
