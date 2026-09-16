@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
-import { fmtDate } from "@/lib/utils";
+import { computeStreak, fmtDate, streakBadge } from "@/lib/utils";
 import { getExistingPushSubscription, pushSupported, subscribeToPush, unsubscribeFromPush } from "@/lib/push";
 import { notifSoundEnabled, playNotifSound, setNotifSoundEnabled } from "@/lib/sound";
 import Avatar from "@/components/avatar";
@@ -23,6 +23,7 @@ export default function PerfilPage() {
   const [pushPermission, setPushPermission] = useState<NotificationPermission | "unsupported">("default");
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
+  const [streak, setStreak] = useState(0);
 
   const [soundOn, setSoundOn] = useState(true);
   useEffect(() => {
@@ -61,6 +62,9 @@ export default function PerfilPage() {
     } else {
       setPushPermission("unsupported");
     }
+
+    const { data: activity } = await supabase.rpc("team_activity_summary");
+    setStreak(computeStreak((activity ?? []).filter((a) => a.member_id === user.id).map((a) => a.activity_date)));
 
     setLoading(false);
   }
@@ -137,6 +141,11 @@ export default function PerfilPage() {
               {profile.is_admin && (
                 <span className="flex-none rounded-full bg-accent-soft px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent">
                   Admin
+                </span>
+              )}
+              {streak > 0 && (
+                <span className="flex-none rounded-full bg-warn-soft px-1.5 py-0.5 text-[10px] font-bold text-warn">
+                  {streakBadge(streak)} {streak} día{streak === 1 ? "" : "s"} de racha
                 </span>
               )}
             </div>

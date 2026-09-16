@@ -65,6 +65,39 @@ export function commissionForFondeo(v: string | number | null | undefined): numb
   return null;
 }
 
+/** Racha de días consecutivos con actividad, contando desde hoy (o ayer, si hoy todavía no cargó nada). */
+export function computeStreak(datesISO: string[]): number {
+  const set = new Set(datesISO);
+  const cursor = new Date();
+  cursor.setHours(0, 0, 0, 0);
+  if (!set.has(cursor.toISOString().slice(0, 10))) {
+    cursor.setDate(cursor.getDate() - 1);
+    if (!set.has(cursor.toISOString().slice(0, 10))) return 0;
+  }
+  let streak = 0;
+  while (set.has(cursor.toISOString().slice(0, 10))) {
+    streak++;
+    cursor.setDate(cursor.getDate() - 1);
+  }
+  return streak;
+}
+
+export function daysSince(dateISO: string | null | undefined): number | null {
+  if (!dateISO) return null;
+  const d = new Date(dateISO.slice(0, 10) + "T00:00:00");
+  const now = new Date();
+  now.setHours(0, 0, 0, 0);
+  return Math.round((now.getTime() - d.getTime()) / (24 * 60 * 60 * 1000));
+}
+
+export function streakBadge(streak: number): string {
+  if (streak >= 30) return "🏆";
+  if (streak >= 14) return "⚡";
+  if (streak >= 7) return "🔥🔥";
+  if (streak >= 3) return "🔥";
+  return "";
+}
+
 export const CATEGORIAS_GASTO = [
   "Renta / Alquiler",
   "Supermercado",

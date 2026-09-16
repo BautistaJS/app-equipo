@@ -113,7 +113,7 @@ export type TeamClienteRow = {
 export type Notificacion = {
   id: string;
   owner_id: string;
-  tipo: "cliente_viejo" | "admin";
+  tipo: "cliente_viejo" | "admin" | "inactividad";
   titulo: string;
   cuerpo: string;
   cliente_id: string | null;
@@ -144,6 +144,21 @@ export type Meta = {
   titulo: string;
   monto_objetivo: number;
   created_at: string;
+};
+
+export type Broadcast = {
+  id: string;
+  from_id: string;
+  from_nombre: string;
+  titulo: string;
+  cuerpo: string;
+  created_at: string;
+};
+
+export type TeamActivityRow = {
+  member_id: string;
+  nombre: string;
+  activity_date: string;
 };
 
 export type ClienteComentario = {
@@ -201,6 +216,11 @@ export type Database = {
         Partial<ClienteComentario> & { cliente_id: string; owner_id: string; mensaje: string },
         Partial<ClienteComentario>
       >;
+      broadcasts: TableDef<
+        Broadcast,
+        Partial<Broadcast> & { from_id: string; from_nombre: string; titulo: string; cuerpo: string },
+        Partial<Broadcast>
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -235,6 +255,14 @@ export type Database = {
       get_push_subscriptions_for_cron: {
         Args: { p_secret: string; p_owner_ids: string[] };
         Returns: PushSubscriptionForSend[];
+      };
+      team_activity_summary: {
+        Args: Record<string, never>;
+        Returns: TeamActivityRow[];
+      };
+      scan_inactivos_cron: {
+        Args: { p_secret: string };
+        Returns: { owner_id: string; titulo: string; cuerpo: string }[];
       };
     };
     Enums: Record<string, never>;

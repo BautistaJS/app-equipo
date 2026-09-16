@@ -2,8 +2,8 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Profile, TeamClienteRow, TeamCommissionRow } from "@/lib/database.types";
-import { currentMonthKey, fmtDate, fmtMoney, monthLabel } from "@/lib/utils";
+import type { Profile, TeamActivityRow, TeamClienteRow, TeamCommissionRow } from "@/lib/database.types";
+import { computeStreak, currentMonthKey, daysSince, fmtDate, fmtMoney, monthKey, monthLabel, streakBadge } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import LoadingSpinner from "@/components/loading-spinner";
 import TeamTree from "@/components/team-tree";
@@ -28,6 +28,7 @@ export default function EquipoPage() {
   const [estadoFiltro, setEstadoFiltro] = useState<"todos" | "nuevo" | "calificado">("todos");
   const [busqueda, setBusqueda] = useState("");
   const [visibleCount, setVisibleCount] = useState(25);
+  const [activity, setActivity] = useState<TeamActivityRow[]>([]);
   const online = useOnlinePresence();
 
   const mk = currentMonthKey();
@@ -81,11 +82,51 @@ export default function EquipoPage() {
     setClientesLoading(false);
   }
 
+  async function loadActivity() {
+    const { data } = await supabase.rpc("team_activity_summary");
+    setActivity(data ?? []);
+  }
+
   useEffect(() => {
     load();
     loadTeamClientes();
+    loadActivity();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  const leaderboardNuevos = useMemo(() => {
+    const mkNow = currentMonthKey();
+    const counts = new Map<string, { nombre: string; count: number }>();
+    for (const c of teamClientes) {
+      if (monthKey(c.fecha) !== mkNow) continue;
+      const prev = counts.get(c.owner_id);
+      counts.set(c.owner_id, { nombre: c.owner_nombre, count: (prev?.count ?? 0) + 1 });
+    }
+    return Array.from(counts.entries())
+      .map(([owner_id, v]) => ({ owner_id, ...v }))
+      .sort((a, b) => b.count - a.count);
+  }, [teamClientes]);
+
+  const rachas = useMemo(() => {
+    const byMember = new Map<string, { nombre: string; dates: string[] }>();
+    for (const a of activity) {
+      if (!byMember.has(a.member_id)) byMember.set(a.member_id, { nombre: a.nombre, dates: [] });
+      byMember.get(a.member_id)!.dates.push(a.activity_date);
+    }
+    return Array.from(byMember.entries())
+      .map(([member_id, v]) => {
+        const lastDate = v.dates.slice().sort().pop() ?? null;
+        return {
+          member_id,
+          nombre: v.nombre,
+          streak: computeStreak(v.dates),
+          diasSinActividad: daysSince(lastDate),
+        };
+      })
+      .sort((a, b) => b.streak - a.streak);
+  }, [activity]);
+
+  const inactivos = rachas.filter((r) => r.diasSinActividad != null && r.diasSinActividad >= 7);
 
   const teamClientesFiltrados = useMemo(() => {
     let rows = teamClientes.slice();
@@ -204,6 +245,75 @@ export default function EquipoPage() {
               <TeamTree rootId={me.id} rootNombre={me.nombre} rootAvatar={me.avatar_url} rows={rows} avatars={avatars} />
             </div>
           )}
+
+          <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
+            <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+              <div className="border-b border-line p-[18px]">
+                <h3 className="text-[15px] font-semibold">🏆 Clientes nuevos del mes</h3>
+                <div className="mt-0.5 text-[12px] text-ink-soft">{monthLabel(mk)} — solo tu red</div>
+              </div>
+              <div className="flex flex-col">
+                {leaderboardNuevos.length === 0 ? (
+                  <p className="p-[18px] text-[13px] text-ink-faint">Todavía nadie cargó clientes nuevos este mes.</p>
+                ) : (
+                  leaderboardNuevos.map((r, i) => (
+                    <div
+                      key={r.owner_id}
+                      className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
+                    >
+                      <span className="w-6 flex-none text-center text-[14px]">
+                        {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
+                      </span>
+                      <Avatar nombre={r.nombre} url={avatars[r.owner_id] ?? null} size={24} />
+                      <span className="flex-1 text-[13px] font-semibold">{r.nombre}</span>
+                      <span className="num text-[13px] text-ink-soft">
+                        {r.count} cliente{r.count === 1 ? "" : "s"}
+                      </span>
+                    </div>
+                  ))
+                )}
+              </div>
+            </div>
+
+            <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+              <div className="border-b border-line p-[18px]">
+                <h3 className="text-[15px] font-semibold">🔥 Racha de actividad</h3>
+                <div className="mt-0.5 text-[12px] text-ink-soft">Días seguidos cargando algo — clientes, ingresos o gastos</div>
+              </div>
+              <div className="flex flex-col">
+                {rachas.length === 0 ? (
+                  <p className="p-[18px] text-[13px] text-ink-faint">Sin datos de actividad todavía.</p>
+                ) : (
+                  rachas.map((r) => (
+                    <div
+                      key={r.member_id}
+                      className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
+                    >
+                      <Avatar nombre={r.nombre} url={avatars[r.member_id] ?? null} size={24} />
+                      <span className="flex-1 text-[13px] font-semibold">{r.nombre}</span>
+                      {r.streak > 0 ? (
+                        <span className="num text-[13px] text-ink-soft">
+                          {streakBadge(r.streak)} {r.streak} día{r.streak === 1 ? "" : "s"}
+                        </span>
+                      ) : (
+                        <span className="text-[11.5px] text-ink-faint">
+                          {r.diasSinActividad == null
+                            ? "Sin actividad"
+                            : `Hace ${r.diasSinActividad} día${r.diasSinActividad === 1 ? "" : "s"}`}
+                        </span>
+                      )}
+                    </div>
+                  ))
+                )}
+              </div>
+              {inactivos.length > 0 && (
+                <div className="border-t border-line bg-warn-soft px-[18px] py-2.5 text-[12px] text-warn">
+                  ⚠️ {inactivos.length === 1 ? "1 persona lleva" : `${inactivos.length} personas llevan`} 7 días o
+                  más sin cargar nada.
+                </div>
+              )}
+            </div>
+          </div>
 
           <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.3fr_1fr]">
             <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">

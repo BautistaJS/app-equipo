@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Profile, Settings } from "@/lib/database.types";
+import type { Broadcast, Profile, Settings } from "@/lib/database.types";
 import { fmtDate } from "@/lib/utils";
 import LoadingSpinner from "@/components/loading-spinner";
 import { useToast } from "@/components/toast-provider";
@@ -13,6 +13,7 @@ export default function AdminPage() {
   const [miembros, setMiembros] = useState<Profile[]>([]);
   const [niveles, setNiveles] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
+  const [historial, setHistorial] = useState<Broadcast[]>([]);
 
   const [broadcastTitulo, setBroadcastTitulo] = useState("");
   const [broadcastCuerpo, setBroadcastCuerpo] = useState("");
@@ -30,15 +31,17 @@ export default function AdminPage() {
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    const [{ data: profile }, { data: todos }, { data: settings }] = await Promise.all([
+    const [{ data: profile }, { data: todos }, { data: settings }, { data: broadcasts }] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase.from("profiles").select("*").order("nombre"),
       supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
+      supabase.from("broadcasts").select("*").order("created_at", { ascending: false }).limit(50),
     ]);
 
     setMe(profile ?? null);
     setMiembros(todos ?? []);
     setNiveles((settings?.comision_indirecta as Record<string, number>) ?? {});
+    setHistorial(broadcasts ?? []);
     setLoading(false);
   }
 
@@ -85,6 +88,7 @@ export default function AdminPage() {
       setBroadcastCuerpo("");
       setBroadcastOk(true);
       setTimeout(() => setBroadcastOk(false), 3000);
+      load();
     } else {
       const body = await res.json().catch(() => null);
       setBroadcastError(body?.error ?? "No se pudo enviar el mensaje.");
@@ -165,6 +169,29 @@ export default function AdminPage() {
             </button>
           </div>
         </form>
+      </div>
+
+      <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+        <div className="border-b border-line p-[18px]">
+          <h3 className="text-[15px] font-semibold">Historial de mensajes</h3>
+          <div className="mt-0.5 text-[12px] text-ink-soft">Todos los mensajes enviados a todo el equipo, más recientes primero.</div>
+        </div>
+        <div className="max-h-[340px] overflow-y-auto">
+          {historial.length === 0 ? (
+            <p className="p-[18px] text-[13px] text-ink-faint">Todavía no se envió ningún mensaje.</p>
+          ) : (
+            historial.map((b) => (
+              <div key={b.id} className="border-t border-line p-[18px] first:border-t-0">
+                <div className="mb-0.5 flex items-center justify-between gap-2">
+                  <span className="text-[13px] font-semibold">{b.titulo}</span>
+                  <span className="flex-none text-[11px] text-ink-faint">{fmtDate(b.created_at.slice(0, 10))}</span>
+                </div>
+                <p className="text-[12.5px] text-ink-soft">{b.cuerpo}</p>
+                <p className="mt-1 text-[11px] text-ink-faint">Enviado por {b.from_nombre}</p>
+              </div>
+            ))
+          )}
+        </div>
       </div>
 
       <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">

@@ -11,28 +11,14 @@ webpush.setVapidDetails(
   process.env.VAPID_PRIVATE_KEY!,
 );
 
-/**
- * Corre una vez por día vía Vercel Cron (ver vercel.json) para avisar de
- * clientes sin calificar hace más de 45 días, aunque nadie abra la app.
- * No hay sesión de usuario — el llamado se autentica con CRON_SECRET,
- * que también valida del lado de Postgres (ver migración 015).
- */
-export async function GET(req: Request) {
-  const auth = req.headers.get("authorization");
-  const secret = process.env.CRON_SECRET;
-  if (!secret || auth !== `Bearer ${secret}`) {
-    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
-  }
+type Aviso = { owner_id: string; titulo: string; cuerpo: string };
 
-  const supabase = createClient<Database>(
-    process.env.NEXT_PUBLIC_SUPABASE_URL!,
-    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
-  );
-
-  const { data: avisos, error } = await supabase.rpc("scan_clientes_viejos_cron", { p_secret: secret });
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 });
-  if (!avisos || avisos.length === 0) return NextResponse.json({ avisos: 0, enviados: 0 });
-
+async function sendPush(
+  supabase: ReturnType<typeof createClient<Database>>,
+  secret: string,
+  avisos: Aviso[],
+) {
+  if (avisos.length === 0) return 0;
   const ownerIds = avisos.map((a) => a.owner_id);
   const { data: subs } = await supabase.rpc("get_push_subscriptions_for_cron", {
     p_secret: secret,
@@ -58,6 +44,42 @@ export async function GET(req: Request) {
       );
     }),
   );
+  return enviados;
+}
 
-  return NextResponse.json({ avisos: avisos.length, enviados });
+/**
+ * Corre una vez por día vía Vercel Cron (ver vercel.json): avisa de clientes
+ * sin calificar hace más de 45 días y de miembros sin actividad hace más de
+ * 7 días, aunque nadie abra la app. No hay sesión de usuario — el llamado
+ * se autentica con CRON_SECRET, que también valida del lado de Postgres
+ * (ver migraciones 015 y 017).
+ */
+export async function GET(req: Request) {
+  const auth = req.headers.get("authorization");
+  const secret = process.env.CRON_SECRET;
+  if (!secret || auth !== `Bearer ${secret}`) {
+    return NextResponse.json({ error: "No autorizado" }, { status: 401 });
+  }
+
+  const supabase = createClient<Database>(
+    process.env.NEXT_PUBLIC_SUPABASE_URL!,
+    process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
+  );
+
+  const [{ data: clientesViejos, error: e1 }, { data: inactivos, error: e2 }] = await Promise.all([
+    supabase.rpc("scan_clientes_viejos_cron", { p_secret: secret }),
+    supabase.rpc("scan_inactivos_cron", { p_secret: secret }),
+  ]);
+  if (e1) return NextResponse.json({ error: e1.message }, { status: 500 });
+  if (e2) return NextResponse.json({ error: e2.message }, { status: 500 });
+
+  const [enviadosViejos, enviadosInactivos] = await Promise.all([
+    sendPush(supabase, secret, clientesViejos ?? []),
+    sendPush(supabase, secret, inactivos ?? []),
+  ]);
+
+  return NextResponse.json({
+    clientes_viejos: { avisos: clientesViejos?.length ?? 0, enviados: enviadosViejos },
+    inactivos: { avisos: inactivos?.length ?? 0, enviados: enviadosInactivos },
+  });
 }
