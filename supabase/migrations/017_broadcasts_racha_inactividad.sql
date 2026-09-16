@@ -115,15 +115,15 @@ begin
     join equipo e on p.referred_by = e.id
   ),
   actividad as (
-    select owner_id, max(created_at::date) as ultima
+    select x.owner_id, max(x.created_at::date) as ultima
     from (
-      select owner_id, created_at from clientes
+      select clientes.owner_id, clientes.created_at from clientes
       union all
-      select owner_id, created_at from finanzas
+      select finanzas.owner_id, finanzas.created_at from finanzas
       union all
-      select owner_id, created_at from ingresos
+      select ingresos.owner_id, ingresos.created_at from ingresos
     ) x
-    group by owner_id
+    group by x.owner_id
   ),
   inactivos as (
     select e.id as owner_id, e.nombre,
