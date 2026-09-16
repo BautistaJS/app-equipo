@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Notificacion } from "@/lib/database.types";
+import { playNotifSound } from "@/lib/sound";
 
 const AUTO_DISMISS_MS = 7000;
 
@@ -30,6 +31,7 @@ export default function LiveNotificationToast({
         (payload) => {
           const n = payload.new as Notificacion;
           onNew(n);
+          playNotifSound();
           setQueue((prev) => [...prev, n]);
           setTimeout(() => {
             setQueue((prev) => prev.filter((q) => q.id !== n.id));

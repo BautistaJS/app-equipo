@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
 import { fmtDate } from "@/lib/utils";
 import { getExistingPushSubscription, pushSupported, subscribeToPush, unsubscribeFromPush } from "@/lib/push";
+import { notifSoundEnabled, playNotifSound, setNotifSoundEnabled } from "@/lib/sound";
 import Avatar from "@/components/avatar";
 import AvatarUpload from "@/components/avatar-upload";
 import LoadingSpinner from "@/components/loading-spinner";
@@ -22,6 +23,18 @@ export default function PerfilPage() {
   const [pushPermission, setPushPermission] = useState<NotificationPermission | "unsupported">("default");
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
+
+  const [soundOn, setSoundOn] = useState(true);
+  useEffect(() => {
+    setSoundOn(notifSoundEnabled());
+  }, []);
+
+  function toggleSound() {
+    const next = !soundOn;
+    setSoundOn(next);
+    setNotifSoundEnabled(next);
+    if (next) playNotifSound();
+  }
 
   async function load() {
     const {
@@ -222,6 +235,25 @@ export default function PerfilPage() {
             </button>
           </div>
         )}
+      </div>
+
+      <div className="mt-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+        <h3 className="mb-1 text-[15px] font-semibold">Sonido de notificaciones</h3>
+        <p className="mb-3.5 text-[12.5px] text-ink-soft">
+          Un sonido corto cuando te llega un aviso mientras tenés la app abierta en este dispositivo.
+        </p>
+        <div className="flex items-center justify-between rounded-lg border border-line px-3.5 py-2.5">
+          <span className="text-[13px]">
+            {soundOn ? (
+              <span className="font-semibold text-success">Activado</span>
+            ) : (
+              <span className="text-ink-soft">Silenciado</span>
+            )}
+          </span>
+          <button onClick={toggleSound} className={soundOn ? "btn-ghost" : "btn-primary"}>
+            {soundOn ? "Silenciar" : "Activar"}
+          </button>
+        </div>
       </div>
     </section>
   );
