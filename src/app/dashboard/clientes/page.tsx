@@ -15,6 +15,7 @@ import { useToast } from "@/components/toast-provider";
 import ActivityHeatmap from "@/components/activity-heatmap";
 import ClienteComentarios from "@/components/cliente-comentarios";
 import SectionIntro from "@/components/section-intro";
+import EmptyState from "@/components/empty-state";
 import { enqueue, getQueue, removeFromQueue } from "@/lib/offline-queue";
 import { celebrarClienteNuevo } from "@/lib/celebrations";
 import ImportExcel from "./import-excel";
@@ -536,14 +537,12 @@ export default function ClientesPage() {
                 </tr>
               ) : clientes.length === 0 && !hayFiltros && stats.total === 0 ? (
                 <tr>
-                  <td colSpan={11} className="p-10 text-center">
-                    <div className="mx-auto flex max-w-[320px] flex-col items-center gap-2">
-                      <span className="text-[28px]">🌱</span>
-                      <p className="font-semibold text-ink">Todavía no cargaste ningún cliente</p>
-                      <p className="text-[12.5px] text-ink-faint">
-                        Agregalo a mano con el formulario de arriba, o importalo desde un Excel.
-                      </p>
-                    </div>
+                  <td colSpan={11} className="p-0">
+                    <EmptyState
+                      variant="sprout"
+                      title="Todavía no cargaste ningún cliente"
+                      subtitle="Agregalo a mano con el formulario de arriba, o importalo desde un Excel."
+                    />
                   </td>
                 </tr>
               ) : clientes.length === 0 ? (

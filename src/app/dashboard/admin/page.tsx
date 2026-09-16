@@ -7,6 +7,7 @@ import { fmtDate } from "@/lib/utils";
 import LoadingSpinner from "@/components/loading-spinner";
 import { useToast } from "@/components/toast-provider";
 import SectionIntro from "@/components/section-intro";
+import EmptyState from "@/components/empty-state";
 import { Trash2 } from "lucide-react";
 
 export default function AdminPage() {
@@ -189,7 +190,7 @@ export default function AdminPage() {
         </div>
         <div className="max-h-[340px] overflow-y-auto">
           {historial.length === 0 ? (
-            <p className="p-[18px] text-[13px] text-ink-faint">Todavía no se envió ningún mensaje.</p>
+            <EmptyState variant="inbox" title="Todavía no se envió ningún mensaje" />
           ) : (
             historial.map((b) => (
               <div key={b.id} className="border-t border-line p-[18px] first:border-t-0">

@@ -13,6 +13,7 @@ import { useOnlinePresence } from "@/components/online-presence";
 import { quoteOfTheDay } from "@/lib/quotes";
 import SectionIntro from "@/components/section-intro";
 import { AlertTriangle } from "lucide-react";
+import EmptyState from "@/components/empty-state";
 import ImportTodo from "./import-todo";
 import ExportTodo from "./export-todo";
 
@@ -354,13 +355,11 @@ export default function ResumenPage() {
               </div>
               <div className="flex flex-col">
                 {ultimosClientes.length === 0 ? (
-                  <div className="flex flex-col items-center gap-2 p-[26px] text-center">
-                    <span className="text-[24px]">🌱</span>
-                    <p className="text-[13px] text-ink-faint">Todavía no cargaste clientes.</p>
-                    <Link href="/dashboard/clientes" className="text-[12.5px] font-semibold text-accent">
+                  <EmptyState variant="sprout" title="Todavía no cargaste clientes">
+                    <Link href="/dashboard/clientes" className="mt-1 text-[12.5px] font-semibold text-accent">
                       Cargar el primero →
                     </Link>
-                  </div>
+                  </EmptyState>
                 ) : (
                   ultimosClientes.map((c) => (
                     <div

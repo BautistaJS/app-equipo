@@ -9,6 +9,7 @@ import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import Avatar from "@/components/avatar";
 import { CalendarDays, Bell, Trash2 } from "lucide-react";
+import EmptyState from "@/components/empty-state";
 
 const emptyEventoForm = { titulo: "", descripcion: "", fecha: "", hora: "", avisar: true };
 const emptySolicitudForm = { tipo: "grupal" as "grupal" | "individual", adminId: "", motivo: "" };
@@ -457,9 +458,10 @@ export default function CalendarioPage() {
         </div>
         <div className="flex flex-col">
           {(me?.is_admin ? solicitudes : misSolicitudes).length === 0 ? (
-            <p className="p-[18px] text-[13px] text-ink-faint">
-              {me?.is_admin ? "Nadie pidió una llamada todavía." : "Todavía no pediste ninguna llamada."}
-            </p>
+            <EmptyState
+              variant="inbox"
+              title={me?.is_admin ? "Nadie pidió una llamada todavía" : "Todavía no pediste ninguna llamada"}
+            />
           ) : (
             (me?.is_admin ? solicitudes : misSolicitudes).map((s) => (
               <div key={s.id} className="border-t border-line px-[18px] py-3 first:border-t-0">
