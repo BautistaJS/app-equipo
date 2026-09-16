@@ -193,6 +193,23 @@ export type EventoAsistencia = {
   created_at: string;
 };
 
+export type MetaEquipo = {
+  id: string;
+  mes: string;
+  tipo: "clientes_nuevos" | "comision";
+  objetivo: number;
+  created_by: string;
+  created_at: string;
+};
+
+export type TeamMonthReportRow = {
+  member_id: string;
+  nombre: string;
+  clientes_nuevos: number;
+  comision: number;
+  ingreso_ars: number;
+};
+
 export type ClienteComentario = {
   id: string;
   cliente_id: string;
@@ -268,6 +285,11 @@ export type Database = {
         Partial<EventoAsistencia> & { evento_id: string; owner_id: string; owner_nombre: string; confirmado: boolean },
         Partial<EventoAsistencia>
       >;
+      metas_equipo: TableDef<
+        MetaEquipo,
+        Partial<MetaEquipo> & { mes: string; tipo: string; objetivo: number; created_by: string },
+        Partial<MetaEquipo>
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -322,6 +344,10 @@ export type Database = {
       get_all_push_subscriptions_public: {
         Args: Record<string, never>;
         Returns: PushSubscriptionForSend[];
+      };
+      team_month_report: {
+        Args: { target_month: string };
+        Returns: TeamMonthReportRow[];
       };
     };
     Enums: Record<string, never>;

@@ -2,7 +2,14 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Profile, TeamActivityRow, TeamClienteRow, TeamCommissionRow } from "@/lib/database.types";
+import type {
+  MetaEquipo,
+  Profile,
+  TeamActivityRow,
+  TeamClienteRow,
+  TeamCommissionRow,
+  TeamMonthReportRow,
+} from "@/lib/database.types";
 import {
   computeStreak,
   currentMonthKey,
@@ -21,6 +28,8 @@ import TeamTree from "@/components/team-tree";
 import Avatar from "@/components/avatar";
 import { useOnlinePresence } from "@/components/online-presence";
 import SectionIntro from "@/components/section-intro";
+import { useToast } from "@/components/toast-provider";
+import { exportTeamMonthPdf } from "./export-team-pdf";
 
 function initials(nombre: string) {
   return nombre.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -42,7 +51,13 @@ export default function EquipoPage() {
   const [busqueda, setBusqueda] = useState("");
   const [visibleCount, setVisibleCount] = useState(25);
   const [activity, setActivity] = useState<TeamActivityRow[]>([]);
+  const [metasEquipo, setMetasEquipo] = useState<MetaEquipo[]>([]);
+  const [monthReport, setMonthReport] = useState<TeamMonthReportRow[]>([]);
+  const [metaForm, setMetaForm] = useState({ tipo: "clientes_nuevos" as "clientes_nuevos" | "comision", objetivo: "" });
+  const [guardandoMeta, setGuardandoMeta] = useState(false);
+  const [generandoReporte, setGenerandoReporte] = useState(false);
   const online = useOnlinePresence();
+  const notify = useToast();
 
   const mk = currentMonthKey();
 
@@ -59,6 +74,8 @@ export default function EquipoPage() {
       { data: misClientes },
       { count: misPendientes },
       { data: avatarRows },
+      { data: metasEquipoData },
+      { data: monthReportData },
     ] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase.rpc("team_commission_summary", { target_month: mk }),
@@ -75,10 +92,14 @@ export default function EquipoPage() {
         .eq("owner_id", user.id)
         .eq("calificado", false),
       supabase.from("profiles").select("id, nombre, avatar_url, last_seen").order("nombre"),
+      supabase.from("metas_equipo").select("*").eq("mes", mk),
+      supabase.rpc("team_month_report", { target_month: mk }),
     ]);
 
     setMe(profile ?? null);
     setRows(team ?? []);
+    setMetasEquipo(metasEquipoData ?? []);
+    setMonthReport(monthReportData ?? []);
     setTodos(avatarRows ?? []);
     setAvatars(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
     setNiveles((settings?.comision_indirecta as Record<string, number>) ?? {});
@@ -100,6 +121,34 @@ export default function EquipoPage() {
     const { data } = await supabase.rpc("team_activity_summary");
     setActivity(data ?? []);
   }
+
+  async function guardarMetaEquipo(e: React.FormEvent) {
+    e.preventDefault();
+    if (!me || !metaForm.objetivo) return;
+    setGuardandoMeta(true);
+    const { error } = await supabase
+      .from("metas_equipo")
+      .upsert(
+        { mes: mk, tipo: metaForm.tipo, objetivo: Number(metaForm.objetivo), created_by: me.id },
+        { onConflict: "mes,tipo" },
+      );
+    setGuardandoMeta(false);
+    if (error) {
+      notify("No se pudo guardar la meta", "error");
+      return;
+    }
+    setMetaForm({ ...metaForm, objetivo: "" });
+    notify("Meta del equipo actualizada");
+    load();
+  }
+
+  const totalClientesNuevosMes = monthReport.reduce((s, r) => s + r.clientes_nuevos, 0);
+  const totalComisionMes = monthReport.reduce((s, r) => s + r.comision, 0);
+
+  const metasConProgreso = metasEquipo.map((m) => {
+    const actual = m.tipo === "clientes_nuevos" ? totalClientesNuevosMes : totalComisionMes;
+    return { ...m, actual, pct: Math.min(100, Math.round((actual / m.objetivo) * 100)) };
+  });
 
   useEffect(() => {
     load();
@@ -236,6 +285,87 @@ export default function EquipoPage() {
               label="Calificados de tu red (mes)"
               value={rows.reduce((s, r) => s + r.qualified_count, 0)}
             />
+          </div>
+
+          <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+            <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-[18px]">
+              <div>
+                <h3 className="text-[15px] font-semibold">🎯 Meta del equipo — {monthLabel(mk)}</h3>
+                <div className="mt-0.5 text-[12px] text-ink-soft">Un objetivo grupal, todos suman al mismo número</div>
+              </div>
+              <button
+                onClick={() => {
+                  setGenerandoReporte(true);
+                  exportTeamMonthPdf(mk, monthReport);
+                  setGenerandoReporte(false);
+                }}
+                className="btn-ghost"
+                disabled={generandoReporte || monthReport.length === 0}
+              >
+                📄 Reporte del mes en PDF
+              </button>
+            </div>
+            <div className="p-[18px]">
+              {metasConProgreso.length === 0 ? (
+                <p className="text-[13px] text-ink-faint">
+                  {me?.is_admin
+                    ? "Todavía no hay una meta cargada para este mes."
+                    : "Todavía nadie cargó una meta para este mes."}
+                </p>
+              ) : (
+                <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
+                  {metasConProgreso.map((m) => (
+                    <div key={m.id} className="rounded-lg border border-line p-3.5">
+                      <div className="mb-1.5 font-semibold">
+                        {m.tipo === "clientes_nuevos" ? "Clientes nuevos" : "Comisión del equipo"}
+                      </div>
+                      <div className="h-2.5 rounded-full bg-surface-2">
+                        <div
+                          className="h-2.5 rounded-full transition-[width] duration-500"
+                          style={{ width: `${Math.max(3, m.pct)}%`, background: "var(--accent)" }}
+                        />
+                      </div>
+                      <div className="mt-1.5 flex items-center justify-between text-[12px]">
+                        <span className="text-ink-soft">
+                          {m.tipo === "clientes_nuevos"
+                            ? `${m.actual} de ${m.objetivo}`
+                            : `US$${fmtMoney(m.actual)} de US$${fmtMoney(m.objetivo)}`}
+                        </span>
+                        <span className="num font-semibold text-accent">{m.pct}%</span>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {me?.is_admin && (
+                <form onSubmit={guardarMetaEquipo} className="flex flex-wrap items-end gap-2 border-t border-line pt-3.5">
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">Tipo</label>
+                    <select
+                      value={metaForm.tipo}
+                      onChange={(e) => setMetaForm({ ...metaForm, tipo: e.target.value as typeof metaForm.tipo })}
+                      className="input"
+                    >
+                      <option value="clientes_nuevos">Clientes nuevos</option>
+                      <option value="comision">Comisión (USD)</option>
+                    </select>
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">Objetivo</label>
+                    <input
+                      type="number"
+                      value={metaForm.objetivo}
+                      onChange={(e) => setMetaForm({ ...metaForm, objetivo: e.target.value })}
+                      className="input"
+                      placeholder={metaForm.tipo === "clientes_nuevos" ? "30" : "2000"}
+                    />
+                  </div>
+                  <button type="submit" className="btn-primary" disabled={guardandoMeta}>
+                    {guardandoMeta ? "Guardando…" : "Guardar meta"}
+                  </button>
+                </form>
+              )}
+            </div>
           </div>
 
           <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
