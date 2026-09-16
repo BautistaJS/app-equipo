@@ -295,7 +295,7 @@ export default function ResumenPage() {
             />
           </div>
 
-          <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+          <div className="card-accent-top mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
             <div className="mb-3 flex items-center justify-between">
               <h3 className="text-[15px] font-semibold">Rendimiento — últimos 6 meses</h3>
               <Link href="/dashboard/rendimiento" className="text-[12px] font-semibold text-accent">

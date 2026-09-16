@@ -18,7 +18,7 @@
   --danger: #ae4a3b;
   --danger-soft: #f4dfd9;
   --shadow: 0 1px 2px rgba(32, 38, 31, 0.06), 0 8px 24px -12px rgba(32, 38, 31, 0.18);
-  --shadow-lift: 0 4px 10px -2px rgba(32, 38, 31, 0.14), 0 20px 36px -16px rgba(32, 38, 31, 0.28);
+  --shadow-lift: 0 6px 14px -2px rgba(32, 38, 31, 0.18), 0 24px 44px -16px rgba(32, 38, 31, 0.32);
   color-scheme: light;
 }
 
@@ -41,7 +41,7 @@
     --danger: #de8471;
     --danger-soft: #3a2320;
     --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
-    --shadow-lift: 0 4px 12px -2px rgba(0, 0, 0, 0.4), 0 24px 44px -16px rgba(0, 0, 0, 0.6);
+    --shadow-lift: 0 6px 16px -2px rgba(0, 0, 0, 0.45), 0 28px 52px -16px rgba(0, 0, 0, 0.65);
     color-scheme: dark;
   }
 }
@@ -65,7 +65,7 @@
   --danger: #de8471;
   --danger-soft: #3a2320;
   --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
-  --shadow-lift: 0 4px 12px -2px rgba(0, 0, 0, 0.4), 0 24px 44px -16px rgba(0, 0, 0, 0.6);
+  --shadow-lift: 0 6px 16px -2px rgba(0, 0, 0, 0.45), 0 28px 52px -16px rgba(0, 0, 0, 0.65);
   color-scheme: dark;
 }
 
@@ -92,9 +92,46 @@
 }
 
 body {
-  background: var(--bg);
+  background:
+    radial-gradient(ellipse 1100px 720px at 12% -8%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 60%),
+    radial-gradient(ellipse 900px 640px at 100% 8%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 55%),
+    var(--bg);
+  background-attachment: fixed;
   color: var(--ink);
   font-family: var(--font-sans), system-ui, sans-serif;
+}
+
+/* Colores de acento por sección — se pisan localmente, todo lo que ya usa
+   var(--accent)/var(--accent-soft)/var(--accent-ink) (tiles, botones,
+   bordes) los hereda automáticamente sin tocar esos componentes. */
+.theme-clientes {
+  --accent: #3b6fc4;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --accent-ink: #ffffff;
+}
+.theme-finanzas {
+  --accent: #b6812e;
+  --accent-soft: color-mix(in srgb, var(--accent) 18%, var(--surface));
+  --accent-ink: #ffffff;
+}
+.theme-equipo {
+  --accent: #7c5cc4;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --accent-ink: #ffffff;
+}
+.theme-rendimiento {
+  --accent: #c2703a;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --accent-ink: #ffffff;
+}
+.theme-calendario {
+  --accent: #c14f74;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --accent-ink: #ffffff;
+}
+
+.card-accent-top {
+  border-top: 3px solid var(--accent);
 }
 
 @keyframes slide-in-right {

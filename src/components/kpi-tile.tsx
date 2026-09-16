@@ -1,4 +1,52 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
+
 export type Trend = { pct: number; goodDirection?: "up" | "down" };
+
+/** Anima el valor mostrado de un número a otro (o desde 0 al montar), preservando
+ * cualquier prefijo/sufijo no numérico (ej. "US$", "%"). Si el valor no matchea un
+ * patrón numérico, se muestra tal cual, sin animar. */
+function useCountUp(display: string | number) {
+  const [shown, setShown] = useState(() => String(display));
+  const prevRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    const str = String(display);
+    const m = str.match(/^([^\d-]*)(-?[\d.,]+)(.*)$/);
+    if (!m) {
+      setShown(str);
+      return;
+    }
+    const [, prefix, numStr, suffix] = m;
+    const target = Number(numStr.replace(/\./g, "").replace(",", "."));
+    if (Number.isNaN(target)) {
+      setShown(str);
+      return;
+    }
+    const start = prevRef.current ?? 0;
+    prevRef.current = target;
+    if (start === target) {
+      setShown(str);
+      return;
+    }
+    const duration = 700;
+    const startTime = performance.now();
+    let raf: number;
+    function tick(now: number) {
+      const t = Math.min(1, (now - startTime) / duration);
+      const eased = 1 - Math.pow(1 - t, 3);
+      const current = Math.round(start + (target - start) * eased);
+      setShown(`${prefix}${current.toLocaleString("es-AR")}${suffix}`);
+      if (t < 1) raf = requestAnimationFrame(tick);
+    }
+    raf = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(raf);
+     
+  }, [display]);
+
+  return shown;
+}
 
 export default function KpiTile({
   label,
@@ -11,13 +59,24 @@ export default function KpiTile({
   delta?: string;
   trend?: Trend;
 }) {
+  const shown = useCountUp(value);
   return (
     <div className="rounded-xl border border-line bg-surface p-4 px-[18px] shadow-[var(--shadow)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
       <div className="flex items-start justify-between gap-2">
         <div className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
         {trend && <TrendChip trend={trend} />}
       </div>
-      <div className="num mt-2 font-display text-[26px] font-semibold">{value}</div>
+      <div
+        className="num mt-2 font-display text-[30px] font-bold"
+        style={{
+          background: "linear-gradient(135deg, var(--ink) 35%, var(--accent))",
+          WebkitBackgroundClip: "text",
+          backgroundClip: "text",
+          color: "transparent",
+        }}
+      >
+        {shown}
+      </div>
       {delta && <div className="mt-1 text-[12px] text-ink-soft">{delta}</div>}
     </div>
   );

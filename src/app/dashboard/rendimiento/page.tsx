@@ -198,7 +198,7 @@ export default function RendimientoAnualPage() {
   }));
 
   return (
-    <section className="animate-in">
+    <section className="animate-in theme-rendimiento">
       <SectionIntro
         id="rendimiento"
         title="Tu año completo"

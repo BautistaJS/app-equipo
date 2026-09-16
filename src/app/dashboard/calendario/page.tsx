@@ -209,14 +209,14 @@ export default function CalendarioPage() {
 
   if (loading) {
     return (
-      <section className="animate-in">
+      <section className="animate-in theme-calendario">
         <LoadingSpinner />
       </section>
     );
   }
 
   return (
-    <section className="animate-in">
+    <section className="animate-in theme-calendario">
       <SectionIntro
         id="calendario"
         title="Coordiná las llamadas del equipo"
@@ -289,7 +289,7 @@ export default function CalendarioPage() {
         </form>
       )}
 
-      <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+      <div className="card-accent-top mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <div className="border-b border-line p-[18px]">
           <h3 className="text-[15px] font-semibold">📅 Próximas llamadas grupales</h3>
         </div>

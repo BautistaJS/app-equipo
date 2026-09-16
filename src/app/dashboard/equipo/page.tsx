@@ -255,7 +255,7 @@ export default function EquipoPage() {
   });
 
   return (
-    <section className="animate-in">
+    <section className="animate-in theme-equipo">
       <SectionIntro
         id="equipo"
         title="Tu red, en un solo lugar"
@@ -287,7 +287,7 @@ export default function EquipoPage() {
             />
           </div>
 
-          <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+          <div className="card-accent-top mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-[18px]">
               <div>
                 <h3 className="text-[15px] font-semibold">🎯 Meta del equipo — {monthLabel(mk)}</h3>

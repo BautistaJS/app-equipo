@@ -361,7 +361,7 @@ export default function FinanzasPage() {
   }, [ingresos, finanzas]);
 
   return (
-    <section className="animate-in">
+    <section className="animate-in theme-finanzas">
       <SectionIntro
         id="finanzas"
         title="Tus números personales"

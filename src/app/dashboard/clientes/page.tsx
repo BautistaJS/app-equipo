@@ -334,7 +334,7 @@ export default function ClientesPage() {
   const hayFiltros = estado !== "todos" || mesFiltro !== "todos" || busqueda.trim() !== "";
 
   return (
-    <section className="animate-in">
+    <section className="animate-in theme-clientes">
       <SectionIntro
         id="clientes"
         title="Tu cartera de referidos"
