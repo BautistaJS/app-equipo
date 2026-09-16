@@ -15,6 +15,7 @@ type ParsedRow = {
   cuenta: string;
   comision: string;
   calificado: boolean;
+  mesCalificacion: string | null;
 };
 
 const CAMPO_LABEL: Record<string, string> = {
@@ -26,6 +27,7 @@ const CAMPO_LABEL: Record<string, string> = {
   fondeo: "Fondeo",
   cuenta: "N° de cuenta",
   comision: "Comisión",
+  mes_calificado: "Mes de calificado",
   calificado: "Calificado",
 };
 
@@ -64,6 +66,14 @@ const HEADER_MATCHERS: Record<string, string[]> = {
   ],
   cuenta: ["numero de cuenta", "número de cuenta", "n de cuenta", "nro de cuenta", "cuenta", "account", "mt5", "mt4", "login"],
   comision: ["comision", "comisión", "commission"],
+  mes_calificado: [
+    "mes de calificado",
+    "mes calificado",
+    "mes de calificacion",
+    "mes de calificación",
+    "mes calificacion",
+    "mes calificación",
+  ],
   calificado: ["califico", "califica", "calificado", "qualified", "estado"],
 };
 
@@ -89,6 +99,46 @@ function matchColumn(header: string): string | null {
 function toYesNo(v: unknown): boolean {
   const s = normalize(v);
   return s === "si" || s === "sí" || s === "yes" || s === "x" || s === "1" || s === "true" || s === "calificado";
+}
+
+const MESES: Record<string, number> = {
+  enero: 1,
+  febrero: 2,
+  marzo: 3,
+  abril: 4,
+  mayo: 5,
+  junio: 6,
+  julio: 7,
+  agosto: 8,
+  septiembre: 9,
+  setiembre: 9,
+  octubre: 10,
+  noviembre: 11,
+  diciembre: 12,
+};
+
+/** Un mes sin año (como en la columna "Mes de calificado") se asume del año
+ * actual, salvo que sea un mes posterior al actual — ahí asumimos que es
+ * del año pasado (si estamos en septiembre y dice "Diciembre", es más
+ * lógico que sea diciembre pasado que uno futuro que todavía no pasó). */
+function smartYearForMonth(monthNum: number): number {
+  const now = new Date();
+  const curMonth = now.getMonth() + 1;
+  const curYear = now.getFullYear();
+  return monthNum > curMonth ? curYear - 1 : curYear;
+}
+
+/** "Julio" → calificado en 2026-07 · "Pendiente" → sin calificar · "Inactivo"
+ * → calificado sin mes (no cuenta para la comisión de ningún mes en particular). */
+function parseMesCalificado(v: unknown): { calificado: boolean; mesCalificacion: string | null } {
+  const s = normalize(v);
+  if (!s || s === "pendiente") return { calificado: false, mesCalificacion: null };
+  if (s === "inactivo") return { calificado: true, mesCalificacion: null };
+  const monthNum = MESES[s];
+  if (monthNum) {
+    return { calificado: true, mesCalificacion: `${smartYearForMonth(monthNum)}-${String(monthNum).padStart(2, "0")}` };
+  }
+  return { calificado: toYesNo(v), mesCalificacion: null };
 }
 
 function toDateStr(v: unknown): string {
@@ -183,6 +233,10 @@ function parseSheet(rows: unknown[][]): ParseResult {
     const nombreCompleto = [nombre, apellido].filter(Boolean).join(" ");
     if (!nombreCompleto) continue;
 
+    const mesCalRaw = get("mes_calificado");
+    const { calificado, mesCalificacion } =
+      mesCalRaw !== undefined ? parseMesCalificado(mesCalRaw) : { calificado: toYesNo(get("calificado")), mesCalificacion: null };
+
     out.push({
       nombre: nombreCompleto,
       telefono: cleanTextStr(get("telefono")),
@@ -191,7 +245,8 @@ function parseSheet(rows: unknown[][]): ParseResult {
       fondeo: cleanNumericStr(get("fondeo")),
       cuenta: cleanTextStr(get("cuenta")),
       comision: cleanNumericStr(get("comision")),
-      calificado: toYesNo(get("calificado")),
+      calificado,
+      mesCalificacion,
     });
   }
   return { rows: out, detected, missing };
@@ -285,7 +340,7 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
       cuenta: r.cuenta || null,
       comision: r.comision ? Number(r.comision) || null : r.calificado ? commissionForFondeo(r.fondeo) : null,
       calificado: r.calificado,
-      mes_calificacion: null, // se carga a mano después, para no inventar el mes
+      mes_calificacion: r.mesCalificacion,
     }));
 
     const chunkSize = 200;
@@ -387,9 +442,10 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
             </div>
 
             <p className="mb-3 text-[13px] text-ink-soft">
-              Revisá que se vea bien antes de importar. El estado &ldquo;Calificado&rdquo; que traiga el
-              Excel se copia tal cual, pero el mes de calificación lo vas a tener que marcar vos después
-              (para que la comisión cuente en el mes correcto).
+              Revisá que se vea bien antes de importar.{" "}
+              {detected.mes_calificado
+                ? "El mes de calificación se calculó a partir de la columna \"Mes de calificado\" — si dice un mes posterior al actual, asumimos que es del año pasado."
+                : "El estado \"Calificado\" que traiga el Excel se copia tal cual, pero el mes de calificación lo vas a tener que marcar vos después (para que la comisión cuente en el mes correcto)."}
             </p>
             <div className="max-h-64 overflow-y-auto rounded-lg border border-line">
               <table className="w-full text-[12px]">
@@ -401,6 +457,7 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
                     <th className="px-2.5 py-2 text-left font-semibold">Fondeo</th>
                     <th className="px-2.5 py-2 text-left font-semibold">Cuenta</th>
                     <th className="px-2.5 py-2 text-left font-semibold">Calif.</th>
+                    <th className="px-2.5 py-2 text-left font-semibold">Mes calif.</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -412,6 +469,7 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
                       <td className="px-2.5 py-1.5">{r.fondeo || "—"}</td>
                       <td className="px-2.5 py-1.5">{r.cuenta || "—"}</td>
                       <td className="px-2.5 py-1.5">{r.calificado ? "Sí" : "No"}</td>
+                      <td className="px-2.5 py-1.5 text-ink-faint">{r.mesCalificacion || "—"}</td>
                     </tr>
                   ))}
                 </tbody>
