@@ -47,8 +47,29 @@ export function OnlinePresenceProvider({
     return () => {
       supabase.removeChannel(channel);
     };
-     
+
   }, [userId, nombre, avatarUrl]);
+
+  useEffect(() => {
+    const supabase = createClient();
+    function ping() {
+      supabase
+        .from("profiles")
+        .update({ last_seen: new Date().toISOString() })
+        .eq("id", userId)
+        .then(() => {});
+    }
+    ping();
+    const interval = setInterval(ping, 2 * 60 * 1000);
+    function onVisible() {
+      if (document.visibilityState === "visible") ping();
+    }
+    document.addEventListener("visibilitychange", onVisible);
+    return () => {
+      clearInterval(interval);
+      document.removeEventListener("visibilitychange", onVisible);
+    };
+  }, [userId]);
 
   return <OnlineCtx.Provider value={online}>{children}</OnlineCtx.Provider>;
 }

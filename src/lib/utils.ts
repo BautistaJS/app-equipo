@@ -60,6 +60,28 @@ export function fmtDateTime(iso: string | null | undefined) {
   });
 }
 
+/** "Últ. vez…" estilo WhatsApp, a partir de un timestamp ISO. */
+export function lastSeenLabel(lastSeen: string | null | undefined): string {
+  if (!lastSeen) return "Nunca se conectó";
+  const d = new Date(lastSeen);
+  const now = new Date();
+  const diffMin = Math.floor((now.getTime() - d.getTime()) / 60000);
+
+  if (diffMin < 1) return "Últ. vez hace un momento";
+  if (diffMin < 60) return `Últ. vez hace ${diffMin} min`;
+
+  const hora = d.toLocaleTimeString("es-AR", { hour: "2-digit", minute: "2-digit" });
+  const hoy = now.toDateString() === d.toDateString();
+  if (hoy) return `Últ. vez hoy a las ${hora}`;
+
+  const ayer = new Date(now);
+  ayer.setDate(ayer.getDate() - 1);
+  if (ayer.toDateString() === d.toDateString()) return `Últ. vez ayer a las ${hora}`;
+
+  const fecha = d.toLocaleDateString("es-AR", { day: "2-digit", month: "short" });
+  return `Últ. vez el ${fecha} a las ${hora}`;
+}
+
 /** Comisión automática por tramo de fondeo (Exness): 300→50, 600→100, 1000→200 USD. */
 export function parseFondeoUSD(v: string | number | null | undefined): number | null {
   if (v == null || v === "") return null;

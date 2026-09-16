@@ -10,6 +10,7 @@ import {
   daysToQualifyMonth,
   fmtDate,
   fmtMoney,
+  lastSeenLabel,
   monthKey,
   monthLabel,
   streakBadge,
@@ -30,6 +31,7 @@ export default function EquipoPage() {
   const [me, setMe] = useState<Profile | null>(null);
   const [rows, setRows] = useState<TeamCommissionRow[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
+  const [todos, setTodos] = useState<Pick<Profile, "id" | "nombre" | "avatar_url" | "last_seen">[]>([]);
   const [niveles, setNiveles] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [misPropios, setMisPropios] = useState({ qualified: 0, commission: 0, pendientes: 0 });
@@ -72,11 +74,12 @@ export default function EquipoPage() {
         .select("id", { count: "exact", head: true })
         .eq("owner_id", user.id)
         .eq("calificado", false),
-      supabase.from("profiles").select("id, avatar_url"),
+      supabase.from("profiles").select("id, nombre, avatar_url, last_seen").order("nombre"),
     ]);
 
     setMe(profile ?? null);
     setRows(team ?? []);
+    setTodos(avatarRows ?? []);
     setAvatars(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
     setNiveles((settings?.comision_indirecta as Record<string, number>) ?? {});
     setMisPropios({
@@ -281,6 +284,34 @@ export default function EquipoPage() {
                     <span className="text-[12px] font-semibold">{u.nombre}</span>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {todos.length > 0 && (
+            <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+              <div className="border-b border-line p-[18px]">
+                <h3 className="text-[15px] font-semibold">Estado del equipo</h3>
+                <div className="mt-0.5 text-[12px] text-ink-soft">Quién está conectado ahora y cuándo se conectó cada uno por última vez</div>
+              </div>
+              <div className="flex flex-col">
+                {todos.map((p) => {
+                  const isOnline = online.some((u) => u.id === p.id);
+                  return (
+                    <div key={p.id} className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0">
+                      <span className="relative flex-none">
+                        <Avatar nombre={p.nombre} url={p.avatar_url} size={26} />
+                        {isOnline && (
+                          <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-success" />
+                        )}
+                      </span>
+                      <span className="flex-1 text-[13px] font-semibold">{p.nombre}</span>
+                      <span className={`text-[11.5px] ${isOnline ? "font-semibold text-success" : "text-ink-faint"}`}>
+                        {isOnline ? "En línea" : lastSeenLabel(p.last_seen)}
+                      </span>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

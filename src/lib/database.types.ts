@@ -7,6 +7,7 @@ export type Profile = {
   bio: string | null;
   instagram: string | null;
   tours_seen: string[];
+  last_seen: string | null;
   created_at: string;
 };
 
