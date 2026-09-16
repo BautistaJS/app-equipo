@@ -15,6 +15,7 @@ import GlobalSearch from "@/components/global-search";
 import { ToastProvider } from "@/components/toast-provider";
 import { OnlinePresenceProvider, useOnlinePresence } from "@/components/online-presence";
 import LiveNotificationToast from "@/components/live-notification-toast";
+import { primeNotifSound } from "@/lib/sound";
 
 const DIAS_CLIENTE_VIEJO = 45;
 
@@ -147,6 +148,18 @@ export default function DashboardShell({
       await loadNotifs();
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  useEffect(() => {
+    function unlock() {
+      primeNotifSound();
+    }
+    document.addEventListener("pointerdown", unlock, { once: true });
+    document.addEventListener("keydown", unlock, { once: true });
+    return () => {
+      document.removeEventListener("pointerdown", unlock);
+      document.removeEventListener("keydown", unlock);
+    };
   }, []);
 
   async function markRead(id: string) {
