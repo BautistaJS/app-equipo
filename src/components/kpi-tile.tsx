@@ -61,13 +61,13 @@ export default function KpiTile({
 }) {
   const shown = useCountUp(value);
   return (
-    <div className="rounded-xl border border-line bg-surface p-4 px-[18px] shadow-[var(--shadow)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
+    <div className="min-w-0 rounded-xl border border-line bg-surface p-4 px-[18px] shadow-[var(--shadow)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
       <div className="flex items-start justify-between gap-2">
         <div className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
         {trend && <TrendChip trend={trend} />}
       </div>
       <div
-        className="num mt-2 font-display text-[30px] font-bold leading-tight tracking-tight"
+        className="num mt-2 overflow-hidden text-ellipsis whitespace-nowrap font-display text-[22px] font-bold leading-tight tracking-tight sm:text-[30px]"
         style={{
           background: "linear-gradient(135deg, var(--ink) 35%, var(--accent))",
           WebkitBackgroundClip: "text",

@@ -198,6 +198,39 @@ body {
   animation: fade-in-up 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes ripple {
+  from {
+    transform: scale(0);
+    opacity: 0.32;
+  }
+  to {
+    transform: scale(1);
+    opacity: 0;
+  }
+}
+
+.ripple-host {
+  position: relative;
+}
+
+.ripple-clip {
+  overflow: hidden;
+}
+
+.ripple-dot {
+  position: absolute;
+  border-radius: 9999px;
+  background: currentColor;
+  pointer-events: none;
+  animation: ripple 0.55s ease-out both;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ripple-dot {
+    display: none;
+  }
+}
+
 .modal-backdrop {
   animation: fade-in 0.15s ease both;
 }

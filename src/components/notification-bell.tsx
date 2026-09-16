@@ -53,7 +53,7 @@ export default function NotificationBell({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="icon-btn relative"
+        className="icon-btn relative no-ripple"
         aria-label="Notificaciones"
         title="Notificaciones"
       >

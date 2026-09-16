@@ -17,6 +17,7 @@ import { OnlinePresenceProvider, useOnlinePresence } from "@/components/online-p
 import LiveNotificationToast from "@/components/live-notification-toast";
 import OfflineBanner from "@/components/offline-banner";
 import CelebrationToast from "@/components/celebration-toast";
+import RippleEffect from "@/components/ripple-effect";
 import { primeNotifSound } from "@/lib/sound";
 import {
   LayoutDashboard,
@@ -330,6 +331,7 @@ export default function DashboardShell({
       <GlobalSearch />
       <OfflineBanner />
       <CelebrationToast />
+      <RippleEffect />
       <LiveNotificationToast
         userId={userId}
         onNew={(n) => setNotifs((prev) => (prev.some((p) => p.id === n.id) ? prev : [n, ...prev]))}
