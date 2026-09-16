@@ -6,6 +6,7 @@ import type { Broadcast, Profile, Settings } from "@/lib/database.types";
 import { fmtDate } from "@/lib/utils";
 import LoadingSpinner from "@/components/loading-spinner";
 import { useToast } from "@/components/toast-provider";
+import SectionIntro from "@/components/section-intro";
 
 export default function AdminPage() {
   const supabase = createClient();
@@ -133,6 +134,15 @@ export default function AdminPage() {
 
   return (
     <section className="animate-in">
+      <SectionIntro
+        id="admin"
+        title="Panel de administrador"
+        tips={[
+          "Los mensajes que mandes le llegan como notificación (y push) a todo el equipo, y quedan en el historial.",
+          "La comisión por nivel es la que se usa para calcular la comisión indirecta de todos.",
+          "Tiene que quedar al menos un admin siempre — no vas a poder sacarte el último.",
+        ]}
+      />
       <div className="mb-6">
         <h2 className="font-display text-[26px] font-semibold">Admin</h2>
         <div className="mt-1 text-[13px] text-ink-soft">

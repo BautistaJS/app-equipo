@@ -15,6 +15,7 @@ import GlobalSearch from "@/components/global-search";
 import { ToastProvider } from "@/components/toast-provider";
 import { OnlinePresenceProvider, useOnlinePresence } from "@/components/online-presence";
 import LiveNotificationToast from "@/components/live-notification-toast";
+import OfflineBanner from "@/components/offline-banner";
 import { primeNotifSound } from "@/lib/sound";
 
 const DIAS_CLIENTE_VIEJO = 45;
@@ -149,6 +150,16 @@ export default function DashboardShell({
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  useEffect(() => {
+    const unreadCount = notifs.filter((n) => !n.leido).length;
+    const nav = navigator as Navigator & {
+      setAppBadge?: (count?: number) => Promise<void>;
+      clearAppBadge?: () => Promise<void>;
+    };
+    if (unreadCount > 0) nav.setAppBadge?.(unreadCount).catch(() => {});
+    else nav.clearAppBadge?.().catch(() => {});
+  }, [notifs]);
 
   useEffect(() => {
     function unlock() {
@@ -297,6 +308,7 @@ export default function DashboardShell({
       </div>
 
       <GlobalSearch />
+      <OfflineBanner />
       <LiveNotificationToast
         userId={userId}
         onNew={(n) => setNotifs((prev) => (prev.some((p) => p.id === n.id) ? prev : [n, ...prev]))}

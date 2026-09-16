@@ -11,6 +11,7 @@ import Avatar from "@/components/avatar";
 import LoadingSpinner from "@/components/loading-spinner";
 import { useOnlinePresence } from "@/components/online-presence";
 import { quoteOfTheDay } from "@/lib/quotes";
+import SectionIntro from "@/components/section-intro";
 import ImportTodo from "./import-todo";
 import ExportTodo from "./export-todo";
 
@@ -191,6 +192,15 @@ export default function ResumenPage() {
 
   return (
     <section className="animate-in">
+      <SectionIntro
+        id="resumen"
+        title="Tu punto de partida"
+        tips={[
+          "Acá ves de un vistazo lo del mes: ingresos, comisión a cobrar, gastos y ahorro.",
+          "El gráfico de rendimiento y la proyección se arman solos con lo que vayas cargando.",
+          "Usá ⌘K (o el buscador del menú) para saltar directo a un cliente o una sección.",
+        ]}
+      />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-[26px] font-semibold">Resumen</h2>

@@ -13,6 +13,8 @@ import LoadingSpinner from "@/components/loading-spinner";
 import { useToast } from "@/components/toast-provider";
 import ActivityHeatmap from "@/components/activity-heatmap";
 import ClienteComentarios from "@/components/cliente-comentarios";
+import SectionIntro from "@/components/section-intro";
+import { enqueue, getQueue, removeFromQueue } from "@/lib/offline-queue";
 import ImportExcel from "./import-excel";
 
 type EstadoFiltro = "todos" | "nuevo" | "calificado";
@@ -36,6 +38,7 @@ export default function ClientesPage() {
   const [busqueda, setBusqueda] = useState(searchParams.get("q") ?? "");
   const [orden, setOrden] = useState<"reciente" | "pendientes_primero" | "calificados_primero">("reciente");
   const [page, setPage] = useState(1);
+  const [queuedCount, setQueuedCount] = useState(0);
 
   const [qualifyTarget, setQualifyTarget] = useState<Cliente | null>(null);
   const [qualifyMes, setQualifyMes] = useState(currentMonthKey());
@@ -140,12 +143,41 @@ export default function ClientesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [page, estado, mesFiltro, busqueda, orden]);
 
+  async function flushQueuedClientes() {
+    const queue = getQueue("clientes");
+    if (queue.length === 0) return;
+    let syncedAny = false;
+    for (const item of queue) {
+      const { _localId, _queuedAt, ...payload } = item;
+      void _queuedAt;
+      const { error } = await supabase
+        .from("clientes")
+        .insert(payload as unknown as Partial<Cliente> & { owner_id: string; nombre: string });
+      if (error) break; // seguimos sin conexión (u otro error) — probamos de nuevo más tarde
+      removeFromQueue("clientes", _localId);
+      syncedAny = true;
+    }
+    setQueuedCount(getQueue("clientes").length);
+    if (syncedAny) {
+      notify("Se sincronizaron los clientes que cargaste sin conexión");
+      refreshAll();
+    }
+  }
+
+  useEffect(() => {
+    setQueuedCount(getQueue("clientes").length);
+    flushQueuedClientes();
+    window.addEventListener("online", flushQueuedClientes);
+    return () => window.removeEventListener("online", flushQueuedClientes);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   async function handleAdd(e: React.FormEvent) {
     e.preventDefault();
     if (!userId || !form.nombre.trim()) return;
     const comision =
       form.comision || (form.calificado ? String(commissionForFondeo(form.fondeo) ?? "") : "");
-    await supabase.from("clientes").insert({
+    const payload = {
       owner_id: userId,
       nombre: form.nombre.trim(),
       telefono: form.telefono.trim() || null,
@@ -156,9 +188,26 @@ export default function ClientesPage() {
       comision: comision ? Number(comision) : null,
       calificado: form.calificado,
       mes_calificacion: form.calificado ? currentMonthKey() : null,
-    });
+    };
+
+    if (typeof navigator !== "undefined" && !navigator.onLine) {
+      enqueue("clientes", payload);
+      setQueuedCount(getQueue("clientes").length);
+      setForm({ nombre: "", telefono: "", email: "", fecha: "", fondeo: "", cuenta: "", comision: "", calificado: false });
+      notify(`${payload.nombre} se guardó en este dispositivo — se sube solo al volver la conexión`, "info");
+      return;
+    }
+
+    const { error } = await supabase.from("clientes").insert(payload);
+    if (error) {
+      enqueue("clientes", payload);
+      setQueuedCount(getQueue("clientes").length);
+      setForm({ nombre: "", telefono: "", email: "", fecha: "", fondeo: "", cuenta: "", comision: "", calificado: false });
+      notify(`${payload.nombre} se guardó en este dispositivo — se sube solo al volver la conexión`, "info");
+      return;
+    }
     setForm({ nombre: "", telefono: "", email: "", fecha: "", fondeo: "", cuenta: "", comision: "", calificado: false });
-    notify(`${form.nombre.trim()} se agregó a la cartera`);
+    notify(`${payload.nombre} se agregó a la cartera`);
     refreshAll();
   }
 
@@ -270,6 +319,15 @@ export default function ClientesPage() {
 
   return (
     <section className="animate-in">
+      <SectionIntro
+        id="clientes"
+        title="Tu cartera de referidos"
+        tips={[
+          "Cargá un cliente a mano con el formulario, o importalos todos de un Excel.",
+          "Marcalo como calificado cuando fondee — ahí se calcula la comisión.",
+          "Podés dejar comentarios por cliente para coordinar con el equipo, y corregir el mes de calificación si se cargó mal.",
+        ]}
+      />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-[26px] font-semibold">Clientes</h2>
@@ -277,6 +335,18 @@ export default function ClientesPage() {
         </div>
         {userId && <ImportExcel userId={userId} onDone={refreshAll} />}
       </div>
+
+      {queuedCount > 0 && (
+        <div className="mb-5 flex items-center gap-2 rounded-xl border border-line bg-warn-soft px-4 py-2.5 text-[12.5px] text-warn">
+          <span>
+            ⏳ {queuedCount} cliente{queuedCount === 1 ? "" : "s"} guardado{queuedCount === 1 ? "" : "s"} en este
+            dispositivo, pendiente{queuedCount === 1 ? "" : "s"} de subir en cuanto vuelva la conexión.
+          </span>
+          <button onClick={flushQueuedClientes} className="flex-none font-semibold underline">
+            Reintentar ahora
+          </button>
+        </div>
+      )}
 
       <form
         onSubmit={handleAdd}

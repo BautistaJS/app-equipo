@@ -8,6 +8,7 @@ import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
 import LoadingSpinner from "@/components/loading-spinner";
 import TradingLineChart from "@/components/trading-line-chart";
+import SectionIntro from "@/components/section-intro";
 import ImportRendimiento from "./import-excel";
 import ExportPdf from "./export-pdf";
 
@@ -198,6 +199,15 @@ export default function RendimientoAnualPage() {
 
   return (
     <section className="animate-in">
+      <SectionIntro
+        id="rendimiento"
+        title="Tu año completo"
+        tips={[
+          "Los meses con carga día a día (Finanzas) se calculan solos, en vivo.",
+          "Para meses viejos o de antes de usar la app, cargalos a mano o importalos de un Excel.",
+          "Exportá el año en PDF para mandarte (o mandarle a alguien) un resumen prolijo.",
+        ]}
+      />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-[26px] font-semibold">Rendimiento anual</h2>

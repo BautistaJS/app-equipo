@@ -10,6 +10,7 @@ import Modal from "@/components/modal";
 import UndoToast from "@/components/undo-toast";
 import LoadingSpinner from "@/components/loading-spinner";
 import { useToast } from "@/components/toast-provider";
+import SectionIntro from "@/components/section-intro";
 import ImportMovimientos from "./import-movimientos";
 import ImportIngresos from "./import-ingresos";
 
@@ -361,6 +362,15 @@ export default function FinanzasPage() {
 
   return (
     <section className="animate-in">
+      <SectionIntro
+        id="finanzas"
+        title="Tus números personales"
+        tips={[
+          "Cargá el spread diario y el CPA mensual — el ahorro automático se calcula solo.",
+          "Anotá tus gastos por categoría para ver en qué se te va la plata cada mes.",
+          "Armá metas de ahorro con un objetivo en pesos y mirá el progreso en una barra.",
+        ]}
+      />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
           <h2 className="font-display text-[26px] font-semibold">Finanzas</h2>

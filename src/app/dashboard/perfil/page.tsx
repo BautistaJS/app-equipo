@@ -9,6 +9,7 @@ import { notifSoundEnabled, playNotifSound, setNotifSoundEnabled } from "@/lib/s
 import Avatar from "@/components/avatar";
 import AvatarUpload from "@/components/avatar-upload";
 import LoadingSpinner from "@/components/loading-spinner";
+import SectionIntro from "@/components/section-intro";
 
 export default function PerfilPage() {
   const supabase = createClient();
@@ -121,6 +122,15 @@ export default function PerfilPage() {
 
   return (
     <section className="animate-in max-w-[560px]">
+      <SectionIntro
+        id="perfil"
+        title="Vos, dentro del equipo"
+        tips={[
+          "Subí una foto y contá algo breve sobre vos — lo ve el resto del equipo.",
+          "Activá las notificaciones push para enterarte aunque no tengas la app abierta.",
+          "Acá también vas a ver tu racha de días consecutivos de actividad.",
+        ]}
+      />
       <div className="mb-6">
         <h2 className="font-display text-[26px] font-semibold">Perfil</h2>
         <div className="mt-1 text-[13px] text-ink-soft">Tus datos, visibles para el resto del equipo</div>

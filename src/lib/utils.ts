@@ -90,6 +90,16 @@ export function daysSince(dateISO: string | null | undefined): number | null {
   return Math.round((now.getTime() - d.getTime()) / (24 * 60 * 60 * 1000));
 }
 
+/** Días entre una fecha (YYYY-MM-DD) y el primer día de un mes (YYYY-MM). null si falta algún dato. */
+export function daysToQualifyMonth(fecha: string | null, mesCalificacion: string | null): number | null {
+  if (!fecha || !mesCalificacion) return null;
+  const inicio = new Date(fecha + "T00:00:00");
+  const [y, m] = mesCalificacion.split("-").map(Number);
+  const finMes = new Date(y, m - 1, 1);
+  const dias = Math.round((finMes.getTime() - inicio.getTime()) / (24 * 60 * 60 * 1000));
+  return Math.max(0, dias);
+}
+
 export function streakBadge(streak: number): string {
   if (streak >= 30) return "🏆";
   if (streak >= 14) return "⚡";
