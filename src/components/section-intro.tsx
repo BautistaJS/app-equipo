@@ -1,25 +1,37 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
 
 export default function SectionIntro({ id, title, tips }: { id: string; title: string; tips: string[] }) {
+  const supabase = createClient();
   const [open, setOpen] = useState(false);
+  const [userId, setUserId] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      if (!localStorage.getItem(`tour-seen-${id}`)) setOpen(true);
-    } catch {
-      // localStorage puede fallar en navegación privada — sin tour, sin drama.
-    }
+    (async () => {
+      const {
+        data: { user },
+      } = await supabase.auth.getUser();
+      if (!user) return;
+      setUserId(user.id);
+      const { data } = await supabase.from("profiles").select("tours_seen").eq("id", user.id).maybeSingle();
+      const seen = data?.tours_seen ?? [];
+      if (!seen.includes(id)) setOpen(true);
+    })();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [id]);
 
-  function dismiss() {
-    try {
-      localStorage.setItem(`tour-seen-${id}`, "1");
-    } catch {
-      // idem
-    }
+  async function dismiss() {
     setOpen(false);
+    if (!userId) return;
+    const { data } = await supabase.from("profiles").select("tours_seen").eq("id", userId).maybeSingle();
+    const seen = data?.tours_seen ?? [];
+    if (seen.includes(id)) return;
+    await supabase
+      .from("profiles")
+      .update({ tours_seen: [...seen, id] })
+      .eq("id", userId);
   }
 
   if (!open) return null;

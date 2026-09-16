@@ -6,6 +6,7 @@ export type Profile = {
   is_admin: boolean;
   bio: string | null;
   instagram: string | null;
+  tours_seen: string[];
   created_at: string;
 };
 
