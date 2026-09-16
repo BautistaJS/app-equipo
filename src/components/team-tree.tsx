@@ -20,12 +20,12 @@ function buildTree(rows: TeamCommissionRow[], rootId: string): Node[] {
   return attach(rootId);
 }
 
-function TreeNode({ node }: { node: Node }) {
+function TreeNode({ node, avatars }: { node: Node; avatars: Record<string, string | null> }) {
   return (
     <li className="relative pl-5">
       <span className="absolute left-0 top-[19px] h-px w-4 bg-line" />
       <div className="my-1.5 inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5">
-        <Avatar nombre={node.nombre} url={null} size={22} />
+        <Avatar nombre={node.nombre} url={avatars[node.member_id] ?? null} size={22} />
         <div>
           <div className="text-[12.5px] font-semibold leading-tight">{node.nombre}</div>
           <div className="text-[10.5px] leading-tight text-ink-faint">
@@ -36,7 +36,7 @@ function TreeNode({ node }: { node: Node }) {
       {node.children.length > 0 && (
         <ul className="ml-2.5 flex flex-col border-l border-line pl-0">
           {node.children.map((c) => (
-            <TreeNode key={c.member_id} node={c} />
+            <TreeNode key={c.member_id} node={c} avatars={avatars} />
           ))}
         </ul>
       )}
@@ -48,17 +48,21 @@ function TreeNode({ node }: { node: Node }) {
 export default function TeamTree({
   rootId,
   rootNombre,
+  rootAvatar = null,
   rows,
+  avatars = {},
 }: {
   rootId: string;
   rootNombre: string;
+  rootAvatar?: string | null;
   rows: TeamCommissionRow[];
+  avatars?: Record<string, string | null>;
 }) {
   const tree = buildTree(rows, rootId);
   return (
     <div className="overflow-x-auto">
       <div className="inline-flex items-center gap-2 rounded-lg border-2 border-accent bg-accent-soft px-3 py-2">
-        <Avatar nombre={rootNombre} url={null} size={26} />
+        <Avatar nombre={rootNombre} url={rootAvatar} size={26} />
         <div className="text-[13px] font-semibold text-accent">{rootNombre} (vos)</div>
       </div>
       {tree.length === 0 ? (
@@ -66,7 +70,7 @@ export default function TeamTree({
       ) : (
         <ul className="ml-3 mt-1 flex flex-col border-l border-line pl-0">
           {tree.map((n) => (
-            <TreeNode key={n.member_id} node={n} />
+            <TreeNode key={n.member_id} node={n} avatars={avatars} />
           ))}
         </ul>
       )}

@@ -18,6 +18,7 @@ export default function EquipoPage() {
   const supabase = createClient();
   const [me, setMe] = useState<Profile | null>(null);
   const [rows, setRows] = useState<TeamCommissionRow[]>([]);
+  const [avatars, setAvatars] = useState<Record<string, string | null>>({});
   const [niveles, setNiveles] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [misPropios, setMisPropios] = useState({ qualified: 0, commission: 0, pendientes: 0 });
@@ -37,26 +38,34 @@ export default function EquipoPage() {
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    const [{ data: profile }, { data: team }, { data: settings }, { data: misClientes }, { count: misPendientes }] =
-      await Promise.all([
-        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-        supabase.rpc("team_commission_summary", { target_month: mk }),
-        supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
-        supabase
-          .from("clientes")
-          .select("comision")
-          .eq("owner_id", user.id)
-          .eq("calificado", true)
-          .eq("mes_calificacion", mk),
-        supabase
-          .from("clientes")
-          .select("id", { count: "exact", head: true })
-          .eq("owner_id", user.id)
-          .eq("calificado", false),
-      ]);
+    const [
+      { data: profile },
+      { data: team },
+      { data: settings },
+      { data: misClientes },
+      { count: misPendientes },
+      { data: avatarRows },
+    ] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase.rpc("team_commission_summary", { target_month: mk }),
+      supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
+      supabase
+        .from("clientes")
+        .select("comision")
+        .eq("owner_id", user.id)
+        .eq("calificado", true)
+        .eq("mes_calificacion", mk),
+      supabase
+        .from("clientes")
+        .select("id", { count: "exact", head: true })
+        .eq("owner_id", user.id)
+        .eq("calificado", false),
+      supabase.from("profiles").select("id, avatar_url"),
+    ]);
 
     setMe(profile ?? null);
     setRows(team ?? []);
+    setAvatars(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
     setNiveles((settings?.comision_indirecta as Record<string, number>) ?? {});
     setMisPropios({
       qualified: misClientes?.length ?? 0,
@@ -192,7 +201,7 @@ export default function EquipoPage() {
           {me && (
             <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
               <h3 className="mb-3 text-[15px] font-semibold">Árbol del equipo</h3>
-              <TeamTree rootId={me.id} rootNombre={me.nombre} rows={rows} />
+              <TeamTree rootId={me.id} rootNombre={me.nombre} rootAvatar={me.avatar_url} rows={rows} avatars={avatars} />
             </div>
           )}
 
