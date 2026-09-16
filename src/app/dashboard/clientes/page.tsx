@@ -658,6 +658,20 @@ export default function ClientesPage() {
                 className="input"
               />
             </Field>
+            {editTarget.calificado && (
+              <Field label="Mes de calificación">
+                <input
+                  type="month"
+                  value={editTarget.mes_calificacion ?? ""}
+                  max={currentMonthKey()}
+                  onChange={(e) => setEditTarget({ ...editTarget, mes_calificacion: e.target.value || null })}
+                  className="input"
+                />
+                <p className="mt-1 text-[11.5px] text-ink-faint">
+                  Corregí esto solo si se cargó mal — cambia en qué mes se contó la comisión.
+                </p>
+              </Field>
+            )}
             <div className="mt-2 flex justify-between">
               <button type="button" onClick={() => setEditTarget(null)} className="btn-ghost">
                 Cancelar

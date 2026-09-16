@@ -26,6 +26,7 @@ export default function EquipoPage() {
   const [clientesLoading, setClientesLoading] = useState(true);
   const [estadoFiltro, setEstadoFiltro] = useState<"todos" | "nuevo" | "calificado">("todos");
   const [busqueda, setBusqueda] = useState("");
+  const [visibleCount, setVisibleCount] = useState(25);
   const online = useOnlinePresence();
 
   const mk = currentMonthKey();
@@ -92,6 +93,12 @@ export default function EquipoPage() {
     }
     return rows;
   }, [teamClientes, estadoFiltro, busqueda]);
+
+  useEffect(() => {
+    setVisibleCount(25);
+  }, [estadoFiltro, busqueda]);
+
+  const teamClientesVisibles = teamClientesFiltrados.slice(0, visibleCount);
 
   const totalIndirecto = rows.reduce((s, r) => s + Number(r.monto || 0), 0);
   const nivelKeys = Object.keys(niveles).map(Number).sort((a, b) => a - b);
@@ -358,7 +365,7 @@ export default function EquipoPage() {
                       </tr>
                     </thead>
                     <tbody>
-                      {teamClientesFiltrados.map((c) => (
+                      {teamClientesVisibles.map((c) => (
                         <tr key={c.cliente_id} className="border-t border-line hover:bg-surface-2">
                           <td className="whitespace-nowrap px-3.5 py-2.5 text-ink-faint">
                             {c.depth === 0 ? "Vos" : `Nivel ${c.depth}`}
@@ -387,7 +394,7 @@ export default function EquipoPage() {
                 </div>
 
                 <div className="flex flex-col gap-2 border-t border-line p-[18px] sm:hidden">
-                  {teamClientesFiltrados.map((c) => (
+                  {teamClientesVisibles.map((c) => (
                     <div key={c.cliente_id} className="rounded-lg border border-line p-3">
                       <div className="flex items-center justify-between">
                         <span className="font-semibold">{c.nombre}</span>
@@ -413,6 +420,14 @@ export default function EquipoPage() {
                     </div>
                   ))}
                 </div>
+
+                {visibleCount < teamClientesFiltrados.length && (
+                  <div className="flex items-center justify-center border-t border-line p-3.5">
+                    <button onClick={() => setVisibleCount((v) => v + 25)} className="btn-ghost">
+                      Ver más ({teamClientesVisibles.length} de {teamClientesFiltrados.length})
+                    </button>
+                  </div>
+                )}
               </>
             )}
           </div>
