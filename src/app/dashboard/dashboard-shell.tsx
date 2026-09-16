@@ -14,6 +14,7 @@ import ThemeToggle from "@/components/theme-toggle";
 import GlobalSearch from "@/components/global-search";
 import { ToastProvider } from "@/components/toast-provider";
 import { OnlinePresenceProvider, useOnlinePresence } from "@/components/online-presence";
+import LiveNotificationToast from "@/components/live-notification-toast";
 
 const DIAS_CLIENTE_VIEJO = 45;
 
@@ -280,6 +281,10 @@ export default function DashboardShell({
       </div>
 
       <GlobalSearch />
+      <LiveNotificationToast
+        userId={userId}
+        onNew={(n) => setNotifs((prev) => (prev.some((p) => p.id === n.id) ? prev : [n, ...prev]))}
+      />
     </div>
     </OnlinePresenceProvider>
     </ToastProvider>

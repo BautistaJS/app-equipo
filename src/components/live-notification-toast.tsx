@@ -1,0 +1,76 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import type { Notificacion } from "@/lib/database.types";
+
+const AUTO_DISMISS_MS = 7000;
+
+/**
+ * Escucha nuevas notificaciones en tiempo real (Supabase Realtime) y las
+ * muestra como un banner deslizante mientras el usuario está usando la app
+ * — sin esto, solo se enterarían al abrir la campanita o vía push nativo.
+ */
+export default function LiveNotificationToast({
+  userId,
+  onNew,
+}: {
+  userId: string;
+  onNew: (n: Notificacion) => void;
+}) {
+  const [queue, setQueue] = useState<Notificacion[]>([]);
+
+  useEffect(() => {
+    const supabase = createClient();
+    const channel = supabase
+      .channel(`notificaciones-live-${userId}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "notificaciones", filter: `owner_id=eq.${userId}` },
+        (payload) => {
+          const n = payload.new as Notificacion;
+          onNew(n);
+          setQueue((prev) => [...prev, n]);
+          setTimeout(() => {
+            setQueue((prev) => prev.filter((q) => q.id !== n.id));
+          }, AUTO_DISMISS_MS);
+        },
+      )
+      .subscribe();
+
+    return () => {
+      supabase.removeChannel(channel);
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId]);
+
+  function dismiss(id: string) {
+    setQueue((prev) => prev.filter((q) => q.id !== id));
+  }
+
+  if (queue.length === 0) return null;
+
+  return (
+    <div className="pointer-events-none fixed inset-x-0 top-4 z-[65] flex flex-col items-center gap-2 px-4 md:left-auto md:right-4 md:items-end">
+      {queue.map((n) => (
+        <div
+          key={n.id}
+          className="animate-slide-in-right pointer-events-auto flex w-full max-w-[340px] items-start gap-2.5 rounded-xl border border-line bg-surface p-3.5 shadow-[var(--shadow-lift)]"
+        >
+          <span className="mt-0.5 flex-none text-[15px]">🔔</span>
+          <div className="min-w-0 flex-1">
+            <div className="text-[12.5px] font-semibold">{n.titulo}</div>
+            <p className="mt-0.5 line-clamp-3 text-[12px] text-ink-soft">{n.cuerpo}</p>
+          </div>
+          <button
+            onClick={() => dismiss(n.id)}
+            className="flex-none text-[13px] text-ink-faint hover:text-ink"
+            aria-label="Cerrar"
+          >
+            ✕
+          </button>
+        </div>
+      ))}
+    </div>
+  );
+}
