@@ -21,6 +21,7 @@ export default function CalendarioPage() {
   const [eventos, setEventos] = useState<EventoCalendario[]>([]);
   const [solicitudes, setSolicitudes] = useState<SolicitudLlamada[]>([]);
   const [asistencias, setAsistencias] = useState<EventoAsistencia[]>([]);
+  const [avatars, setAvatars] = useState<Record<string, string | null>>({});
   const [loading, setLoading] = useState(true);
 
   const [eventoForm, setEventoForm] = useState(emptyEventoForm);
@@ -39,20 +40,28 @@ export default function CalendarioPage() {
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    const [{ data: profile }, { data: adminsData }, { data: eventosData }, { data: solicitudesData }, { data: asistenciasData }] =
-      await Promise.all([
-        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-        supabase.from("profiles").select("*").eq("is_admin", true).order("nombre"),
-        supabase.from("eventos_calendario").select("*").order("fecha_hora", { ascending: true }),
-        supabase.from("solicitudes_llamada").select("*").order("created_at", { ascending: false }),
-        supabase.from("evento_asistencia").select("*"),
-      ]);
+    const [
+      { data: profile },
+      { data: adminsData },
+      { data: eventosData },
+      { data: solicitudesData },
+      { data: asistenciasData },
+      { data: avatarRows },
+    ] = await Promise.all([
+      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+      supabase.from("profiles").select("*").eq("is_admin", true).order("nombre"),
+      supabase.from("eventos_calendario").select("*").order("fecha_hora", { ascending: true }),
+      supabase.from("solicitudes_llamada").select("*").order("created_at", { ascending: false }),
+      supabase.from("evento_asistencia").select("*"),
+      supabase.from("profiles").select("id, avatar_url"),
+    ]);
 
     setMe(profile ?? null);
     setAdmins(adminsData ?? []);
     setEventos(eventosData ?? []);
     setSolicitudes(solicitudesData ?? []);
     setAsistencias(asistenciasData ?? []);
+    setAvatars(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
     setLoading(false);
   }
 
@@ -336,21 +345,20 @@ export default function CalendarioPage() {
                         ❌ No voy
                       </button>
                     </div>
-                    {confirmados.length > 0 && (
-                      <div className="flex items-center gap-1.5">
-                        <div className="flex -space-x-1.5">
-                          {confirmados.slice(0, 6).map((a) => (
-                            <span key={a.owner_id} title={a.owner_nombre} className="rounded-full ring-2 ring-surface">
-                              <Avatar nombre={a.owner_nombre} url={null} size={20} />
-                            </span>
-                          ))}
-                        </div>
-                        <span className="text-[11px] text-ink-faint">
-                          {confirmados.length} confirmado{confirmados.length === 1 ? "" : "s"}
-                        </span>
-                      </div>
-                    )}
                   </div>
+                  {confirmados.length > 0 && (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {confirmados.map((a) => (
+                        <span
+                          key={a.owner_id}
+                          className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pl-1 pr-2.5"
+                        >
+                          <Avatar nombre={a.owner_nombre} url={avatars[a.owner_id] ?? null} size={18} />
+                          <span className="text-[11.5px] font-semibold">{a.owner_nombre}</span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
               );
             })
