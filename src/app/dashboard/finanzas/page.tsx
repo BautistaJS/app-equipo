@@ -71,6 +71,9 @@ export default function FinanzasPage() {
 
   const [metas, setMetas] = useState<Meta[]>([]);
   const [metaForm, setMetaForm] = useState({ titulo: "", monto_objetivo: "" });
+  const [asignandoId, setAsignandoId] = useState<string | null>(null);
+  const [asignarMonto, setAsignarMonto] = useState("");
+  const [asignando, setAsignando] = useState(false);
 
   const [form, setForm] = useState<{
     tipo: "gasto" | "ahorro" | "inversion" | "sueno";
@@ -215,6 +218,28 @@ export default function FinanzasPage() {
     await Promise.all(metas.map((m, i) => supabase.from("metas").update({ orden: i }).eq("id", m.id)));
   }
 
+  function abrirAsignar(m: Meta) {
+    setAsignandoId(m.id);
+    setAsignarMonto("");
+  }
+
+  async function confirmarAsignar(m: Meta) {
+    if (!userId || !asignarMonto || Number(asignarMonto) <= 0) return;
+    setAsignando(true);
+    await supabase.from("finanzas").insert({
+      owner_id: userId,
+      tipo: "sueno",
+      fecha: new Date().toISOString().slice(0, 10),
+      categoria: m.titulo,
+      descripcion: "Asignado desde tu ahorro acumulado",
+      monto: Number(asignarMonto),
+    });
+    setAsignando(false);
+    setAsignandoId(null);
+    notify(`Asignaste $${fmtMoney(Number(asignarMonto))} a "${m.titulo}"`);
+    load();
+  }
+
   function handleDelete(f: Finanza) {
     setFinanzas((prev) => prev.filter((x) => x.id !== f.id));
     scheduleDelete(
@@ -344,6 +369,8 @@ export default function FinanzasPage() {
 
   const totalPorTipo = (tipo: string) =>
     finanzas.filter((f) => f.tipo === tipo).reduce((s, f) => s + Number(f.monto || 0), 0);
+
+  const ahorroSinAsignar = totalPorTipo("ahorro") - totalPorTipo("sueno");
 
   const gastosPorCategoria = useMemo(() => {
     const map = new Map<string, number>();
@@ -860,9 +887,12 @@ export default function FinanzasPage() {
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">Metas de ahorro</h3>
-        <p className="mb-3.5 text-[12px] text-ink-soft">
-          El progreso suma los movimientos de tipo &ldquo;Sueño&rdquo; cuya categoría coincide con el
-          título de la meta — cargalos como siempre, más abajo, usando ese mismo nombre en Categoría.
+        <p className="mb-1 text-[12px] text-ink-soft">
+          Tocá &ldquo;Asignar&rdquo; en una meta para mover plata de tu ahorro acumulado hacia esa
+          meta puntual (o cargá un movimiento tipo &ldquo;Sueño&rdquo; a mano, más abajo).
+        </p>
+        <p className="mb-3.5 text-[12px] font-semibold text-accent">
+          Ahorro sin asignar a ninguna meta: ${fmtMoney(ahorroSinAsignar)}
         </p>
 
         <form onSubmit={handleAddMeta} className="mb-4 grid grid-cols-[1fr_140px_auto] gap-2.5">
@@ -921,6 +951,38 @@ export default function FinanzasPage() {
                   </span>
                   <span className="num font-semibold text-accent">{m.pct}%</span>
                 </div>
+                {asignandoId === m.id ? (
+                  <div className="mt-2.5 flex items-center gap-1.5">
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0"
+                      max={ahorroSinAsignar > 0 ? ahorroSinAsignar : undefined}
+                      value={asignarMonto}
+                      onChange={(e) => setAsignarMonto(e.target.value)}
+                      placeholder={`Máx. $${fmtMoney(ahorroSinAsignar)}`}
+                      className="input"
+                      autoFocus
+                    />
+                    <button
+                      onClick={() => confirmarAsignar(m)}
+                      disabled={asignando}
+                      className="btn-primary flex-none px-2.5 py-1.5 text-[12px]"
+                    >
+                      OK
+                    </button>
+                    <button
+                      onClick={() => setAsignandoId(null)}
+                      className="btn-ghost flex-none px-2.5 py-1.5 text-[12px]"
+                    >
+                      ✕
+                    </button>
+                  </div>
+                ) : (
+                  <button onClick={() => abrirAsignar(m)} className="btn-ghost mt-2.5 w-full text-[12px]">
+                    Asignar desde ahorro
+                  </button>
+                )}
               </div>
             ))}
           </div>
