@@ -3,12 +3,13 @@ self.addEventListener("push", (event) => {
   try {
     data = event.data ? event.data.json() : {};
   } catch {
-    data = { title: "Cartera en Equipo", body: event.data ? event.data.text() : "" };
+    data = { title: "NEXT LEVEL", body: event.data ? event.data.text() : "" };
   }
 
-  const title = data.title || "Cartera en Equipo";
+  const title = data.title || "NEXT LEVEL";
   const options = {
     body: data.body || "",
+    icon: "/loading-mark.png",
     tag: data.tag || undefined,
     data: { url: data.url || "/dashboard" },
   };

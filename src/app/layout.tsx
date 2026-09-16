@@ -21,7 +21,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "Cartera en Equipo",
+  title: "NEXT LEVEL",
   description: "Finanzas, clientes y comisión de equipo, todo en un lugar.",
 };
 

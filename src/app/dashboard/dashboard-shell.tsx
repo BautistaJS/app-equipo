@@ -208,10 +208,11 @@ export default function DashboardShell({
       {/* Barra superior — solo mobile/tablet */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:hidden">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 flex-none items-center justify-center rounded-[8px] bg-accent font-display text-[15px] font-bold text-accent-ink">
-            C
+          <div className="flex h-8 w-8 flex-none items-center justify-center rounded-[8px] bg-accent p-1.5">
+            {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}
+            <img src="/loading-mark.png" alt="" className="h-full w-full object-contain" />
           </div>
-          <h1 className="font-display text-[16px] font-semibold">Cartera en Equipo</h1>
+          <h1 className="font-display text-[16px] font-semibold">NEXT LEVEL</h1>
         </div>
         <div className="flex items-center gap-1">
           <button
@@ -244,6 +245,7 @@ export default function DashboardShell({
             aria-hidden="true"
           />
           <div className="fixed inset-x-0 top-[57px] z-30 max-h-[calc(100vh-57px)] overflow-y-auto border-b border-line bg-surface p-4 shadow-[var(--shadow)] md:hidden">
+            <OnlineStrip excludeId={userId} />
             <NavLinks pathname={pathname} isAdmin={isAdmin} onNavigate={() => setMenuOpen(false)} />
             <div className="mt-3.5 border-t border-line pt-3.5">{userBlock}</div>
           </div>
@@ -255,8 +257,9 @@ export default function DashboardShell({
         <aside className="sticky top-0 z-20 hidden h-screen w-[232px] flex-none flex-col border-r border-line bg-surface p-4 md:flex">
           <div className="mb-4 border-b border-line pb-5 px-2">
             <div className="mb-2.5 flex items-center justify-between">
-              <div className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-accent font-display text-[17px] font-bold text-accent-ink">
-                C
+              <div className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[9px] bg-accent p-1.5">
+                {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}
+                <img src="/loading-mark.png" alt="" className="h-full w-full object-contain" />
               </div>
               <div className="flex items-center gap-1">
                 <ThemeToggle />
@@ -269,7 +272,7 @@ export default function DashboardShell({
                 />
               </div>
             </div>
-            <h1 className="font-display text-[19px] font-semibold">Cartera en Equipo</h1>
+            <h1 className="font-display text-[19px] font-semibold">NEXT LEVEL</h1>
           </div>
 
           <OnlineStrip excludeId={userId} />

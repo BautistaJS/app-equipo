@@ -33,7 +33,7 @@ export default function ExportPdf({
 
     doc.setFont("helvetica", "bold");
     doc.setFontSize(18);
-    doc.text("Cartera en Equipo", marginX, y);
+    doc.text("NEXT LEVEL", marginX, y);
     doc.setFontSize(12);
     doc.setFont("helvetica", "normal");
     doc.text(`Reporte de rendimiento — ${year}`, marginX, (y += 20));

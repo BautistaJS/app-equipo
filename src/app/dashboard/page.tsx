@@ -9,6 +9,7 @@ import KpiTile from "@/components/kpi-tile";
 import TradingLineChart from "@/components/trading-line-chart";
 import Avatar from "@/components/avatar";
 import LoadingSpinner from "@/components/loading-spinner";
+import { useOnlinePresence } from "@/components/online-presence";
 import ImportTodo from "./import-todo";
 import ExportTodo from "./export-todo";
 
@@ -37,6 +38,7 @@ export default function ResumenPage() {
   const [referidos, setReferidos] = useState<Profile[]>([]);
   const [loading, setLoading] = useState(true);
   const [umbralClienteViejo, setUmbralClienteViejo] = useState<number | null>(null);
+  const online = useOnlinePresence();
 
   async function load() {
     const {
@@ -209,6 +211,30 @@ export default function ResumenPage() {
         <LoadingSpinner />
       ) : (
         <>
+          {online.filter((u) => u.id !== userId).length > 0 && (
+            <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5">
+              <span className="relative flex h-2 w-2 flex-none">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+              </span>
+              <div className="flex -space-x-1.5">
+                {online
+                  .filter((u) => u.id !== userId)
+                  .slice(0, 6)
+                  .map((u) => (
+                    <span key={u.id} title={u.nombre} className="rounded-full ring-2 ring-surface">
+                      <Avatar nombre={u.nombre} url={u.avatar_url} size={22} />
+                    </span>
+                  ))}
+              </div>
+              <span className="text-[12.5px] text-ink-soft">
+                {online.filter((u) => u.id !== userId).length === 1
+                  ? `${online.filter((u) => u.id !== userId)[0].nombre} está en línea`
+                  : `${online.filter((u) => u.id !== userId).length} personas en línea`}
+              </span>
+            </div>
+          )}
+
           {clientesViejos.length > 0 && (
             <Link
               href="/dashboard/clientes"

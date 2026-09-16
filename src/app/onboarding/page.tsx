@@ -101,8 +101,9 @@ export default function OnboardingPage() {
     <main className="flex min-h-screen items-center justify-center bg-bg px-6">
       <div className="w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <div className="flex h-9 w-9 items-center justify-center rounded-[9px] bg-accent font-display text-lg font-bold text-accent-ink">
-            C
+          <div className="flex h-9 w-9 items-center justify-center rounded-[9px] bg-accent p-1.5">
+            {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}
+            <img src="/loading-mark.png" alt="" className="h-full w-full object-contain" />
           </div>
           <h1 className="font-display text-xl font-semibold">
             {hasMembers ? "Un último paso" : "Configurá tu perfil"}
