@@ -115,7 +115,7 @@ export type TeamClienteRow = {
 export type Notificacion = {
   id: string;
   owner_id: string;
-  tipo: "cliente_viejo" | "admin" | "inactividad";
+  tipo: "cliente_viejo" | "admin" | "inactividad" | "celebracion";
   titulo: string;
   cuerpo: string;
   cliente_id: string | null;
@@ -301,6 +301,14 @@ export type Database = {
       notify_user: {
         Args: { target_id: string; p_titulo: string; p_cuerpo: string };
         Returns: undefined;
+      };
+      send_celebration_notification: {
+        Args: { p_titulo: string; p_cuerpo: string };
+        Returns: undefined;
+      };
+      get_all_push_subscriptions_public: {
+        Args: Record<string, never>;
+        Returns: PushSubscriptionForSend[];
       };
     };
     Enums: Record<string, never>;

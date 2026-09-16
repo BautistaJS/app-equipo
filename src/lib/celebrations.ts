@@ -29,6 +29,27 @@ export async function sendCelebration(clienteNombre: string, ownerNombre: string
   }
 }
 
+/**
+ * Cartel en vivo (para quien tiene la app abierta ahora) + notificación
+ * persistente y push real (para todos, la vean o no en el momento).
+ */
+export async function celebrarClienteNuevo(clienteNombre: string, ownerNombre: string) {
+  sendCelebration(clienteNombre, ownerNombre);
+  try {
+    await fetch("/api/push/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scope: "celebracion",
+        titulo: "🥳 ¡Nuevo cliente firmado!",
+        cuerpo: `${ownerNombre} acaba de firmar un nuevo cliente!! Felicidades 🥳`,
+      }),
+    });
+  } catch {
+    // El cartel en vivo ya se mandó — si falla el push no hay drama.
+  }
+}
+
 export function onCelebration(cb: (payload: { clienteNombre: string; ownerNombre: string }) => void) {
   const supabase = createClient();
   const ch = supabase.channel(TOPIC);

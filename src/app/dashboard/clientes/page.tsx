@@ -15,7 +15,7 @@ import ActivityHeatmap from "@/components/activity-heatmap";
 import ClienteComentarios from "@/components/cliente-comentarios";
 import SectionIntro from "@/components/section-intro";
 import { enqueue, getQueue, removeFromQueue } from "@/lib/offline-queue";
-import { sendCelebration } from "@/lib/celebrations";
+import { celebrarClienteNuevo } from "@/lib/celebrations";
 import ImportExcel from "./import-excel";
 
 type EstadoFiltro = "todos" | "nuevo" | "calificado";
@@ -166,7 +166,7 @@ export default function ClientesPage() {
       syncedAny = true;
       const hoy = todayLocalISO();
       if (payload.fecha === hoy) {
-        sendCelebration(String(payload.nombre), meNombre ?? "Alguien del equipo");
+        celebrarClienteNuevo(String(payload.nombre), meNombre ?? "Alguien del equipo");
       }
     }
     setQueuedCount(getQueue("clientes").length);
@@ -222,7 +222,7 @@ export default function ClientesPage() {
     notify(`${payload.nombre} se agregó a la cartera`);
     const hoy = todayLocalISO();
     if (payload.fecha === hoy) {
-      sendCelebration(payload.nombre, meNombre ?? "Alguien del equipo");
+      celebrarClienteNuevo(payload.nombre, meNombre ?? "Alguien del equipo");
     }
     refreshAll();
   }

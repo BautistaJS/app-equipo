@@ -17,7 +17,11 @@ export async function POST(req: Request) {
   const titulo = typeof body?.titulo === "string" ? body.titulo : "";
   const cuerpo = typeof body?.cuerpo === "string" ? body.cuerpo : "";
 
-  if ((scope !== "self" && scope !== "broadcast") || !titulo.trim() || !cuerpo.trim()) {
+  if (
+    (scope !== "self" && scope !== "broadcast" && scope !== "celebracion") ||
+    !titulo.trim() ||
+    !cuerpo.trim()
+  ) {
     return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
   }
 
@@ -33,6 +37,14 @@ export async function POST(req: Request) {
     const { error: rpcError } = await supabase.rpc("send_broadcast", { p_titulo: titulo, p_cuerpo: cuerpo });
     if (rpcError) return NextResponse.json({ error: rpcError.message }, { status: 403 });
     const { data } = await supabase.rpc("get_all_push_subscriptions");
+    subs = data ?? [];
+  } else if (scope === "celebracion") {
+    const { error: rpcError } = await supabase.rpc("send_celebration_notification", {
+      p_titulo: titulo,
+      p_cuerpo: cuerpo,
+    });
+    if (rpcError) return NextResponse.json({ error: rpcError.message }, { status: 403 });
+    const { data } = await supabase.rpc("get_all_push_subscriptions_public");
     subs = data ?? [];
   } else {
     const { data } = await supabase
