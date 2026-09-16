@@ -202,7 +202,10 @@ export default function ResumenPage() {
               year: "numeric",
             })}
           </div>
-          <p className="mt-1.5 max-w-[520px] text-[12.5px] italic text-accent">&ldquo;{frase}&rdquo;</p>
+          <div className="mt-2.5 inline-flex max-w-[520px] items-start gap-2 rounded-lg border border-accent/25 bg-accent-soft px-3 py-2">
+            <span className="flex-none text-[12.5px]">✨</span>
+            <p className="text-[12.5px] italic text-accent">&ldquo;{frase}&rdquo;</p>
+          </div>
         </div>
         <div className="flex flex-wrap gap-2">
           <ExportTodo clientes={clientes} finanzas={finanzas} ingresos={ingresos} />
