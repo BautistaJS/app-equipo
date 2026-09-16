@@ -238,7 +238,7 @@ export default function DashboardShell({
 
       <div className="flex">
         {/* Sidebar — solo desktop */}
-        <aside className="sticky top-0 hidden h-screen w-[232px] flex-none flex-col border-r border-line bg-surface p-4 md:flex">
+        <aside className="sticky top-0 z-20 hidden h-screen w-[232px] flex-none flex-col border-r border-line bg-surface p-4 md:flex">
           <div className="mb-4 border-b border-line pb-5 px-2">
             <div className="mb-2.5 flex items-center justify-between">
               <div className="flex h-[34px] w-[34px] items-center justify-center rounded-[9px] bg-accent font-display text-[17px] font-bold text-accent-ink">
