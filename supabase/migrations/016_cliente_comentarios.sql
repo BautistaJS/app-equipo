@@ -28,6 +28,10 @@ create policy "cliente_comentarios: cada uno postea el suyo"
   to authenticated
   with check (owner_id = auth.uid());
 
+-- Salvavidas: por si esta migración corre en un proyecto donde 012_admin_roles.sql
+-- todavía no se aplicó (no-op si la columna ya existe).
+alter table profiles add column if not exists is_admin boolean not null default false;
+
 drop policy if exists "cliente_comentarios: borra el propio o admin" on cliente_comentarios;
 create policy "cliente_comentarios: borra el propio o admin"
   on cliente_comentarios for delete
