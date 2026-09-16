@@ -53,14 +53,11 @@ export default function KpiTile({
   value,
   delta,
   trend,
-  sparkline,
 }: {
   label: string;
   value: string | number;
   delta?: string;
   trend?: Trend;
-  /** Serie corta (ej. últimos 7 días) para una mini-tendencia al lado del número. */
-  sparkline?: number[];
 }) {
   const shown = useCountUp(value);
   return (
@@ -69,37 +66,19 @@ export default function KpiTile({
         <div className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
         {trend && <TrendChip trend={trend} />}
       </div>
-      <div className="mt-2 flex items-end justify-between gap-2">
-        <div
-          className="num font-display text-[30px] font-bold leading-tight tracking-tight"
-          style={{
-            background: "linear-gradient(135deg, var(--ink) 35%, var(--accent))",
-            WebkitBackgroundClip: "text",
-            backgroundClip: "text",
-            color: "transparent",
-          }}
-        >
-          {shown}
-        </div>
-        {sparkline && sparkline.length > 1 && <Sparkline data={sparkline} />}
+      <div
+        className="num mt-2 font-display text-[30px] font-bold leading-tight tracking-tight"
+        style={{
+          background: "linear-gradient(135deg, var(--ink) 35%, var(--accent))",
+          WebkitBackgroundClip: "text",
+          backgroundClip: "text",
+          color: "transparent",
+        }}
+      >
+        {shown}
       </div>
       {delta && <div className="mt-1 text-[12px] text-ink-soft">{delta}</div>}
     </div>
-  );
-}
-
-function Sparkline({ data }: { data: number[] }) {
-  const w = 56;
-  const h = 22;
-  const max = Math.max(1, ...data);
-  const min = Math.min(...data, 0);
-  const range = max - min || 1;
-  const step = w / (data.length - 1);
-  const points = data.map((v, i) => `${i * step},${h - ((v - min) / range) * h}`).join(" ");
-  return (
-    <svg viewBox={`0 0 ${w} ${h}`} width={w} height={h} className="mb-0.5 flex-none" aria-hidden="true">
-      <polyline points={points} fill="none" stroke="var(--accent)" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-    </svg>
   );
 }
 
