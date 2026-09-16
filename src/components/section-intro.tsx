@@ -26,7 +26,7 @@ export default function SectionIntro({ id, title, tips }: { id: string; title: s
 
   return (
     <div
-      className="modal-backdrop fixed inset-0 z-[60] flex items-end justify-center bg-black/40 p-4 sm:items-center"
+      className="modal-backdrop fixed inset-0 z-[60] flex items-start justify-center overflow-y-auto bg-black/40 p-4 pt-10"
       onClick={(e) => {
         if (e.target === e.currentTarget) dismiss();
       }}
