@@ -11,11 +11,14 @@ export default function NotificationBell({
   notifs,
   onMarkRead,
   onMarkAllRead,
+  align = "right",
 }: {
   userId: string;
   notifs: Notificacion[];
   onMarkRead: (id: string) => void;
   onMarkAllRead: () => void;
+  /** "left" cuando el trigger está cerca del borde izquierdo de la ventana (sidebar de escritorio) — evita que el panel se corte contra el borde. */
+  align?: "left" | "right";
 }) {
   const supabase = createClient();
   const [open, setOpen] = useState(false);
@@ -63,7 +66,11 @@ export default function NotificationBell({
       </button>
 
       {open && (
-        <div className="absolute right-0 top-[calc(100%+8px)] z-40 w-[320px] max-w-[86vw] rounded-xl border border-line bg-surface shadow-[var(--shadow-lift)] modal-panel">
+        <div
+          className={`absolute top-[calc(100%+8px)] z-40 w-[320px] max-w-[86vw] rounded-xl border border-line bg-surface shadow-[var(--shadow-lift)] modal-panel ${
+            align === "left" ? "left-0" : "right-0"
+          }`}
+        >
           <div className="flex items-center justify-between border-b border-line px-3.5 py-2.5">
             <span className="text-[13px] font-semibold">Notificaciones</span>
             {unreadCount > 0 && (

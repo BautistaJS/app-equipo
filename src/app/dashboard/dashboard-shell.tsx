@@ -246,7 +246,13 @@ export default function DashboardShell({
               </div>
               <div className="flex items-center gap-1">
                 <ThemeToggle />
-                <NotificationBell userId={userId} notifs={notifs} onMarkRead={markRead} onMarkAllRead={markAllRead} />
+                <NotificationBell
+                  userId={userId}
+                  notifs={notifs}
+                  onMarkRead={markRead}
+                  onMarkAllRead={markAllRead}
+                  align="left"
+                />
               </div>
             </div>
             <h1 className="font-display text-[19px] font-semibold">Cartera en Equipo</h1>
