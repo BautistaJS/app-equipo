@@ -18,6 +18,7 @@ import EmptyState from "@/components/empty-state";
 import { TableRowsSkeleton } from "@/components/skeleton";
 import { enqueue, getQueue, removeFromQueue } from "@/lib/offline-queue";
 import { celebrarClienteNuevo } from "@/lib/celebrations";
+import DrawCheck from "@/components/draw-check";
 import ImportExcel from "./import-excel";
 
 type EstadoFiltro = "todos" | "nuevo" | "calificado";
@@ -43,6 +44,7 @@ export default function ClientesPage() {
   const [orden, setOrden] = useState<"reciente" | "pendientes_primero" | "calificados_primero">("reciente");
   const [page, setPage] = useState(1);
   const [queuedCount, setQueuedCount] = useState(0);
+  const [justQualified, setJustQualified] = useState<string | null>(null);
 
   const [qualifyTarget, setQualifyTarget] = useState<Cliente | null>(null);
   const [qualifyMes, setQualifyMes] = useState(currentMonthKey());
@@ -247,7 +249,10 @@ export default function ClientesPage() {
       })
       .eq("id", qualifyTarget.id);
     const nombre = qualifyTarget.nombre;
+    const idCalificado = qualifyTarget.id;
     setQualifyTarget(null);
+    setJustQualified(idCalificado);
+    setTimeout(() => setJustQualified((cur) => (cur === idCalificado ? null : cur)), 1400);
     notify(`${nombre} quedó calificado 🎉`);
     refreshAll();
   }
@@ -568,7 +573,8 @@ export default function ClientesPage() {
                     <Td className="text-ink-faint">{c.calificado ? monthLabel(c.mes_calificacion) : "—"}</Td>
                     <Td>
                       {c.calificado ? (
-                        <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
+                        <span className="flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
+                          {justQualified === c.id && <DrawCheck size={12} />}
                           Calificado
                         </span>
                       ) : (

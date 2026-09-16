@@ -145,6 +145,7 @@ export type Meta = {
   owner_id: string;
   titulo: string;
   monto_objetivo: number;
+  orden: number;
   created_at: string;
 };
 

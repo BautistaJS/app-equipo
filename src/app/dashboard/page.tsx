@@ -14,6 +14,7 @@ import { quoteOfTheDay } from "@/lib/quotes";
 import SectionIntro from "@/components/section-intro";
 import { AlertTriangle } from "lucide-react";
 import EmptyState from "@/components/empty-state";
+import ProgressBar from "@/components/progress-bar";
 import ImportTodo from "./import-todo";
 import ExportTodo from "./export-todo";
 
@@ -327,12 +328,7 @@ export default function ResumenPage() {
                 {metasConProgreso.map((m) => (
                   <div key={m.id} className="rounded-lg border border-line p-3.5">
                     <div className="mb-1.5 font-semibold">{m.titulo}</div>
-                    <div className="h-2.5 rounded-full bg-surface-2">
-                      <div
-                        className="h-2.5 rounded-full transition-[width] duration-500"
-                        style={{ width: `${Math.max(3, m.pct)}%`, background: "var(--accent)" }}
-                      />
-                    </div>
+                    <ProgressBar pct={m.pct} />
                     <div className="mt-1.5 flex items-center justify-between text-[12px]">
                       <span className="text-ink-soft">
                         ${fmtMoney(m.ahorrado)} de ${fmtMoney(m.monto_objetivo)}

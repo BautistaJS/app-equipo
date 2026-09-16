@@ -1,10 +1,10 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Finanza, Ingreso, Meta, TeamIncomeRow, UserSettings } from "@/lib/database.types";
 import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
-import { Trash2, Pencil } from "lucide-react";
+import { Trash2, Pencil, GripVertical } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
@@ -12,6 +12,7 @@ import UndoToast from "@/components/undo-toast";
 import { useToast } from "@/components/toast-provider";
 import SectionIntro from "@/components/section-intro";
 import { TableRowsSkeleton } from "@/components/skeleton";
+import ProgressBar from "@/components/progress-bar";
 import ImportMovimientos from "./import-movimientos";
 import ImportIngresos from "./import-ingresos";
 
@@ -110,7 +111,7 @@ export default function FinanzasPage() {
       supabase.from("finanzas").select("*").order("fecha", { ascending: false }),
       supabase.from("ingresos").select("*").order("fecha", { ascending: false }),
       supabase.from("user_settings").select("*").eq("owner_id", user.id).maybeSingle(),
-      supabase.from("metas").select("*").order("created_at", { ascending: false }),
+      supabase.from("metas").select("*").order("orden", { ascending: true }),
     ]);
 
     setFinanzas(fin ?? []);
@@ -168,10 +169,12 @@ export default function FinanzasPage() {
   async function handleAddMeta(e: React.FormEvent) {
     e.preventDefault();
     if (!userId || !metaForm.titulo.trim() || !metaForm.monto_objetivo) return;
+    const maxOrden = metas.reduce((m, x) => Math.max(m, x.orden ?? 0), 0);
     await supabase.from("metas").insert({
       owner_id: userId,
       titulo: metaForm.titulo.trim(),
       monto_objetivo: Number(metaForm.monto_objetivo),
+      orden: maxOrden + 1,
     });
     setMetaForm({ titulo: "", monto_objetivo: "" });
     notify(`Meta "${metaForm.titulo.trim()}" creada`);
@@ -187,6 +190,29 @@ export default function FinanzasPage() {
       },
       () => load(),
     );
+  }
+
+  const dragMetaId = useRef<string | null>(null);
+
+  function handleMetaDragStart(id: string) {
+    dragMetaId.current = id;
+  }
+
+  function handleMetaDragOver(e: React.DragEvent, overId: string) {
+    e.preventDefault();
+    if (!dragMetaId.current || dragMetaId.current === overId) return;
+    const from = metas.findIndex((m) => m.id === dragMetaId.current);
+    const to = metas.findIndex((m) => m.id === overId);
+    if (from === -1 || to === -1) return;
+    const next = metas.slice();
+    const [moved] = next.splice(from, 1);
+    next.splice(to, 0, moved);
+    setMetas(next);
+  }
+
+  async function handleMetaDragEnd() {
+    dragMetaId.current = null;
+    await Promise.all(metas.map((m, i) => supabase.from("metas").update({ orden: i }).eq("id", m.id)));
   }
 
   function handleDelete(f: Finanza) {
@@ -867,9 +893,19 @@ export default function FinanzasPage() {
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {metasConProgreso.map((m) => (
-              <div key={m.id} className="rounded-lg border border-line p-3.5">
+              <div
+                key={m.id}
+                draggable
+                onDragStart={() => handleMetaDragStart(m.id)}
+                onDragOver={(e) => handleMetaDragOver(e, m.id)}
+                onDragEnd={handleMetaDragEnd}
+                className="cursor-grab rounded-lg border border-line p-3.5 active:cursor-grabbing"
+              >
                 <div className="mb-1.5 flex items-center justify-between gap-2">
-                  <span className="font-semibold">{m.titulo}</span>
+                  <span className="flex items-center gap-1.5 font-semibold">
+                    <GripVertical size={14} className="flex-none text-ink-faint" />
+                    {m.titulo}
+                  </span>
                   <button
                     onClick={() => handleDeleteMeta(m)}
                     className="icon-btn text-danger flex-none"
@@ -878,12 +914,7 @@ export default function FinanzasPage() {
                     <Trash2 size={14} strokeWidth={2} />
                   </button>
                 </div>
-                <div className="h-2.5 rounded-full bg-surface-2">
-                  <div
-                    className="h-2.5 rounded-full transition-[width] duration-500"
-                    style={{ width: `${Math.max(3, m.pct)}%`, background: "var(--accent)" }}
-                  />
-                </div>
+                <ProgressBar pct={m.pct} />
                 <div className="mt-1.5 flex items-center justify-between text-[12px]">
                   <span className="text-ink-soft">
                     ${fmtMoney(m.ahorrado)} de ${fmtMoney(m.monto_objetivo)}

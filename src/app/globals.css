@@ -198,6 +198,19 @@ body {
   animation: fade-in-up 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
 }
 
+@keyframes draw-check {
+  to {
+    stroke-dashoffset: 0;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  [style*="draw-check"] {
+    animation: none !important;
+    stroke-dashoffset: 0 !important;
+  }
+}
+
 @keyframes ripple {
   from {
     transform: scale(0);

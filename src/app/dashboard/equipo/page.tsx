@@ -32,6 +32,7 @@ import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import { exportTeamMonthPdf } from "./export-team-pdf";
 import { Target, Trophy, Flame, AlertTriangle, BarChart3 } from "lucide-react";
+import ProgressBar from "@/components/progress-bar";
 
 function initials(nombre: string) {
   return nombre.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -323,12 +324,7 @@ export default function EquipoPage() {
                       <div className="mb-1.5 font-semibold">
                         {m.tipo === "clientes_nuevos" ? "Clientes nuevos" : "Comisión del equipo"}
                       </div>
-                      <div className="h-2.5 rounded-full bg-surface-2">
-                        <div
-                          className="h-2.5 rounded-full transition-[width] duration-500"
-                          style={{ width: `${Math.max(3, m.pct)}%`, background: "var(--accent)" }}
-                        />
-                      </div>
+                      <ProgressBar pct={m.pct} />
                       <div className="mt-1.5 flex items-center justify-between text-[12px]">
                         <span className="text-ink-soft">
                           {m.tipo === "clientes_nuevos"

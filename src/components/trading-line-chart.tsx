@@ -36,6 +36,8 @@ export default function TradingLineChart({ data }: { data: Point[] }) {
 
   const gridSteps = 4;
   const active = hover != null ? data[hover] : null;
+  const prev = hover != null && hover > 0 ? data[hover - 1] : null;
+  const variacion = active && prev && prev.ingreso !== 0 ? ((active.ingreso - prev.ingreso) / Math.abs(prev.ingreso)) * 100 : null;
 
   return (
     <div className="overflow-x-auto">
@@ -107,9 +109,9 @@ export default function TradingLineChart({ data }: { data: Point[] }) {
 
         {active && hover != null && (
           <div
-            className="pointer-events-none absolute top-2 z-10 min-w-[110px] rounded-lg border border-line bg-surface px-2.5 py-2 text-[11.5px] shadow-[var(--shadow-lift)]"
+            className="pointer-events-none absolute top-2 z-10 min-w-[130px] rounded-lg border border-line bg-surface px-2.5 py-2 text-[11.5px] shadow-[var(--shadow-lift)]"
             style={{
-              left: Math.min(Math.max(x(hover) - 55, 4), w - 118),
+              left: Math.min(Math.max(x(hover) - 65, 4), w - 138),
             }}
           >
             <div className="mb-1 font-semibold">{active.label}</div>
@@ -120,6 +122,14 @@ export default function TradingLineChart({ data }: { data: Point[] }) {
               </span>
               <span className="num font-semibold">${fmtMoney(active.ingreso)}</span>
             </div>
+            {variacion != null && (
+              <div
+                className="mt-1 border-t border-line pt-1 text-[10.5px] font-semibold"
+                style={{ color: variacion >= 0 ? "var(--success)" : "var(--danger)" }}
+              >
+                {variacion >= 0 ? "↑" : "↓"} {Math.round(Math.abs(variacion))}% vs {prev!.label}
+              </div>
+            )}
           </div>
         )}
       </div>
