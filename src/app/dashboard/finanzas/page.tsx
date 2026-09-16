@@ -9,9 +9,9 @@ import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
 import UndoToast from "@/components/undo-toast";
-import LoadingSpinner from "@/components/loading-spinner";
 import { useToast } from "@/components/toast-provider";
 import SectionIntro from "@/components/section-intro";
+import { TableRowsSkeleton } from "@/components/skeleton";
 import ImportMovimientos from "./import-movimientos";
 import ImportIngresos from "./import-ingresos";
 
@@ -374,7 +374,7 @@ export default function FinanzasPage() {
       />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-[26px] font-semibold">Finanzas</h2>
+          <h2 className="font-display text-[26px] font-semibold text-accent">Finanzas</h2>
           <div className="mt-1 text-[13px] text-ink-soft">Ingresos, gastos, ahorros, inversiones y sueños</div>
         </div>
         {userId && (
@@ -971,11 +971,7 @@ export default function FinanzasPage() {
               </thead>
               <tbody>
                 {loading ? (
-                  <tr>
-                    <td colSpan={6}>
-                      <LoadingSpinner size={28} label="" />
-                    </td>
-                  </tr>
+                  <TableRowsSkeleton cols={6} />
                 ) : filtrados.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="p-8 text-center text-ink-faint">

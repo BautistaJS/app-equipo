@@ -36,8 +36,19 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-bg px-6">
-      <div className="w-full max-w-sm">
+    <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-bg px-6">
+      <svg
+        viewBox="0 0 800 400"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[45vh] w-full text-accent opacity-[0.07]"
+        preserveAspectRatio="none"
+        aria-hidden="true"
+      >
+        <path
+          d="M0 320 L100 260 L200 300 L300 180 L400 220 L500 100 L600 160 L700 60 L800 120 L800 400 L0 400 Z"
+          fill="currentColor"
+        />
+      </svg>
+      <div className="relative w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <div className="flex h-9 w-9 items-center justify-center rounded-[9px] bg-accent p-1.5">
             {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}

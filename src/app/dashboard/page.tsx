@@ -8,7 +8,7 @@ import { currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabelShort, pctChang
 import KpiTile from "@/components/kpi-tile";
 import TradingLineChart from "@/components/trading-line-chart";
 import Avatar from "@/components/avatar";
-import LoadingSpinner from "@/components/loading-spinner";
+import { PageSkeleton } from "@/components/skeleton";
 import { useOnlinePresence } from "@/components/online-presence";
 import { quoteOfTheDay } from "@/lib/quotes";
 import SectionIntro from "@/components/section-intro";
@@ -123,6 +123,20 @@ export default function ResumenPage() {
   const trendGasto = pctChange(gastoMes, gastoMesAnterior);
   const trendAhorro = pctChange(ahorroMes, ahorroMesAnterior);
 
+  const last7Ingreso: number[] = [];
+  const last7Gasto: number[] = [];
+  for (let i = 6; i >= 0; i--) {
+    const d = new Date();
+    d.setDate(d.getDate() - i);
+    const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    last7Ingreso.push(ingresos.filter((x) => x.fecha === key).reduce((s, x) => s + Number(x.monto_ars || 0), 0));
+    last7Gasto.push(
+      finanzas
+        .filter((f) => f.tipo === "gasto" && f.fecha === key)
+        .reduce((s, f) => s + Number(f.monto || 0), 0),
+    );
+  }
+
   const sinCalificar = clientes.filter((c) => !c.calificado).length;
 
   const clientesViejos =
@@ -226,7 +240,7 @@ export default function ResumenPage() {
       </div>
 
       {loading ? (
-        <LoadingSpinner />
+        <PageSkeleton />
       ) : (
         <>
           {online.filter((u) => u.id !== userId).length > 0 && (
@@ -274,6 +288,7 @@ export default function ResumenPage() {
               value={"$" + fmtMoney(ingresoTotalMes)}
               delta={`Spread $${fmtMoney(ingresoSpreadMes)} · CPA $${fmtMoney(ingresoCpaMes)}`}
               trend={trendIngreso == null ? undefined : { pct: trendIngreso, goodDirection: "up" }}
+              sparkline={last7Ingreso}
             />
             <KpiTile
               label="A cobrar este mes"
@@ -284,6 +299,7 @@ export default function ResumenPage() {
               label="Gastos del mes"
               value={"$" + fmtMoney(gastoMes)}
               trend={trendGasto == null ? undefined : { pct: trendGasto, goodDirection: "down" }}
+              sparkline={last7Gasto}
             />
             <KpiTile
               label="Ahorro del mes"

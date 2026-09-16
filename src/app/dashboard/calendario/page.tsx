@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { EventoAsistencia, EventoCalendario, Profile, SolicitudLlamada } from "@/lib/database.types";
 import { fmtDateTime } from "@/lib/utils";
-import LoadingSpinner from "@/components/loading-spinner";
+import { PageSkeleton } from "@/components/skeleton";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import Avatar from "@/components/avatar";
@@ -212,7 +212,7 @@ export default function CalendarioPage() {
   if (loading) {
     return (
       <section className="animate-in theme-calendario">
-        <LoadingSpinner />
+        <PageSkeleton />
       </section>
     );
   }
@@ -230,7 +230,7 @@ export default function CalendarioPage() {
         ]}
       />
       <div className="mb-6">
-        <h2 className="font-display text-[26px] font-semibold">Calendario</h2>
+        <h2 className="font-display text-[26px] font-semibold text-accent">Calendario</h2>
         <div className="mt-1 text-[13px] text-ink-soft">Llamadas grupales del equipo y solicitudes de llamada</div>
       </div>
 

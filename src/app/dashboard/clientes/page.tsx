@@ -10,12 +10,12 @@ import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
 import UndoToast from "@/components/undo-toast";
-import LoadingSpinner from "@/components/loading-spinner";
 import { useToast } from "@/components/toast-provider";
 import ActivityHeatmap from "@/components/activity-heatmap";
 import ClienteComentarios from "@/components/cliente-comentarios";
 import SectionIntro from "@/components/section-intro";
 import EmptyState from "@/components/empty-state";
+import { TableRowsSkeleton } from "@/components/skeleton";
 import { enqueue, getQueue, removeFromQueue } from "@/lib/offline-queue";
 import { celebrarClienteNuevo } from "@/lib/celebrations";
 import ImportExcel from "./import-excel";
@@ -348,7 +348,7 @@ export default function ClientesPage() {
       />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-[26px] font-semibold">Clientes</h2>
+          <h2 className="font-display text-[26px] font-semibold text-accent">Clientes</h2>
           <div className="mt-1 text-[13px] text-ink-soft">Pipeline de referidos: nuevos → calificados</div>
         </div>
         {userId && <ImportExcel userId={userId} onDone={refreshAll} />}
@@ -530,11 +530,7 @@ export default function ClientesPage() {
             </thead>
             <tbody>
               {loading ? (
-                <tr>
-                  <td colSpan={11}>
-                    <LoadingSpinner size={28} label="" />
-                  </td>
-                </tr>
+                <TableRowsSkeleton cols={11} />
               ) : clientes.length === 0 && !hayFiltros && stats.total === 0 ? (
                 <tr>
                   <td colSpan={11} className="p-0">

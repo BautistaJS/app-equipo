@@ -3,10 +3,10 @@
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Finanza, HistoricoMensual, Ingreso } from "@/lib/database.types";
-import { fmtMoney, monthKey, monthLabelShort } from "@/lib/utils";
+import { fmtMoney, fmtMoneySigned, monthKey, monthLabelShort } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
-import LoadingSpinner from "@/components/loading-spinner";
+import { PageSkeleton } from "@/components/skeleton";
 import TradingLineChart from "@/components/trading-line-chart";
 import SectionIntro from "@/components/section-intro";
 import { Pencil } from "lucide-react";
@@ -211,7 +211,7 @@ export default function RendimientoAnualPage() {
       />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-[26px] font-semibold">Rendimiento anual</h2>
+          <h2 className="font-display text-[26px] font-semibold text-accent">Rendimiento anual</h2>
           <div className="mt-1 text-[13px] text-ink-soft">
             Mes a mes, todo el año. Los meses sin carga día a día podés completarlos a mano o importarlos.
           </div>
@@ -237,7 +237,7 @@ export default function RendimientoAnualPage() {
       </div>
 
       {loading ? (
-        <LoadingSpinner />
+        <PageSkeleton />
       ) : (
         <>
           <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
@@ -250,7 +250,7 @@ export default function RendimientoAnualPage() {
               <KpiTile label="Ahorro" value={"$" + fmtMoney(totalAhorrosGeneral)} />
               <KpiTile
                 label="Saldo"
-                value={"$" + fmtMoney(saldoGeneral)}
+                value={fmtMoneySigned(saldoGeneral)}
                 delta={saldoGeneral >= 0 ? "Positivo" : "Negativo"}
               />
             </div>
@@ -264,7 +264,7 @@ export default function RendimientoAnualPage() {
             <KpiTile label={`Ahorro ${year}`} value={"$" + fmtMoney(totalAhorros)} />
             <KpiTile
               label={`Saldo ${year}`}
-              value={"$" + fmtMoney(saldo)}
+              value={fmtMoneySigned(saldo)}
               delta={saldo >= 0 ? "Positivo" : "Negativo"}
             />
           </div>

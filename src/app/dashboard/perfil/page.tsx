@@ -8,7 +8,7 @@ import { getExistingPushSubscription, pushSupported, subscribeToPush, unsubscrib
 import { notifSoundEnabled, playNotifSound, setNotifSoundEnabled } from "@/lib/sound";
 import Avatar from "@/components/avatar";
 import AvatarUpload from "@/components/avatar-upload";
-import LoadingSpinner from "@/components/loading-spinner";
+import { PageSkeleton } from "@/components/skeleton";
 import SectionIntro from "@/components/section-intro";
 
 export default function PerfilPage() {
@@ -113,7 +113,7 @@ export default function PerfilPage() {
   if (loading) {
     return (
       <section className="animate-in">
-        <LoadingSpinner />
+        <PageSkeleton />
       </section>
     );
   }

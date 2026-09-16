@@ -24,6 +24,7 @@ import {
 } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import LoadingSpinner from "@/components/loading-spinner";
+import { PageSkeleton } from "@/components/skeleton";
 import TeamTree from "@/components/team-tree";
 import Avatar from "@/components/avatar";
 import { useOnlinePresence } from "@/components/online-presence";
@@ -267,12 +268,12 @@ export default function EquipoPage() {
         ]}
       />
       <div className="mb-6">
-        <h2 className="font-display text-[26px] font-semibold">Equipo</h2>
+        <h2 className="font-display text-[26px] font-semibold text-accent">Equipo</h2>
         <div className="mt-1 text-[13px] text-ink-soft">Tu red de referidos y la comisión indirecta que generan</div>
       </div>
 
       {loading ? (
-        <LoadingSpinner />
+        <PageSkeleton />
       ) : (
         <>
           <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">

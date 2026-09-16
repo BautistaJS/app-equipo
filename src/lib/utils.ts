@@ -7,6 +7,13 @@ export function fmtMoney(n: number | null | undefined) {
   return Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 }
 
+/** $X, o (X) entre paréntesis si es negativo — estilo contable, más claro que solo el signo "-". */
+export function fmtMoneySigned(n: number | null | undefined, prefix = "$") {
+  if (n == null || Number.isNaN(n)) return "—";
+  const formatted = prefix + fmtMoney(Math.abs(n));
+  return n < 0 ? `(${formatted})` : formatted;
+}
+
 export function currentMonthKey() {
   return new Date().toISOString().slice(0, 7);
 }

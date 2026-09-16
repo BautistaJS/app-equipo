@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Broadcast, Profile, Settings } from "@/lib/database.types";
 import { fmtDate } from "@/lib/utils";
-import LoadingSpinner from "@/components/loading-spinner";
+import { PageSkeleton } from "@/components/skeleton";
 import { useToast } from "@/components/toast-provider";
 import SectionIntro from "@/components/section-intro";
 import EmptyState from "@/components/empty-state";
@@ -118,7 +118,7 @@ export default function AdminPage() {
   if (loading) {
     return (
       <section className="animate-in">
-        <LoadingSpinner />
+        <PageSkeleton />
       </section>
     );
   }
