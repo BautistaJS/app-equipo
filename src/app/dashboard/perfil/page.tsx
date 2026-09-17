@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
 import { computeStreak, fmtDate, longestStreakInWindow } from "@/lib/utils";
-import { celebrarRecordPersonal } from "@/lib/celebrations";
+import { celebrarRecordPersonal, logInsigniaEvento } from "@/lib/celebrations";
 import StreakFlame from "@/components/streak-flame";
 import Badges, { BADGE_ICONS, BADGE_LABELS, buildBadges } from "@/components/badges";
 import ProgressBar from "@/components/progress-bar";
@@ -44,6 +44,7 @@ export default function PerfilPage() {
   );
   const [streakReminder, setStreakReminder] = useState(false);
   const [savingReminder, setSavingReminder] = useState(false);
+  const [puntos, setPuntos] = useState(0);
 
   const ACCENT_PRESETS = ["#2e6e5c", "#3b6fc4", "#b6812e", "#7c5cc4", "#c2703a", "#c14f74", "#2f9e8f"];
 
@@ -86,19 +87,28 @@ export default function PerfilPage() {
       setPushPermission("unsupported");
     }
 
-    const [{ data: activity }, { count: totalClientes }, { count: calificados }, { data: metas }, { data: suenos }] =
-      await Promise.all([
-        supabase.rpc("team_activity_summary"),
-        supabase.from("clientes").select("id", { count: "exact", head: true }).eq("owner_id", user.id),
-        supabase
-          .from("clientes")
-          .select("id", { count: "exact", head: true })
-          .eq("owner_id", user.id)
-          .eq("calificado", true)
-          .gte("mes_calificacion", BADGE_CLIENTES_DESDE),
-        supabase.from("metas").select("titulo, monto_objetivo").eq("owner_id", user.id),
-        supabase.from("finanzas").select("categoria, monto").eq("owner_id", user.id).eq("tipo", "sueno"),
-      ]);
+    const [
+      { data: activity },
+      { count: totalClientes },
+      { count: calificados },
+      { count: calificadosTotal },
+      { data: metas },
+      { data: suenos },
+      { data: invitadosMios },
+    ] = await Promise.all([
+      supabase.rpc("team_activity_summary"),
+      supabase.from("clientes").select("id", { count: "exact", head: true }).eq("owner_id", user.id),
+      supabase
+        .from("clientes")
+        .select("id", { count: "exact", head: true })
+        .eq("owner_id", user.id)
+        .eq("calificado", true)
+        .gte("mes_calificacion", BADGE_CLIENTES_DESDE),
+      supabase.from("clientes").select("id", { count: "exact", head: true }).eq("owner_id", user.id).eq("calificado", true),
+      supabase.from("metas").select("titulo, monto_objetivo").eq("owner_id", user.id),
+      supabase.from("finanzas").select("categoria, monto").eq("owner_id", user.id).eq("tipo", "sueno"),
+      supabase.from("invitados_presentacion").select("cantidad").eq("owner_id", user.id),
+    ]);
 
     const misFechas = (activity ?? []).filter((a) => a.member_id === user.id).map((a) => a.activity_date);
     setStreak(computeStreak(misFechas));
@@ -119,6 +129,12 @@ export default function PerfilPage() {
     });
     setBadges(nuevasBadges);
 
+    const invitadosTotal = (invitadosMios ?? []).reduce((s, i) => s + Number(i.cantidad || 0), 0);
+    const insigniasCount = nuevasBadges.filter((b) => b.unlocked).length;
+    setPuntos(
+      (calificadosTotal ?? 0) * 10 + misFechas.length * 2 + invitadosTotal * 3 + insigniasCount * 25,
+    );
+
     const candidatas = [
       { id: "diez_clientes", actual: calificadosN, objetivo: 10 },
       { id: "racha_7", actual: bestStreak, objetivo: 7 },
@@ -138,13 +154,15 @@ export default function PerfilPage() {
         const todasVistas = [...(me.badges_unlocked ?? []), ...reciénDesbloqueadas.map((b) => b.id)];
         await supabase.from("profiles").update({ badges_unlocked: todasVistas }).eq("id", user.id);
         for (const b of reciénDesbloqueadas) {
+          const label = BADGE_LABELS[b.id] ?? b.label;
+          logInsigniaEvento(me.nombre, b.icon, label);
           fetch("/api/push/notify", {
             method: "POST",
             headers: { "Content-Type": "application/json" },
             body: JSON.stringify({
               scope: "celebracion",
               titulo: `${b.icon} ¡Nueva insignia desbloqueada!`,
-              cuerpo: `${me.nombre} consiguió "${BADGE_LABELS[b.id] ?? b.label}" 🎉`,
+              cuerpo: `${me.nombre} consiguió "${label}" 🎉`,
             }),
           }).catch(() => {});
         }
@@ -270,7 +288,16 @@ export default function PerfilPage() {
                 </span>
               )}
             </div>
-            <div className="text-[12px] text-ink-faint">Se unió el {fmtDate(profile.created_at.slice(0, 10))}</div>
+            <div className="mt-0.5 flex items-center gap-1.5">
+              <span
+                className="num inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold"
+                style={{ background: "#f5a52422", color: "#b9791a" }}
+                title="Suma clientes calificados, días activos, invitados aportados e insignias — nunca baja"
+              >
+                ⭐ {puntos.toLocaleString("es-AR")} puntos
+              </span>
+            </div>
+            <div className="mt-1 text-[12px] text-ink-faint">Se unió el {fmtDate(profile.created_at.slice(0, 10))}</div>
             <div className="mt-1 flex items-center gap-1.5 text-[12px] text-ink-soft">
               <span>Invitado por</span>
               {referrer ? (

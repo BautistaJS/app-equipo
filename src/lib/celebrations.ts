@@ -19,6 +19,13 @@ function ensureSendChannel() {
   return { channel: sendChannel!, readyPromise: ready! };
 }
 
+function logEvento(tipo: "cliente_nuevo" | "racha_record" | "insignia", titulo: string, cuerpo: string, actorNombre: string) {
+  const supabase = createClient();
+  supabase
+    .rpc("log_evento_equipo", { p_tipo: tipo, p_titulo: titulo, p_cuerpo: cuerpo, p_actor_nombre: actorNombre })
+    .then(() => {});
+}
+
 export async function sendCelebration(clienteNombre: string, ownerNombre: string) {
   try {
     const { channel, readyPromise } = ensureSendChannel();
@@ -35,6 +42,7 @@ export async function sendCelebration(clienteNombre: string, ownerNombre: string
  */
 export async function celebrarClienteNuevo(clienteNombre: string, ownerNombre: string) {
   sendCelebration(clienteNombre, ownerNombre);
+  logEvento("cliente_nuevo", "🥳 Nuevo cliente firmado", `${ownerNombre} sumó a ${clienteNombre}`, ownerNombre);
   try {
     await fetch("/api/push/notify", {
       method: "POST",
@@ -66,6 +74,7 @@ export async function sendRecordCelebration(ownerNombre: string, dias: number) {
  */
 export async function celebrarRecordPersonal(ownerNombre: string, dias: number) {
   sendRecordCelebration(ownerNombre, dias);
+  logEvento("racha_record", "🏆 Nuevo récord personal", `${ownerNombre} superó su racha más larga: ${dias} días`, ownerNombre);
   try {
     await fetch("/api/push/notify", {
       method: "POST",
@@ -79,6 +88,10 @@ export async function celebrarRecordPersonal(ownerNombre: string, dias: number) 
   } catch {
     // idem.
   }
+}
+
+export function logInsigniaEvento(ownerNombre: string, badgeIcon: string, badgeLabel: string) {
+  logEvento("insignia", `${badgeIcon} Nueva insignia`, `${ownerNombre} consiguió "${badgeLabel}"`, ownerNombre);
 }
 
 export function onCelebration(cb: (payload: { clienteNombre: string; ownerNombre: string }) => void) {

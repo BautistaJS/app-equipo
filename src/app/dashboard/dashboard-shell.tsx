@@ -17,6 +17,7 @@ import { OnlinePresenceProvider, useOnlinePresence } from "@/components/online-p
 import LiveNotificationToast from "@/components/live-notification-toast";
 import OfflineBanner from "@/components/offline-banner";
 import CelebrationToast from "@/components/celebration-toast";
+import StreakCountdownBanner from "@/components/streak-countdown-banner";
 import RippleEffect from "@/components/ripple-effect";
 import { primeNotifSound } from "@/lib/sound";
 import {
@@ -331,6 +332,7 @@ export default function DashboardShell({
       <GlobalSearch />
       <OfflineBanner />
       <CelebrationToast />
+      <StreakCountdownBanner />
       <RippleEffect />
       <LiveNotificationToast
         userId={userId}

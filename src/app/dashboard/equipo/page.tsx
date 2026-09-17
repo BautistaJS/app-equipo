@@ -27,6 +27,7 @@ import KpiTile from "@/components/kpi-tile";
 import LoadingSpinner from "@/components/loading-spinner";
 import { PageSkeleton } from "@/components/skeleton";
 import TeamTree from "@/components/team-tree";
+import TeamFeed from "@/components/team-feed";
 import Avatar from "@/components/avatar";
 import { useOnlinePresence } from "@/components/online-presence";
 import SectionIntro from "@/components/section-intro";
@@ -573,6 +574,8 @@ export default function EquipoPage() {
               </div>
             </div>
           )}
+
+          {me && <TeamFeed meId={me.id} />}
 
           {me && (
             <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">

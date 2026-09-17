@@ -175,6 +175,22 @@ export type TeamActivityRow = {
   activity_date: string;
 };
 
+export type EventoEquipo = {
+  id: string;
+  tipo: "cliente_nuevo" | "racha_record" | "insignia";
+  titulo: string;
+  cuerpo: string;
+  actor_nombre: string;
+  created_at: string;
+};
+
+export type EventoReaccion = {
+  evento_id: string;
+  owner_id: string;
+  emoji: string;
+  created_at: string;
+};
+
 export type EventoCalendario = {
   id: string;
   created_by: string;
@@ -327,6 +343,16 @@ export type Database = {
         Partial<InvitadoPresentacion> & { owner_id: string; mes: string; cantidad: number },
         Partial<InvitadoPresentacion>
       >;
+      eventos_equipo: TableDef<
+        EventoEquipo,
+        Partial<EventoEquipo> & { tipo: string; titulo: string; cuerpo: string; actor_nombre: string },
+        Partial<EventoEquipo>
+      >;
+      evento_reacciones: TableDef<
+        EventoReaccion,
+        Partial<EventoReaccion> & { evento_id: string; owner_id: string; emoji: string },
+        Partial<EventoReaccion>
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -401,6 +427,10 @@ export type Database = {
       get_push_subscriptions_for_targets: {
         Args: { target_ids: string[] };
         Returns: PushSubscriptionForSend[];
+      };
+      log_evento_equipo: {
+        Args: { p_tipo: string; p_titulo: string; p_cuerpo: string; p_actor_nombre: string };
+        Returns: undefined;
       };
     };
     Enums: Record<string, never>;
