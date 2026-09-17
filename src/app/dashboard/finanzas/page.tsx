@@ -15,6 +15,7 @@ import { TableRowsSkeleton } from "@/components/skeleton";
 import ProgressBar from "@/components/progress-bar";
 import ImportMovimientos from "./import-movimientos";
 import ImportIngresos from "./import-ingresos";
+import ImportIngresosCaptura from "./import-ingresos-captura";
 
 const TIPO_LABEL: Record<string, string> = {
   gasto: "Gasto",
@@ -433,6 +434,7 @@ export default function FinanzasPage() {
         {userId && (
           <div className="flex flex-wrap gap-2">
             <ImportIngresos userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
+            <ImportIngresosCaptura userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
             <ImportMovimientos userId={userId} onDone={load} />
           </div>
         )}
