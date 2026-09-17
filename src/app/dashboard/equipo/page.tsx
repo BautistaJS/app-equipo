@@ -633,7 +633,7 @@ export default function EquipoPage() {
                   <Target size={16} strokeWidth={2} /> Metas personales del equipo
                 </h3>
                 <div className="mt-0.5 text-[12px] text-ink-soft">
-                  Objetivos del mes que cada uno eligió mostrar — {monthLabel(mk)}
+                  Afiliaciones del mes que cada uno eligió mostrar — {monthLabel(mk)}
                 </div>
               </div>
               <div className="grid grid-cols-1 gap-3 p-[18px] sm:grid-cols-2">
@@ -650,7 +650,7 @@ export default function EquipoPage() {
                       </div>
                       <ProgressBar pct={pct} />
                       <div className="mt-1.5 text-[11.5px] text-ink-soft">
-                        {m.actual} de {m.objetivo} clientes
+                        {m.actual} de {m.objetivo} afiliaciones
                       </div>
                     </div>
                   );

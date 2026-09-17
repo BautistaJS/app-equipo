@@ -100,6 +100,8 @@ export default function PerfilPage() {
     }
 
     const mk = currentMonthKey();
+    const [y, mNum] = mk.split("-").map(Number);
+    const siguienteMes = new Date(y, mNum, 1).toISOString().slice(0, 10);
     const [
       { data: activity },
       { count: totalClientes },
@@ -109,6 +111,7 @@ export default function PerfilPage() {
       { data: suenos },
       { data: invitadosMios },
       { data: metaPersonalData },
+      { count: cargadosEsteMes },
     ] = await Promise.all([
       supabase.rpc("team_activity_summary"),
       supabase.from("clientes").select("id", { count: "exact", head: true }).eq("owner_id", user.id),
@@ -123,6 +126,12 @@ export default function PerfilPage() {
       supabase.from("finanzas").select("categoria, monto").eq("owner_id", user.id).eq("tipo", "sueno"),
       supabase.from("invitados_presentacion").select("cantidad").eq("owner_id", user.id),
       supabase.from("metas_personales").select("*").eq("owner_id", user.id).eq("mes", mk).maybeSingle(),
+      supabase
+        .from("clientes")
+        .select("id", { count: "exact", head: true })
+        .eq("owner_id", user.id)
+        .gte("fecha", `${mk}-01`)
+        .lt("fecha", siguienteMes),
     ]);
 
     const porMes = new Map<string, number>();
@@ -132,7 +141,7 @@ export default function PerfilPage() {
     }
     const mejorMesEntry = Array.from(porMes.entries()).sort((a, b) => b[1] - a[1])[0] ?? null;
     setMejorMes(mejorMesEntry ? { label: monthLabel(mejorMesEntry[0]), count: mejorMesEntry[1] } : null);
-    setMetaPersonalActual(porMes.get(mk) ?? 0);
+    setMetaPersonalActual(cargadosEsteMes ?? 0);
     setMetaPersonal({
       objetivo: metaPersonalData ? String(metaPersonalData.objetivo) : "",
       visible: metaPersonalData?.visible ?? true,
@@ -520,14 +529,14 @@ export default function PerfilPage() {
       <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">🎯 Meta personal del mes</h3>
         <p className="mb-3.5 text-[12.5px] text-ink-soft">
-          Ponete un objetivo de clientes calificados este mes. Si lo hacés visible, el equipo lo ve en Equipo —
-          presión social, en el buen sentido.
+          Ponete un objetivo de afiliaciones (clientes nuevos cargados) este mes. Si lo hacés visible, el equipo lo
+          ve en Equipo — presión social, en el buen sentido.
         </p>
         {metaPersonal.objetivo && (
           <div className="mb-3.5">
             <div className="mb-1.5 flex items-center justify-between text-[12.5px]">
               <span className="font-semibold">
-                {metaPersonalActual} de {metaPersonal.objetivo} clientes
+                {metaPersonalActual} de {metaPersonal.objetivo} afiliaciones
               </span>
               <span className="num text-ink-soft">
                 {Math.min(100, Math.round((metaPersonalActual / Number(metaPersonal.objetivo)) * 100))}%
@@ -537,7 +546,7 @@ export default function PerfilPage() {
           </div>
         )}
         <form onSubmit={guardarMetaPersonal} className="flex flex-wrap items-end gap-2.5">
-          <Field label="Objetivo (clientes calificados)">
+          <Field label="Objetivo (afiliaciones del mes)">
             <input
               type="number"
               min={1}
