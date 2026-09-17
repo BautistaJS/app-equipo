@@ -6,7 +6,14 @@ import { createClient } from "@/lib/supabase/client";
 import Modal from "@/components/modal";
 
 type Tipo = "spread" | "cpa";
+type TipoHint = "auto" | Tipo;
 type ParsedRow = { tipo: Tipo; mes: string; moneda: "ARS" | "USD"; monto: string };
+
+const HINT_LABEL: Record<TipoHint, string> = {
+  auto: "Detectar automáticamente",
+  spread: "Es una captura de Spread",
+  cpa: "Es una captura de CPA",
+};
 
 export default function ImportIngresosCaptura({
   userId,
@@ -19,11 +26,19 @@ export default function ImportIngresosCaptura({
 }) {
   const supabase = createClient();
   const fileInput = useRef<HTMLInputElement>(null);
+  const [picking, setPicking] = useState(false);
+  const [tipoHint, setTipoHint] = useState<TipoHint>("auto");
   const [open, setOpen] = useState(false);
   const [loading, setLoading] = useState(false);
   const [rows, setRows] = useState<ParsedRow[]>([]);
   const [error, setError] = useState<string | null>(null);
   const [importing, setImporting] = useState(false);
+
+  function chooseTipo(hint: TipoHint) {
+    setTipoHint(hint);
+    setPicking(false);
+    fileInput.current?.click();
+  }
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -36,12 +51,13 @@ export default function ImportIngresosCaptura({
     try {
       const form = new FormData();
       form.append("image", file);
+      if (tipoHint !== "auto") form.append("tipo", tipoHint);
       const res = await fetch("/api/parse-ingresos-captura", { method: "POST", body: form });
       const data = await res.json();
       if (!res.ok) {
         setError(data.error || "No pude leer la captura.");
       } else if (!data.rows || data.rows.length === 0) {
-        setError("No reconocí ningún valor de Spread o CPA en la captura. Probá con otra imagen más clara.");
+        setError("No reconocí ningún valor en la captura. Probá con otra imagen más clara.");
       } else {
         setRows(data.rows);
       }
@@ -83,9 +99,35 @@ export default function ImportIngresosCaptura({
   return (
     <>
       <input ref={fileInput} type="file" accept="image/*" onChange={handleFile} className="hidden" />
-      <button type="button" onClick={() => fileInput.current?.click()} className="btn-ghost inline-flex items-center gap-1.5">
-        <Camera size={15} /> Importar desde captura
-      </button>
+      <div className="relative">
+        <button
+          type="button"
+          onClick={() => setPicking((v) => !v)}
+          className="btn-ghost inline-flex items-center gap-1.5"
+        >
+          <Camera size={15} /> Importar desde captura
+        </button>
+        {picking && (
+          <>
+            <div className="fixed inset-0 z-40" onClick={() => setPicking(false)} />
+            <div className="absolute right-0 top-full z-50 mt-1.5 w-56 overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--shadow-lift)]">
+              <p className="border-b border-line bg-surface-2 px-3 py-2 text-[11px] font-semibold text-ink-faint">
+                ¿Qué tipo de captura es?
+              </p>
+              {(["spread", "cpa", "auto"] as TipoHint[]).map((hint) => (
+                <button
+                  key={hint}
+                  type="button"
+                  onClick={() => chooseTipo(hint)}
+                  className="block w-full px-3 py-2 text-left text-[13px] hover:bg-surface-2"
+                >
+                  {HINT_LABEL[hint]}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
+      </div>
 
       <Modal
         open={open}

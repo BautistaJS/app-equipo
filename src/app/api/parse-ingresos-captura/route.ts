@@ -4,18 +4,24 @@ export const runtime = "nodejs";
 
 const MAX_BYTES = 8 * 1024 * 1024;
 
-function buildPrompt() {
+function buildPrompt(tipoForzado: "spread" | "cpa" | null) {
   const hoy = new Date();
   const mesActual = hoy.getMonth() + 1;
   const anioActual = hoy.getFullYear();
-  return `Esta imagen es una captura de pantalla (por ejemplo del panel de un broker como Exness) que muestra ingresos por referidos, separados en dos tipos: "Spread" y "CPA". Puede venir como una tabla, un listado, o tarjetas con totales por mes. Los montos pueden estar en pesos argentinos (ARS) o en dólares (USD).
 
-Extraé TODOS los valores de ingreso que encuentres (spread y/o CPA) y devolvé ÚNICAMENTE un array JSON, sin texto adicional, sin markdown, con este formato exacto:
+  const contextoTipo = tipoForzado
+    ? `El usuario ya te confirmó que ESTA CAPTURA ES DE "${tipoForzado.toUpperCase()}" — es decir, todos los valores que encuentres son de ese tipo, aunque la imagen solo muestre meses y números sin decir "Spread" o "CPA" en ningún lado. Usá "tipo": "${tipoForzado}" en todos los objetos que devuelvas.`
+    : `La imagen puede mostrar "Spread" y/o "CPA" — identificá el tipo de cada valor por la fila/columna/etiqueta donde aparece. Si la imagen NO aclara en ningún lado cuál de los dos es, no adivines: devolvé un array vacío [].`;
+
+  return `Esta imagen es una captura de pantalla (por ejemplo del panel de un broker como Exness) que muestra ingresos por referidos del usuario, organizados por mes. Puede venir como una tabla, un listado, o tarjetas con totales. Los montos pueden estar en pesos argentinos (ARS) o en dólares (USD).
+
+${contextoTipo}
+
+Extraé TODOS los valores de ingreso que encuentres y devolvé ÚNICAMENTE un array JSON, sin texto adicional, sin markdown, con este formato exacto:
 
 [{"tipo": "spread" | "cpa", "mes": "YYYY-MM", "moneda": "ARS" | "USD", "monto": number}]
 
 Reglas:
-- "tipo": "spread" si la fila/columna dice Spread; "cpa" si dice CPA.
 - "mes": si el mes aparece sin año (ej. "Marzo"), asumí el año más lógico: hoy es ${mesActual}/${anioActual}, así que si ese mes es POSTERIOR al mes actual asumí el año pasado (${anioActual - 1}); si no, asumí este año (${anioActual}).
 - "moneda": detectá el símbolo o texto ($ usualmente ARS salvo que diga USD/U$S/dólares).
 - "monto": número plano, sin separadores de miles ni símbolo de moneda (usá punto decimal).
@@ -44,6 +50,8 @@ export async function POST(req: Request) {
   if (!file.type.startsWith("image/")) {
     return NextResponse.json({ error: "El archivo tiene que ser una imagen." }, { status: 400 });
   }
+  const tipoRaw = form.get("tipo");
+  const tipoForzado = tipoRaw === "spread" || tipoRaw === "cpa" ? tipoRaw : null;
 
   const buffer = Buffer.from(await file.arrayBuffer());
   const base64 = buffer.toString("base64");
@@ -63,7 +71,7 @@ export async function POST(req: Request) {
           role: "user",
           content: [
             { type: "image", source: { type: "base64", media_type: file.type, data: base64 } },
-            { type: "text", text: buildPrompt() },
+            { type: "text", text: buildPrompt(tipoForzado) },
           ],
         },
       ],
@@ -98,7 +106,7 @@ export async function POST(req: Request) {
     .map((r) => {
       if (typeof r !== "object" || r === null) return null;
       const o = r as Record<string, unknown>;
-      const tipo = o.tipo === "cpa" ? "cpa" : o.tipo === "spread" ? "spread" : null;
+      const tipo = tipoForzado ?? (o.tipo === "cpa" ? "cpa" : o.tipo === "spread" ? "spread" : null);
       const mes = typeof o.mes === "string" && /^\d{4}-\d{2}$/.test(o.mes) ? o.mes : null;
       const moneda = o.moneda === "USD" ? "USD" : "ARS";
       const monto = typeof o.monto === "number" ? o.monto : Number(o.monto);
