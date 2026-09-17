@@ -3,8 +3,17 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import type { Cliente, Finanza, HistoricoMensual, Ingreso, Meta, Profile, TeamCommissionRow } from "@/lib/database.types";
-import { currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabelShort, pctChange, previousMonthKey } from "@/lib/utils";
+import type {
+  Cliente,
+  Finanza,
+  HistoricoMensual,
+  Ingreso,
+  Meta,
+  Profile,
+  TeamActivityRow,
+  TeamCommissionRow,
+} from "@/lib/database.types";
+import { computeStreak, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabelShort, pctChange, previousMonthKey } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import TradingLineChart from "@/components/trading-line-chart";
 import Avatar from "@/components/avatar";
@@ -41,6 +50,8 @@ export default function ResumenPage() {
   const [metas, setMetas] = useState<Meta[]>([]);
   const [equipo, setEquipo] = useState<TeamCommissionRow[]>([]);
   const [referidos, setReferidos] = useState<Profile[]>([]);
+  const [activity, setActivity] = useState<TeamActivityRow[]>([]);
+  const [avatarsMap, setAvatarsMap] = useState<Record<string, string | null>>({});
   const [loading, setLoading] = useState(true);
   const [umbralClienteViejo, setUmbralClienteViejo] = useState<number | null>(null);
   const online = useOnlinePresence();
@@ -54,21 +65,32 @@ export default function ResumenPage() {
     setUserId(user.id);
     setUmbralClienteViejo(Date.now() - DIAS_CLIENTE_VIEJO * 24 * 60 * 60 * 1000);
     const mk = currentMonthKey();
-    const [{ data: c }, { data: f }, { data: i }, { data: h }, { data: metasData }, { data: team }, { data: refs }] =
-      await Promise.all([
-        supabase.from("clientes").select("*"),
-        supabase.from("finanzas").select("*"),
-        supabase.from("ingresos").select("*"),
-        supabase.from("historico_mensual").select("*"),
-        supabase.from("metas").select("*").order("created_at", { ascending: false }),
-        supabase.rpc("team_commission_summary", { target_month: mk }),
-        supabase
-          .from("profiles")
-          .select("*")
-          .eq("referred_by", user.id)
-          .order("created_at", { ascending: false })
-          .limit(5),
-      ]);
+    const [
+      { data: c },
+      { data: f },
+      { data: i },
+      { data: h },
+      { data: metasData },
+      { data: team },
+      { data: refs },
+      { data: activityData },
+      { data: avatarRows },
+    ] = await Promise.all([
+      supabase.from("clientes").select("*"),
+      supabase.from("finanzas").select("*"),
+      supabase.from("ingresos").select("*"),
+      supabase.from("historico_mensual").select("*"),
+      supabase.from("metas").select("*").order("created_at", { ascending: false }),
+      supabase.rpc("team_commission_summary", { target_month: mk }),
+      supabase
+        .from("profiles")
+        .select("*")
+        .eq("referred_by", user.id)
+        .order("created_at", { ascending: false })
+        .limit(5),
+      supabase.rpc("team_activity_summary"),
+      supabase.from("profiles").select("id, avatar_url"),
+    ]);
     setClientes(c ?? []);
     setFinanzas(f ?? []);
     setIngresos(i ?? []);
@@ -76,6 +98,8 @@ export default function ResumenPage() {
     setMetas(metasData ?? []);
     setEquipo(team ?? []);
     setReferidos(refs ?? []);
+    setActivity(activityData ?? []);
+    setAvatarsMap(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
     setLoading(false);
   }
 
@@ -132,6 +156,19 @@ export default function ResumenPage() {
       : clientes.filter(
           (c) => !c.calificado && c.fecha && new Date(c.fecha + "T00:00:00").getTime() < umbralClienteViejo,
         );
+
+  const rachasActivas = useMemo(() => {
+    const byMember = new Map<string, { nombre: string; dates: string[] }>();
+    for (const a of activity) {
+      if (!byMember.has(a.member_id)) byMember.set(a.member_id, { nombre: a.nombre, dates: [] });
+      byMember.get(a.member_id)!.dates.push(a.activity_date);
+    }
+    return Array.from(byMember.entries())
+      .map(([member_id, v]) => ({ member_id, nombre: v.nombre, streak: computeStreak(v.dates) }))
+      .filter((r) => r.streak > 0)
+      .sort((a, b) => b.streak - a.streak)
+      .slice(0, 8);
+  }, [activity]);
 
   const ultimosClientes = useMemo(
     () =>
@@ -251,6 +288,29 @@ export default function ResumenPage() {
                   ? `${online.filter((u) => u.id !== userId)[0].nombre} está en línea`
                   : `${online.filter((u) => u.id !== userId).length} personas en línea`}
               </span>
+            </div>
+          )}
+
+          {rachasActivas.length > 0 && (
+            <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+              <div className="border-b border-line p-[18px]">
+                <h3 className="text-[15px] font-semibold">🔥 Rachas activas ahora</h3>
+                <div className="mt-0.5 text-[12px] text-ink-soft">
+                  Quién viene cargando actividad día tras día, sin cortar la cadena
+                </div>
+              </div>
+              <div className="flex flex-wrap gap-2 p-[18px]">
+                {rachasActivas.map((r) => (
+                  <div
+                    key={r.member_id}
+                    className="flex items-center gap-1.5 rounded-full border border-line py-1 pl-1 pr-3"
+                  >
+                    <Avatar nombre={r.nombre} url={avatarsMap[r.member_id] ?? null} size={22} />
+                    <span className="text-[12.5px] font-semibold">{r.nombre}</span>
+                    <span className="num text-[12.5px] font-bold text-accent">🔥{r.streak}</span>
+                  </div>
+                ))}
+              </div>
             </div>
           )}
 

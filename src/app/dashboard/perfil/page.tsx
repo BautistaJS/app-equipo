@@ -5,7 +5,8 @@ import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
 import { computeStreak, fmtDate, longestStreakInWindow } from "@/lib/utils";
 import StreakFlame from "@/components/streak-flame";
-import Badges, { BADGE_LABELS, buildBadges } from "@/components/badges";
+import Badges, { BADGE_ICONS, BADGE_LABELS, buildBadges } from "@/components/badges";
+import ProgressBar from "@/components/progress-bar";
 import { getExistingPushSubscription, pushSupported, subscribeToPush, unsubscribeFromPush } from "@/lib/push";
 import { notifSoundEnabled, playNotifSound, setNotifSoundEnabled } from "@/lib/sound";
 import Avatar from "@/components/avatar";
@@ -32,6 +33,9 @@ export default function PerfilPage() {
   const [pushBusy, setPushBusy] = useState(false);
   const [streak, setStreak] = useState(0);
   const [badges, setBadges] = useState<ReturnType<typeof buildBadges>>([]);
+  const [proximaInsignia, setProximaInsignia] = useState<{ id: string; label: string; icon: string; actual: number; objetivo: number } | null>(
+    null,
+  );
   const [streakReminder, setStreakReminder] = useState(false);
   const [savingReminder, setSavingReminder] = useState(false);
 
@@ -99,13 +103,27 @@ export default function PerfilPage() {
         .reduce((s, x) => s + Number(x.monto || 0), 0);
       return ahorrado >= m.monto_objetivo;
     });
+    const calificadosN = calificados ?? 0;
+    const bestStreak = longestStreakInWindow(misFechas);
     const nuevasBadges = buildBadges({
       totalClientes: totalClientes ?? 0,
-      calificados: calificados ?? 0,
-      bestStreak: longestStreakInWindow(misFechas),
+      calificados: calificadosN,
+      bestStreak,
       metaCumplida,
     });
     setBadges(nuevasBadges);
+
+    const candidatas = [
+      { id: "diez_clientes", actual: calificadosN, objetivo: 10 },
+      { id: "racha_7", actual: bestStreak, objetivo: 7 },
+      { id: "racha_30", actual: bestStreak, objetivo: 30 },
+    ].filter((c) => c.actual < c.objetivo);
+    const siguiente = candidatas.sort((a, b) => b.actual / b.objetivo - a.actual / a.objetivo)[0] ?? null;
+    setProximaInsignia(
+      siguiente
+        ? { ...siguiente, label: BADGE_LABELS[siguiente.id], icon: BADGE_ICONS[siguiente.id] }
+        : null,
+    );
 
     if (me) {
       const yaVistas = new Set(me.badges_unlocked ?? []);
@@ -323,6 +341,19 @@ export default function PerfilPage() {
         <h3 className="mb-1 text-[15px] font-semibold">Insignias</h3>
         <p className="mb-3.5 text-[12.5px] text-ink-soft">Logros que vas desbloqueando — no se pierden si tu racha se corta.</p>
         <Badges badges={badges} />
+        {proximaInsignia && (
+          <div className="mt-4 border-t border-line pt-3.5">
+            <div className="mb-1.5 flex items-center justify-between text-[12.5px]">
+              <span className="font-semibold">
+                {proximaInsignia.icon} Próxima: {proximaInsignia.label}
+              </span>
+              <span className="num text-ink-soft">
+                {proximaInsignia.actual}/{proximaInsignia.objetivo}
+              </span>
+            </div>
+            <ProgressBar pct={Math.round((proximaInsignia.actual / proximaInsignia.objetivo) * 100)} />
+          </div>
+        )}
       </div>
 
       <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
