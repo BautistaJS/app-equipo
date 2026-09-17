@@ -5,13 +5,17 @@ import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
 import { computeStreak, fmtDate, longestStreakInWindow } from "@/lib/utils";
 import StreakFlame from "@/components/streak-flame";
-import Badges, { buildBadges } from "@/components/badges";
+import Badges, { BADGE_LABELS, buildBadges } from "@/components/badges";
 import { getExistingPushSubscription, pushSupported, subscribeToPush, unsubscribeFromPush } from "@/lib/push";
 import { notifSoundEnabled, playNotifSound, setNotifSoundEnabled } from "@/lib/sound";
 import Avatar from "@/components/avatar";
 import AvatarUpload from "@/components/avatar-upload";
 import { PageSkeleton } from "@/components/skeleton";
 import SectionIntro from "@/components/section-intro";
+
+// La insignia de "10 clientes" cuenta desde que arrancó este sistema de
+// incentivos, no la historia entera del referido.
+const BADGE_CLIENTES_DESDE = "2026-09";
 
 export default function PerfilPage() {
   const supabase = createClient();
@@ -80,7 +84,8 @@ export default function PerfilPage() {
           .from("clientes")
           .select("id", { count: "exact", head: true })
           .eq("owner_id", user.id)
-          .eq("calificado", true),
+          .eq("calificado", true)
+          .gte("mes_calificacion", BADGE_CLIENTES_DESDE),
         supabase.from("metas").select("titulo, monto_objetivo").eq("owner_id", user.id),
         supabase.from("finanzas").select("categoria, monto").eq("owner_id", user.id).eq("tipo", "sueno"),
       ]);
@@ -94,14 +99,33 @@ export default function PerfilPage() {
         .reduce((s, x) => s + Number(x.monto || 0), 0);
       return ahorrado >= m.monto_objetivo;
     });
-    setBadges(
-      buildBadges({
-        totalClientes: totalClientes ?? 0,
-        calificados: calificados ?? 0,
-        bestStreak: longestStreakInWindow(misFechas),
-        metaCumplida,
-      }),
-    );
+    const nuevasBadges = buildBadges({
+      totalClientes: totalClientes ?? 0,
+      calificados: calificados ?? 0,
+      bestStreak: longestStreakInWindow(misFechas),
+      metaCumplida,
+    });
+    setBadges(nuevasBadges);
+
+    if (me) {
+      const yaVistas = new Set(me.badges_unlocked ?? []);
+      const reciénDesbloqueadas = nuevasBadges.filter((b) => b.unlocked && !yaVistas.has(b.id));
+      if (reciénDesbloqueadas.length > 0) {
+        const todasVistas = [...(me.badges_unlocked ?? []), ...reciénDesbloqueadas.map((b) => b.id)];
+        await supabase.from("profiles").update({ badges_unlocked: todasVistas }).eq("id", user.id);
+        for (const b of reciénDesbloqueadas) {
+          fetch("/api/push/notify", {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({
+              scope: "celebracion",
+              titulo: `${b.icon} ¡Nueva insignia desbloqueada!`,
+              cuerpo: `${me.nombre} consiguió "${BADGE_LABELS[b.id] ?? b.label}" 🎉`,
+            }),
+          }).catch(() => {});
+        }
+      }
+    }
 
     setLoading(false);
   }

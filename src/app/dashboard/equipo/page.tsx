@@ -8,6 +8,7 @@ import type {
   TeamActivityRow,
   TeamClienteRow,
   TeamCommissionRow,
+  TeamInvitadosRow,
   TeamMonthReportRow,
 } from "@/lib/database.types";
 import {
@@ -31,8 +32,9 @@ import { useOnlinePresence } from "@/components/online-presence";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import { exportTeamMonthPdf } from "./export-team-pdf";
-import { Target, Trophy, Flame, AlertTriangle, BarChart3, TrendingUp } from "lucide-react";
+import { Target, Trophy, Flame, AlertTriangle, BarChart3, TrendingUp, Users } from "lucide-react";
 import ProgressBar from "@/components/progress-bar";
+import { BADGE_ICONS } from "@/components/badges";
 
 function initials(nombre: string) {
   return nombre.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -43,7 +45,7 @@ export default function EquipoPage() {
   const [me, setMe] = useState<Profile | null>(null);
   const [rows, setRows] = useState<TeamCommissionRow[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
-  const [todos, setTodos] = useState<Pick<Profile, "id" | "nombre" | "avatar_url" | "last_seen">[]>([]);
+  const [todos, setTodos] = useState<Pick<Profile, "id" | "nombre" | "avatar_url" | "last_seen" | "badges_unlocked">[]>([]);
   const [niveles, setNiveles] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [misPropios, setMisPropios] = useState({ qualified: 0, commission: 0, pendientes: 0 });
@@ -56,9 +58,15 @@ export default function EquipoPage() {
   const [activity, setActivity] = useState<TeamActivityRow[]>([]);
   const [metasEquipo, setMetasEquipo] = useState<MetaEquipo[]>([]);
   const [monthReport, setMonthReport] = useState<TeamMonthReportRow[]>([]);
-  const [metaForm, setMetaForm] = useState({ tipo: "clientes_nuevos" as "clientes_nuevos" | "comision", objetivo: "" });
+  const [invitadosSummary, setInvitadosSummary] = useState<TeamInvitadosRow[]>([]);
+  const [metaForm, setMetaForm] = useState({
+    tipo: "clientes_nuevos" as MetaEquipo["tipo"],
+    objetivo: "",
+  });
   const [guardandoMeta, setGuardandoMeta] = useState(false);
   const [generandoReporte, setGenerandoReporte] = useState(false);
+  const [misInvitados, setMisInvitados] = useState("");
+  const [guardandoInvitados, setGuardandoInvitados] = useState(false);
   const online = useOnlinePresence();
   const notify = useToast();
 
@@ -79,6 +87,7 @@ export default function EquipoPage() {
       { data: avatarRows },
       { data: metasEquipoData },
       { data: monthReportData },
+      { data: invitadosData },
     ] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase.rpc("team_commission_summary", { target_month: mk }),
@@ -94,15 +103,17 @@ export default function EquipoPage() {
         .select("id", { count: "exact", head: true })
         .eq("owner_id", user.id)
         .eq("calificado", false),
-      supabase.from("profiles").select("id, nombre, avatar_url, last_seen").order("nombre"),
+      supabase.from("profiles").select("id, nombre, avatar_url, last_seen, badges_unlocked").order("nombre"),
       supabase.from("metas_equipo").select("*").eq("mes", mk),
       supabase.rpc("team_month_report", { target_month: mk }),
+      supabase.rpc("team_invitados_summary", { target_month: mk }),
     ]);
 
     setMe(profile ?? null);
     setRows(team ?? []);
     setMetasEquipo(metasEquipoData ?? []);
     setMonthReport(monthReportData ?? []);
+    setInvitadosSummary(invitadosData ?? []);
     setTodos(avatarRows ?? []);
     setAvatars(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
     setNiveles((settings?.comision_indirecta as Record<string, number>) ?? {});
@@ -145,11 +156,36 @@ export default function EquipoPage() {
     load();
   }
 
+  async function agregarMisInvitados(e: React.FormEvent) {
+    e.preventDefault();
+    if (!me || !misInvitados || Number(misInvitados) <= 0) return;
+    setGuardandoInvitados(true);
+    const { error } = await supabase
+      .from("invitados_presentacion")
+      .insert({ owner_id: me.id, mes: mk, cantidad: Number(misInvitados) });
+    setGuardandoInvitados(false);
+    if (error) {
+      notify("No se pudo sumar tus invitados", "error");
+      return;
+    }
+    setMisInvitados("");
+    notify(`Sumaste ${misInvitados} invitados a la meta 🎉`);
+    load();
+  }
+
   const totalClientesNuevosMes = monthReport.reduce((s, r) => s + r.clientes_nuevos, 0);
   const totalComisionMes = monthReport.reduce((s, r) => s + r.comision, 0);
+  const totalInvitadosMes = invitadosSummary.reduce((s, r) => s + r.cantidad, 0);
+
+  const METAS_LABEL: Record<MetaEquipo["tipo"], string> = {
+    clientes_nuevos: "Clientes nuevos",
+    comision: "Comisión del equipo",
+    invitados_presentacion: "Invitados a presentación",
+  };
 
   const metasConProgreso = metasEquipo.map((m) => {
-    const actual = m.tipo === "clientes_nuevos" ? totalClientesNuevosMes : totalComisionMes;
+    const actual =
+      m.tipo === "clientes_nuevos" ? totalClientesNuevosMes : m.tipo === "comision" ? totalComisionMes : totalInvitadosMes;
     return { ...m, actual, pct: Math.min(100, Math.round((actual / m.objetivo) * 100)) };
   });
 
@@ -350,21 +386,61 @@ export default function EquipoPage() {
                 <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {metasConProgreso.map((m) => (
                     <div key={m.id} className="rounded-lg border border-line p-3.5">
-                      <div className="mb-1.5 font-semibold">
-                        {m.tipo === "clientes_nuevos" ? "Clientes nuevos" : "Comisión del equipo"}
-                      </div>
+                      <div className="mb-1.5 font-semibold">{METAS_LABEL[m.tipo]}</div>
                       <ProgressBar pct={m.pct} />
                       <div className="mt-1.5 flex items-center justify-between text-[12px]">
                         <span className="text-ink-soft">
-                          {m.tipo === "clientes_nuevos"
-                            ? `${m.actual} de ${m.objetivo}`
-                            : `US$${fmtMoney(m.actual)} de US$${fmtMoney(m.objetivo)}`}
+                          {m.tipo === "comision"
+                            ? `US$${fmtMoney(m.actual)} de US$${fmtMoney(m.objetivo)}`
+                            : `${m.actual} de ${m.objetivo}`}
                         </span>
                         <span className="num font-semibold text-accent">{m.pct}%</span>
                       </div>
+                      {m.tipo === "invitados_presentacion" && invitadosSummary.some((r) => r.cantidad > 0) && (
+                        <div className="mt-3 border-t border-line pt-2.5">
+                          <div className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+                            Quién cuánto aportó
+                          </div>
+                          <div className="flex flex-col gap-1">
+                            {invitadosSummary
+                              .filter((r) => r.cantidad > 0)
+                              .map((r) => (
+                                <div key={r.member_id} className="flex items-center gap-2">
+                                  <Avatar nombre={r.nombre} url={avatars[r.member_id] ?? null} size={20} />
+                                  <span className="flex-1 truncate text-[12px]">{r.nombre}</span>
+                                  <span className="num text-[12px] font-semibold text-ink-soft">{r.cantidad}</span>
+                                </div>
+                              ))}
+                          </div>
+                        </div>
+                      )}
                     </div>
                   ))}
                 </div>
+              )}
+              {metasEquipo.some((m) => m.tipo === "invitados_presentacion") && me && (
+                <form
+                  onSubmit={agregarMisInvitados}
+                  className="mb-4 flex flex-wrap items-end gap-2 border-t border-line pt-3.5"
+                >
+                  <div className="flex flex-col gap-1.5">
+                    <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+                      <Users size={12} className="mr-1 inline" strokeWidth={2} />
+                      Sumar mis invitados a presentación
+                    </label>
+                    <input
+                      type="number"
+                      min={1}
+                      value={misInvitados}
+                      onChange={(e) => setMisInvitados(e.target.value)}
+                      className="input"
+                      placeholder="Ej: 3"
+                    />
+                  </div>
+                  <button type="submit" className="btn-primary" disabled={guardandoInvitados}>
+                    {guardandoInvitados ? "Sumando…" : "Sumar"}
+                  </button>
+                </form>
               )}
               {me?.is_admin && (
                 <form onSubmit={guardarMetaEquipo} className="flex flex-wrap items-end gap-2 border-t border-line pt-3.5">
@@ -377,6 +453,7 @@ export default function EquipoPage() {
                     >
                       <option value="clientes_nuevos">Clientes nuevos</option>
                       <option value="comision">Comisión (USD)</option>
+                      <option value="invitados_presentacion">Invitados a presentación</option>
                     </select>
                   </div>
                   <div className="flex flex-col gap-1.5">
@@ -386,7 +463,7 @@ export default function EquipoPage() {
                       value={metaForm.objetivo}
                       onChange={(e) => setMetaForm({ ...metaForm, objetivo: e.target.value })}
                       className="input"
-                      placeholder={metaForm.tipo === "clientes_nuevos" ? "30" : "2000"}
+                      placeholder={metaForm.tipo === "comision" ? "2000" : "30"}
                     />
                   </div>
                   <button type="submit" className="btn-primary" disabled={guardandoMeta}>
@@ -467,7 +544,26 @@ export default function EquipoPage() {
                           <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-success" />
                         )}
                       </span>
-                      <span className="flex-1 text-[13px] font-semibold">{p.nombre}</span>
+                      <span className="flex-1 min-w-0">
+                        <span className="block truncate text-[13px] font-semibold">{p.nombre}</span>
+                        {(rachaP > 0 || (p.badges_unlocked?.length ?? 0) > 0) && (
+                          <span className="mt-0.5 flex items-center gap-1.5">
+                            {rachaP > 0 && (
+                              <span
+                                className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-bold"
+                                style={{ background: "var(--accent-soft)", color: "var(--accent-ink)" }}
+                              >
+                                🔥 {rachaP}
+                              </span>
+                            )}
+                            {(p.badges_unlocked ?? []).map((bid) => (
+                              <span key={bid} className="text-[12px]" title={bid}>
+                                {BADGE_ICONS[bid] ?? ""}
+                              </span>
+                            ))}
+                          </span>
+                        )}
+                      </span>
                       <span className={`text-[11.5px] ${isOnline ? "font-semibold text-success" : "text-ink-faint"}`}>
                         {isOnline ? "En línea" : lastSeenLabel(p.last_seen)}
                       </span>

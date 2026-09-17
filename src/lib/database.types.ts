@@ -10,6 +10,7 @@ export type Profile = {
   last_seen: string | null;
   accent_color: string | null;
   streak_reminder: boolean;
+  badges_unlocked: string[];
   created_at: string;
 };
 
@@ -206,7 +207,7 @@ export type EventoAsistencia = {
 export type MetaEquipo = {
   id: string;
   mes: string;
-  tipo: "clientes_nuevos" | "comision";
+  tipo: "clientes_nuevos" | "comision" | "invitados_presentacion";
   objetivo: number;
   created_by: string;
   created_at: string;
@@ -218,6 +219,21 @@ export type TeamMonthReportRow = {
   clientes_nuevos: number;
   comision: number;
   ingreso_ars: number;
+};
+
+export type InvitadoPresentacion = {
+  id: string;
+  owner_id: string;
+  fecha: string;
+  mes: string;
+  cantidad: number;
+  created_at: string;
+};
+
+export type TeamInvitadosRow = {
+  member_id: string;
+  nombre: string;
+  cantidad: number;
 };
 
 export type ClienteComentario = {
@@ -305,6 +321,11 @@ export type Database = {
         Partial<MetaEquipo> & { mes: string; tipo: string; objetivo: number; created_by: string },
         Partial<MetaEquipo>
       >;
+      invitados_presentacion: TableDef<
+        InvitadoPresentacion,
+        Partial<InvitadoPresentacion> & { owner_id: string; mes: string; cantidad: number },
+        Partial<InvitadoPresentacion>
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -367,6 +388,10 @@ export type Database = {
       team_month_report: {
         Args: { target_month: string };
         Returns: TeamMonthReportRow[];
+      };
+      team_invitados_summary: {
+        Args: { target_month: string };
+        Returns: TeamInvitadosRow[];
       };
     };
     Enums: Record<string, never>;
