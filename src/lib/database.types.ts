@@ -8,6 +8,8 @@ export type Profile = {
   instagram: string | null;
   tours_seen: string[];
   last_seen: string | null;
+  accent_color: string | null;
+  streak_reminder: boolean;
   created_at: string;
 };
 
@@ -115,7 +117,7 @@ export type TeamClienteRow = {
 export type Notificacion = {
   id: string;
   owner_id: string;
-  tipo: "cliente_viejo" | "admin" | "inactividad" | "celebracion";
+  tipo: "cliente_viejo" | "admin" | "inactividad" | "celebracion" | "racha_riesgo";
   titulo: string;
   cuerpo: string;
   cliente_id: string | null;
@@ -155,6 +157,13 @@ export type Broadcast = {
   from_nombre: string;
   titulo: string;
   cuerpo: string;
+  created_at: string;
+};
+
+export type BroadcastReaccion = {
+  broadcast_id: string;
+  owner_id: string;
+  emoji: string;
   created_at: string;
 };
 
@@ -271,6 +280,11 @@ export type Database = {
         Partial<Broadcast> & { from_id: string; from_nombre: string; titulo: string; cuerpo: string },
         Partial<Broadcast>
       >;
+      broadcast_reacciones: TableDef<
+        BroadcastReaccion,
+        Partial<BroadcastReaccion> & { broadcast_id: string; owner_id: string; emoji: string },
+        Partial<BroadcastReaccion>
+      >;
       eventos_calendario: TableDef<
         EventoCalendario,
         Partial<EventoCalendario> & { created_by: string; titulo: string; fecha_hora: string },
@@ -331,6 +345,10 @@ export type Database = {
         Returns: TeamActivityRow[];
       };
       scan_inactivos_cron: {
+        Args: { p_secret: string };
+        Returns: { owner_id: string; titulo: string; cuerpo: string }[];
+      };
+      scan_streak_risk_cron: {
         Args: { p_secret: string };
         Returns: { owner_id: string; titulo: string; cuerpo: string }[];
       };

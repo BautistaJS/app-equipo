@@ -3,7 +3,9 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
-import { computeStreak, fmtDate, streakBadge } from "@/lib/utils";
+import { computeStreak, fmtDate, longestStreakInWindow } from "@/lib/utils";
+import StreakFlame from "@/components/streak-flame";
+import Badges, { buildBadges } from "@/components/badges";
 import { getExistingPushSubscription, pushSupported, subscribeToPush, unsubscribeFromPush } from "@/lib/push";
 import { notifSoundEnabled, playNotifSound, setNotifSoundEnabled } from "@/lib/sound";
 import Avatar from "@/components/avatar";
@@ -25,6 +27,11 @@ export default function PerfilPage() {
   const [pushSubscribed, setPushSubscribed] = useState(false);
   const [pushBusy, setPushBusy] = useState(false);
   const [streak, setStreak] = useState(0);
+  const [badges, setBadges] = useState<ReturnType<typeof buildBadges>>([]);
+  const [streakReminder, setStreakReminder] = useState(false);
+  const [savingReminder, setSavingReminder] = useState(false);
+
+  const ACCENT_PRESETS = ["#2e6e5c", "#3b6fc4", "#b6812e", "#7c5cc4", "#c2703a", "#c14f74", "#2f9e8f"];
 
   const [soundOn, setSoundOn] = useState(true);
   useEffect(() => {
@@ -48,6 +55,7 @@ export default function PerfilPage() {
     setProfile(me ?? null);
     if (me) {
       setForm({ nombre: me.nombre, bio: me.bio ?? "", instagram: me.instagram ?? "" });
+      setStreakReminder(me.streak_reminder ?? false);
       if (me.referred_by) {
         const { data: ref } = await supabase.from("profiles").select("*").eq("id", me.referred_by).maybeSingle();
         setReferrer(ref ?? null);
@@ -64,8 +72,36 @@ export default function PerfilPage() {
       setPushPermission("unsupported");
     }
 
-    const { data: activity } = await supabase.rpc("team_activity_summary");
-    setStreak(computeStreak((activity ?? []).filter((a) => a.member_id === user.id).map((a) => a.activity_date)));
+    const [{ data: activity }, { count: totalClientes }, { count: calificados }, { data: metas }, { data: suenos }] =
+      await Promise.all([
+        supabase.rpc("team_activity_summary"),
+        supabase.from("clientes").select("id", { count: "exact", head: true }).eq("owner_id", user.id),
+        supabase
+          .from("clientes")
+          .select("id", { count: "exact", head: true })
+          .eq("owner_id", user.id)
+          .eq("calificado", true),
+        supabase.from("metas").select("titulo, monto_objetivo").eq("owner_id", user.id),
+        supabase.from("finanzas").select("categoria, monto").eq("owner_id", user.id).eq("tipo", "sueno"),
+      ]);
+
+    const misFechas = (activity ?? []).filter((a) => a.member_id === user.id).map((a) => a.activity_date);
+    setStreak(computeStreak(misFechas));
+
+    const metaCumplida = (metas ?? []).some((m) => {
+      const ahorrado = (suenos ?? [])
+        .filter((s) => s.categoria === m.titulo)
+        .reduce((s, x) => s + Number(x.monto || 0), 0);
+      return ahorrado >= m.monto_objetivo;
+    });
+    setBadges(
+      buildBadges({
+        totalClientes: totalClientes ?? 0,
+        calificados: calificados ?? 0,
+        bestStreak: longestStreakInWindow(misFechas),
+        metaCumplida,
+      }),
+    );
 
     setLoading(false);
   }
@@ -110,6 +146,21 @@ export default function PerfilPage() {
     setPushBusy(false);
   }
 
+  async function elegirColor(color: string | null) {
+    if (!profile) return;
+    setProfile({ ...profile, accent_color: color });
+    await supabase.from("profiles").update({ accent_color: color }).eq("id", profile.id);
+  }
+
+  async function toggleStreakReminder() {
+    if (!profile) return;
+    const next = !streakReminder;
+    setStreakReminder(next);
+    setSavingReminder(true);
+    await supabase.from("profiles").update({ streak_reminder: next }).eq("id", profile.id);
+    setSavingReminder(false);
+  }
+
   if (loading) {
     return (
       <section className="animate-in">
@@ -136,8 +187,12 @@ export default function PerfilPage() {
         <div className="mt-1 text-[13px] text-ink-soft">Tus datos, visibles para el resto del equipo</div>
       </div>
 
-      <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+      <div
+        className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]"
+        style={profile.accent_color ? { borderTop: `3px solid ${profile.accent_color}` } : undefined}
+      >
         <div className="mb-5 flex items-center gap-4">
+          <StreakFlame streak={streak} size={44} />
           <AvatarUpload
             userId={profile.id}
             nombre={profile.nombre}
@@ -151,11 +206,6 @@ export default function PerfilPage() {
               {profile.is_admin && (
                 <span className="flex-none rounded-full bg-accent-soft px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent">
                   Admin
-                </span>
-              )}
-              {streak > 0 && (
-                <span className="flex-none rounded-full bg-warn-soft px-1.5 py-0.5 text-[10px] font-bold text-warn">
-                  {streakBadge(streak)} {streak} día{streak === 1 ? "" : "s"} de racha
                 </span>
               )}
             </div>
@@ -214,6 +264,28 @@ export default function PerfilPage() {
               </a>
             )}
           </Field>
+          <Field label="Tu color — tu firma en la app">
+            <div className="flex flex-wrap items-center gap-2">
+              {ACCENT_PRESETS.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => elegirColor(c)}
+                  title={c}
+                  className="h-7 w-7 flex-none rounded-full"
+                  style={{
+                    background: c,
+                    boxShadow: profile.accent_color === c ? "0 0 0 2px var(--surface), 0 0 0 4px var(--ink)" : undefined,
+                  }}
+                />
+              ))}
+              {profile.accent_color && (
+                <button type="button" onClick={() => elegirColor(null)} className="text-[11.5px] font-semibold text-ink-faint">
+                  Quitar
+                </button>
+              )}
+            </div>
+          </Field>
           <div className="mt-1 flex items-center justify-end gap-3">
             {savedOk && <span className="text-[12px] font-semibold text-success">Guardado ✓</span>}
             <button type="submit" className="btn-primary" disabled={saving}>
@@ -221,6 +293,12 @@ export default function PerfilPage() {
             </button>
           </div>
         </form>
+      </div>
+
+      <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+        <h3 className="mb-1 text-[15px] font-semibold">Insignias</h3>
+        <p className="mb-3.5 text-[12.5px] text-ink-soft">Logros que vas desbloqueando — no se pierden si tu racha se corta.</p>
+        <Badges badges={badges} />
       </div>
 
       <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
@@ -271,6 +349,25 @@ export default function PerfilPage() {
           </span>
           <button onClick={toggleSound} className={soundOn ? "btn-ghost" : "btn-primary"}>
             {soundOn ? "Silenciar" : "Activar"}
+          </button>
+        </div>
+      </div>
+
+      <div className="mt-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+        <h3 className="mb-1 text-[15px] font-semibold">🔥 Aviso de racha en riesgo</h3>
+        <p className="mb-3.5 text-[12.5px] text-ink-soft">
+          Si a las 22hs todavía no cargaste actividad hoy, te mandamos un push para que no pierdas la racha.
+        </p>
+        <div className="flex items-center justify-between rounded-lg border border-line px-3.5 py-2.5">
+          <span className="text-[13px]">
+            {streakReminder ? (
+              <span className="font-semibold text-success">Activado</span>
+            ) : (
+              <span className="text-ink-soft">Desactivado</span>
+            )}
+          </span>
+          <button onClick={toggleStreakReminder} disabled={savingReminder} className={streakReminder ? "btn-ghost" : "btn-primary"}>
+            {savingReminder ? "…" : streakReminder ? "Desactivar" : "Activar"}
           </button>
         </div>
       </div>

@@ -427,10 +427,13 @@ export default function EquipoPage() {
               <div className="flex flex-col">
                 {todos.map((p) => {
                   const isOnline = online.some((u) => u.id === p.id);
+                  const esLider = leaderboardNuevos[0]?.owner_id === p.id && leaderboardNuevos[0].count > 0;
+                  const rachaP = rachas.find((r) => r.member_id === p.id)?.streak ?? 0;
+                  const frame = esLider ? "leader" : rachaP >= 3 ? "streak" : null;
                   return (
                     <div key={p.id} className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0">
                       <span className="relative flex-none">
-                        <Avatar nombre={p.nombre} url={p.avatar_url} size={26} />
+                        <Avatar nombre={p.nombre} url={p.avatar_url} size={26} frame={frame} />
                         {isOnline && (
                           <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-success" />
                         )}

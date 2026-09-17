@@ -133,6 +133,26 @@ export function computeStreak(datesISO: string[]): number {
   return streak;
 }
 
+/** Racha más larga dentro de una lista de fechas (no necesariamente la actual) — para insignias tipo "llegaste a 30 días" que no se pierden cuando la racha se corta. */
+export function longestStreakInWindow(datesISO: string[]): number {
+  const sorted = Array.from(new Set(datesISO)).sort();
+  let best = 0;
+  let current = 0;
+  let prev: Date | null = null;
+  for (const d of sorted) {
+    const day = new Date(d + "T00:00:00");
+    if (prev) {
+      const diffDays = Math.round((day.getTime() - prev.getTime()) / (24 * 60 * 60 * 1000));
+      current = diffDays === 1 ? current + 1 : 1;
+    } else {
+      current = 1;
+    }
+    best = Math.max(best, current);
+    prev = day;
+  }
+  return best;
+}
+
 export function daysSince(dateISO: string | null | undefined): number | null {
   if (!dateISO) return null;
   const d = new Date(dateISO.slice(0, 10) + "T00:00:00");
