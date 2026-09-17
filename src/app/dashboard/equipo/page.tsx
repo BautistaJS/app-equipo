@@ -40,6 +40,7 @@ import { exportTeamMonthPdf } from "./export-team-pdf";
 import { Target, Trophy, Flame, AlertTriangle, BarChart3, TrendingUp, Users, Star } from "lucide-react";
 import ProgressBar from "@/components/progress-bar";
 import { BADGE_ICONS } from "@/components/badges";
+import { nivelEquipoForPuntos, nivelForPuntos } from "@/lib/niveles";
 
 function initials(nombre: string) {
   return nombre.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
@@ -595,6 +596,35 @@ export default function EquipoPage() {
             </div>
           )}
 
+          {puntosEquipo.length > 0 &&
+            (() => {
+              const totalEquipo = puntosEquipo.reduce((s, r) => s + r.puntos, 0);
+              const { actual, siguiente } = nivelEquipoForPuntos(totalEquipo);
+              const pct = siguiente
+                ? Math.min(100, Math.round(((totalEquipo - actual.min) / (siguiente.min - actual.min)) * 100))
+                : 100;
+              return (
+                <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+                  <div className="mb-2.5 flex items-center gap-2">
+                    <span className="text-[22px]">{actual.icon}</span>
+                    <div>
+                      <div className="text-[15px] font-semibold">Nivel del equipo: {actual.nombre}</div>
+                      <div className="text-[11.5px] text-ink-faint">
+                        Suma de los puntos de todos — {totalEquipo.toLocaleString("es-AR")} en total
+                      </div>
+                    </div>
+                  </div>
+                  <ProgressBar pct={pct} />
+                  {siguiente && (
+                    <div className="mt-1.5 text-right text-[11px] text-ink-faint">
+                      {totalEquipo.toLocaleString("es-AR")}/{siguiente.min.toLocaleString("es-AR")} para{" "}
+                      {siguiente.icon} {siguiente.nombre}
+                    </div>
+                  )}
+                </div>
+              );
+            })()}
+
           {puntosEquipo.length > 0 && (
             <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
@@ -617,6 +647,9 @@ export default function EquipoPage() {
                     <ProfileLink id={r.member_id} className="flex min-w-0 flex-1 items-center gap-2.5">
                       <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
                       <span className="truncate text-[13px] font-semibold">{r.nombre}</span>
+                      <span className="flex-none text-[13px]" title={nivelForPuntos(r.puntos).actual.nombre}>
+                        {nivelForPuntos(r.puntos).actual.icon}
+                      </span>
                     </ProfileLink>
                     <span className="num flex-none text-[13px] font-bold" style={{ color: "#b9791a" }}>
                       ⭐ {r.puntos.toLocaleString("es-AR")}

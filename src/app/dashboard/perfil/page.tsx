@@ -2,8 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Profile } from "@/lib/database.types";
+import type { Profile, TeamPuntosRow } from "@/lib/database.types";
 import { computeStreak, currentMonthKey, fmtDate, longestStreakInWindow, monthLabel } from "@/lib/utils";
+import { nivelForPuntos } from "@/lib/niveles";
 import { celebrarRecordPersonal, logInsigniaEvento } from "@/lib/celebrations";
 import StreakFlame from "@/components/streak-flame";
 import Badges, { BADGE_ICONS, BADGE_LABELS, buildBadges } from "@/components/badges";
@@ -47,6 +48,7 @@ export default function PerfilPage() {
   const [streakReminder, setStreakReminder] = useState(false);
   const [savingReminder, setSavingReminder] = useState(false);
   const [puntos, setPuntos] = useState(0);
+  const [puntosDetalle, setPuntosDetalle] = useState<TeamPuntosRow | null>(null);
   const [mejorMes, setMejorMes] = useState<{ label: string; count: number } | null>(null);
   const [mejorRachaLifetime, setMejorRachaLifetime] = useState(0);
   const [misiones, setMisiones] = useState<{ id: string; label: string; done: boolean }[]>([]);
@@ -109,9 +111,9 @@ export default function PerfilPage() {
       { data: calificadosMeses },
       { data: metas },
       { data: suenos },
-      { data: invitadosMios },
       { data: metaPersonalData },
       { count: cargadosEsteMes },
+      { data: puntosTodos },
     ] = await Promise.all([
       supabase.rpc("team_activity_summary"),
       supabase.from("clientes").select("id", { count: "exact", head: true }).eq("owner_id", user.id),
@@ -124,7 +126,6 @@ export default function PerfilPage() {
       supabase.from("clientes").select("mes_calificacion").eq("owner_id", user.id).eq("calificado", true),
       supabase.from("metas").select("titulo, monto_objetivo").eq("owner_id", user.id),
       supabase.from("finanzas").select("categoria, monto").eq("owner_id", user.id).eq("tipo", "sueno"),
-      supabase.from("invitados_presentacion").select("cantidad").eq("owner_id", user.id),
       supabase.from("metas_personales").select("*").eq("owner_id", user.id).eq("mes", mk).maybeSingle(),
       supabase
         .from("clientes")
@@ -132,6 +133,7 @@ export default function PerfilPage() {
         .eq("owner_id", user.id)
         .gte("fecha", `${mk}-01`)
         .lt("fecha", siguienteMes),
+      supabase.rpc("team_puntos"),
     ]);
 
     const porMes = new Map<string, number>();
@@ -180,11 +182,9 @@ export default function PerfilPage() {
     });
     setBadges(nuevasBadges);
 
-    const invitadosTotal = (invitadosMios ?? []).reduce((s, i) => s + Number(i.cantidad || 0), 0);
-    const insigniasCount = nuevasBadges.filter((b) => b.unlocked).length;
-    setPuntos(
-      (calificadosMeses ?? []).length * 10 + misFechas.length * 2 + invitadosTotal * 3 + insigniasCount * 25,
-    );
+    const miPuntos = (puntosTodos ?? []).find((p) => p.member_id === user.id) ?? null;
+    setPuntosDetalle(miPuntos);
+    setPuntos(miPuntos?.puntos ?? 0);
 
     const candidatas = [
       { id: "diez_clientes", actual: calificadosN, objetivo: 10 },
@@ -390,6 +390,9 @@ export default function PerfilPage() {
               >
                 ⭐ {puntos.toLocaleString("es-AR")} puntos
               </span>
+              <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-soft">
+                {nivelForPuntos(puntos).actual.icon} {nivelForPuntos(puntos).actual.nombre}
+              </span>
               {mejorMes && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-soft">
                   🏆 Mejor mes: {mejorMes.label} ({mejorMes.count})
@@ -478,6 +481,95 @@ export default function PerfilPage() {
             </button>
           </div>
           </form>
+        </div>
+      </div>
+
+      <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+        <h3 className="mb-1 text-[15px] font-semibold">🎮 Puntos</h3>
+        <p className="mb-3.5 text-[12.5px] text-ink-soft">
+          Cómo se ganan y de dónde sale tu número — nunca baja, solo suma.
+        </p>
+
+        <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-line bg-surface-2 p-3.5">
+          <div className="flex items-center gap-2">
+            <span className="text-[20px]">{nivelForPuntos(puntos).actual.icon}</span>
+            <div>
+              <div className="text-[13px] font-semibold">{nivelForPuntos(puntos).actual.nombre}</div>
+              <div className="text-[11px] text-ink-faint">{puntos.toLocaleString("es-AR")} puntos</div>
+            </div>
+          </div>
+          {nivelForPuntos(puntos).siguiente && (
+            <div className="w-[130px] flex-none">
+              <div className="mb-1 text-right text-[10.5px] text-ink-faint">
+                {puntos.toLocaleString("es-AR")}/{nivelForPuntos(puntos).siguiente!.min.toLocaleString("es-AR")} para{" "}
+                {nivelForPuntos(puntos).siguiente!.nombre}
+              </div>
+              <ProgressBar
+                pct={Math.min(
+                  100,
+                  Math.round(
+                    ((puntos - nivelForPuntos(puntos).actual.min) /
+                      (nivelForPuntos(puntos).siguiente!.min - nivelForPuntos(puntos).actual.min)) *
+                      100,
+                  ),
+                )}
+              />
+            </div>
+          )}
+        </div>
+
+        {puntosDetalle && (
+          <div className="mb-4 flex flex-col gap-1.5 text-[12.5px]">
+            <div className="flex items-center justify-between">
+              <span className="text-ink-soft">
+                Clientes calificados: <span className="num font-semibold text-ink">{puntosDetalle.calificados}</span> × 10
+              </span>
+              <span className="num font-semibold">{puntosDetalle.calificados * 10}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-ink-soft">
+                Días activos: <span className="num font-semibold text-ink">{puntosDetalle.dias_activos}</span> × 2
+                {puntosDetalle.multiplicador > 1 && ` × ${puntosDetalle.multiplicador}`}
+              </span>
+              <span className="num font-semibold">
+                {Math.round(puntosDetalle.dias_activos * 2 * puntosDetalle.multiplicador)}
+              </span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-ink-soft">
+                Días combo (2+ tipos el mismo día): <span className="num font-semibold text-ink">{puntosDetalle.dias_combo}</span> × 5
+              </span>
+              <span className="num font-semibold">{puntosDetalle.dias_combo * 5}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-ink-soft">
+                Invitados aportados: <span className="num font-semibold text-ink">{puntosDetalle.invitados}</span> × 3
+              </span>
+              <span className="num font-semibold">{puntosDetalle.invitados * 3}</span>
+            </div>
+            <div className="flex items-center justify-between">
+              <span className="text-ink-soft">
+                Insignias: <span className="num font-semibold text-ink">{puntosDetalle.insignias}</span> × 25
+              </span>
+              <span className="num font-semibold">{puntosDetalle.insignias * 25}</span>
+            </div>
+            <div className="mt-1 flex items-center justify-between border-t border-line pt-1.5 font-bold">
+              <span>Total</span>
+              <span className="num text-accent">{puntos.toLocaleString("es-AR")}</span>
+            </div>
+          </div>
+        )}
+
+        <div className="border-t border-line pt-3.5">
+          <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Reglas</p>
+          <ul className="flex flex-col gap-1 text-[12px] text-ink-soft">
+            <li>• Cliente calificado = 10 puntos</li>
+            <li>• Día con actividad (cliente, finanza, ingreso o invitado) = 2 puntos</li>
+            <li>• Multiplicador permanente por tu mejor racha: ×1.5 desde 7 días, ×2 desde 30 días</li>
+            <li>• Día combo (cargaste 2 o más tipos de dato el mismo día) = +5 puntos extra</li>
+            <li>• Invitado a presentación aportado = 3 puntos</li>
+            <li>• Insignia desbloqueada = 25 puntos</li>
+          </ul>
         </div>
       </div>
 

@@ -280,6 +280,12 @@ export type TeamPuntosRow = {
   member_id: string;
   nombre: string;
   avatar_url: string | null;
+  calificados: number;
+  dias_activos: number;
+  dias_combo: number;
+  invitados: number;
+  insignias: number;
+  multiplicador: number;
   puntos: number;
 };
 
