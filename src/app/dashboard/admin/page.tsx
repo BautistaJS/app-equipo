@@ -26,6 +26,13 @@ export default function AdminPage() {
   const [broadcastOk, setBroadcastOk] = useState(false);
   const [broadcastError, setBroadcastError] = useState<string | null>(null);
 
+  const [privadoDestinatarios, setPrivadoDestinatarios] = useState<string[]>([]);
+  const [privadoTitulo, setPrivadoTitulo] = useState("");
+  const [privadoCuerpo, setPrivadoCuerpo] = useState("");
+  const [privadoSending, setPrivadoSending] = useState(false);
+  const [privadoOk, setPrivadoOk] = useState(false);
+  const [privadoError, setPrivadoError] = useState<string | null>(null);
+
   const [adminError, setAdminError] = useState<string | null>(null);
   const [changingId, setChangingId] = useState<string | null>(null);
   const notify = useToast();
@@ -121,6 +128,39 @@ export default function AdminPage() {
     }
   }
 
+  function toggleDestinatario(id: string) {
+    setPrivadoDestinatarios((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+  }
+
+  async function sendPrivado(e: React.FormEvent) {
+    e.preventDefault();
+    if (!privadoTitulo.trim() || !privadoCuerpo.trim() || privadoDestinatarios.length === 0) return;
+    setPrivadoSending(true);
+    setPrivadoOk(false);
+    setPrivadoError(null);
+    const res = await fetch("/api/push/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scope: "privado",
+        titulo: privadoTitulo.trim(),
+        cuerpo: privadoCuerpo.trim(),
+        targetIds: privadoDestinatarios,
+      }),
+    });
+    setPrivadoSending(false);
+    if (res.ok) {
+      setPrivadoTitulo("");
+      setPrivadoCuerpo("");
+      setPrivadoDestinatarios([]);
+      setPrivadoOk(true);
+      setTimeout(() => setPrivadoOk(false), 3000);
+    } else {
+      const b = await res.json().catch(() => null);
+      setPrivadoError(b?.error ?? "No se pudo enviar el aviso.");
+    }
+  }
+
   async function toggleAdmin(m: Profile) {
     setAdminError(null);
     setChangingId(m.id);
@@ -201,6 +241,63 @@ export default function AdminPage() {
             {broadcastOk && <span className="text-[12px] font-semibold text-success">Enviado ✓</span>}
             <button type="submit" className="btn-primary" disabled={broadcastSending}>
               {broadcastSending ? "Enviando…" : "Enviar a todo el equipo"}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+        <div className="border-b border-line p-[18px]">
+          <h3 className="text-[15px] font-semibold">Aviso privado</h3>
+          <div className="mt-0.5 text-[12px] text-ink-soft">
+            Le llega solo a quien elijas, no a todo el equipo — no queda en el historial público.
+          </div>
+        </div>
+        <form onSubmit={sendPrivado} className="flex flex-col gap-2.5 p-[18px]">
+          <div>
+            <label className="mb-1.5 block text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+              Destinatarios
+            </label>
+            <div className="flex flex-wrap gap-1.5">
+              {miembros.map((m) => {
+                const selected = privadoDestinatarios.includes(m.id);
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    onClick={() => toggleDestinatario(m.id)}
+                    className={`rounded-full border px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                      selected ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-soft hover:bg-surface-2"
+                    }`}
+                  >
+                    {m.nombre}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+          <input
+            value={privadoTitulo}
+            onChange={(e) => setPrivadoTitulo(e.target.value)}
+            placeholder="Título — ej: Cliente pendiente de calificar"
+            required
+            className="input"
+          />
+          <textarea
+            value={privadoCuerpo}
+            onChange={(e) => setPrivadoCuerpo(e.target.value)}
+            placeholder="Mensaje…"
+            required
+            rows={3}
+            className="input resize-none"
+          />
+          {privadoError && <p className="text-[12px] text-danger">{privadoError}</p>}
+          <div className="flex items-center justify-end gap-3">
+            {privadoOk && <span className="text-[12px] font-semibold text-success">Enviado ✓</span>}
+            <button type="submit" className="btn-primary" disabled={privadoSending || privadoDestinatarios.length === 0}>
+              {privadoSending
+                ? "Enviando…"
+                : `Enviar a ${privadoDestinatarios.length || ""} ${privadoDestinatarios.length === 1 ? "persona" : "personas"}`.trim()}
             </button>
           </div>
         </form>

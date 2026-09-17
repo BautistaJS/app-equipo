@@ -16,11 +16,13 @@ export async function POST(req: Request) {
   const scope = body?.scope;
   const titulo = typeof body?.titulo === "string" ? body.titulo : "";
   const cuerpo = typeof body?.cuerpo === "string" ? body.cuerpo : "";
+  const targetIds: string[] = Array.isArray(body?.targetIds) ? body.targetIds.filter((v: unknown) => typeof v === "string") : [];
 
   if (
-    (scope !== "self" && scope !== "broadcast" && scope !== "celebracion") ||
+    (scope !== "self" && scope !== "broadcast" && scope !== "celebracion" && scope !== "privado") ||
     !titulo.trim() ||
-    !cuerpo.trim()
+    !cuerpo.trim() ||
+    (scope === "privado" && targetIds.length === 0)
   ) {
     return NextResponse.json({ error: "Datos inválidos" }, { status: 400 });
   }
@@ -45,6 +47,15 @@ export async function POST(req: Request) {
     });
     if (rpcError) return NextResponse.json({ error: rpcError.message }, { status: 403 });
     const { data } = await supabase.rpc("get_all_push_subscriptions_public");
+    subs = data ?? [];
+  } else if (scope === "privado") {
+    const { error: rpcError } = await supabase.rpc("notify_users", {
+      target_ids: targetIds,
+      p_titulo: titulo,
+      p_cuerpo: cuerpo,
+    });
+    if (rpcError) return NextResponse.json({ error: rpcError.message }, { status: 403 });
+    const { data } = await supabase.rpc("get_push_subscriptions_for_targets", { target_ids: targetIds });
     subs = data ?? [];
   } else {
     const { data } = await supabase

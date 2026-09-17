@@ -393,6 +393,14 @@ export type Database = {
         Args: { target_month: string };
         Returns: TeamInvitadosRow[];
       };
+      notify_users: {
+        Args: { target_ids: string[]; p_titulo: string; p_cuerpo: string };
+        Returns: undefined;
+      };
+      get_push_subscriptions_for_targets: {
+        Args: { target_ids: string[] };
+        Returns: PushSubscriptionForSend[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;
