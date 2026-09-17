@@ -10,6 +10,7 @@ import type {
   TeamCommissionRow,
   TeamInvitadosRow,
   TeamMonthReportRow,
+  TeamPuntosRow,
 } from "@/lib/database.types";
 import {
   computeStreak,
@@ -33,7 +34,7 @@ import { useOnlinePresence } from "@/components/online-presence";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import { exportTeamMonthPdf } from "./export-team-pdf";
-import { Target, Trophy, Flame, AlertTriangle, BarChart3, TrendingUp, Users } from "lucide-react";
+import { Target, Trophy, Flame, AlertTriangle, BarChart3, TrendingUp, Users, Star } from "lucide-react";
 import ProgressBar from "@/components/progress-bar";
 import { BADGE_ICONS } from "@/components/badges";
 
@@ -60,6 +61,7 @@ export default function EquipoPage() {
   const [metasEquipo, setMetasEquipo] = useState<MetaEquipo[]>([]);
   const [monthReport, setMonthReport] = useState<TeamMonthReportRow[]>([]);
   const [invitadosSummary, setInvitadosSummary] = useState<TeamInvitadosRow[]>([]);
+  const [puntosEquipo, setPuntosEquipo] = useState<TeamPuntosRow[]>([]);
   const [metaForm, setMetaForm] = useState({
     tipo: "clientes_nuevos" as MetaEquipo["tipo"],
     objetivo: "",
@@ -89,6 +91,7 @@ export default function EquipoPage() {
       { data: metasEquipoData },
       { data: monthReportData },
       { data: invitadosData },
+      { data: puntosData },
     ] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase.rpc("team_commission_summary", { target_month: mk }),
@@ -108,6 +111,7 @@ export default function EquipoPage() {
       supabase.from("metas_equipo").select("*").eq("mes", mk),
       supabase.rpc("team_month_report", { target_month: mk }),
       supabase.rpc("team_invitados_summary", { target_month: mk }),
+      supabase.rpc("team_puntos"),
     ]);
 
     setMe(profile ?? null);
@@ -115,6 +119,7 @@ export default function EquipoPage() {
     setMetasEquipo(metasEquipoData ?? []);
     setMonthReport(monthReportData ?? []);
     setInvitadosSummary(invitadosData ?? []);
+    setPuntosEquipo(puntosData ?? []);
     setTodos(avatarRows ?? []);
     setAvatars(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
     setNiveles((settings?.comision_indirecta as Record<string, number>) ?? {});
@@ -571,6 +576,36 @@ export default function EquipoPage() {
                     </div>
                   );
                 })}
+              </div>
+            </div>
+          )}
+
+          {puntosEquipo.length > 0 && (
+            <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+              <div className="border-b border-line p-[18px]">
+                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+                  <Star size={16} strokeWidth={2} /> Puntos del equipo
+                </h3>
+                <div className="mt-0.5 text-[12px] text-ink-soft">
+                  Clientes calificados, días activos, invitados aportados e insignias — nunca bajan
+                </div>
+              </div>
+              <div className="flex flex-col">
+                {puntosEquipo.map((r, i) => (
+                  <div
+                    key={r.member_id}
+                    className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
+                  >
+                    <span className="w-6 flex-none text-center text-[14px]">
+                      {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
+                    </span>
+                    <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
+                    <span className="flex-1 truncate text-[13px] font-semibold">{r.nombre}</span>
+                    <span className="num text-[13px] font-bold" style={{ color: "#b9791a" }}>
+                      ⭐ {r.puntos.toLocaleString("es-AR")}
+                    </span>
+                  </div>
+                ))}
               </div>
             </div>
           )}

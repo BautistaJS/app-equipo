@@ -253,6 +253,13 @@ export type TeamInvitadosRow = {
   cantidad: number;
 };
 
+export type TeamPuntosRow = {
+  member_id: string;
+  nombre: string;
+  avatar_url: string | null;
+  puntos: number;
+};
+
 export type ClienteComentario = {
   id: string;
   cliente_id: string;
@@ -431,6 +438,10 @@ export type Database = {
       log_evento_equipo: {
         Args: { p_tipo: string; p_titulo: string; p_cuerpo: string; p_actor_nombre: string };
         Returns: undefined;
+      };
+      team_puntos: {
+        Args: Record<string, never>;
+        Returns: TeamPuntosRow[];
       };
     };
     Enums: Record<string, never>;
