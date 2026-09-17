@@ -12,12 +12,15 @@ export default function StreakFlame({ streak, size = 40 }: { streak: number; siz
   return (
     <div className="flex flex-col items-center gap-0.5" title={`${streak} día${streak === 1 ? "" : "s"} de racha`}>
       <div
-        className="flex items-center justify-center rounded-full"
-        style={{
-          width: size,
-          height: size,
-          boxShadow: t.glow !== "transparent" ? `0 0 ${size * 0.5}px ${t.glow}` : undefined,
-        }}
+        className={`flex items-center justify-center rounded-full ${t.glow !== "transparent" ? "flame-pulse" : ""}`}
+        style={
+          {
+            width: size,
+            height: size,
+            "--flame-glow-size": `${size * 0.5}px`,
+            "--flame-glow-color": t.glow,
+          } as React.CSSProperties
+        }
       >
         <svg
           viewBox="0 0 24 24"

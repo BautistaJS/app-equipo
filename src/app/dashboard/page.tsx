@@ -55,6 +55,7 @@ function lastNMonthKeys(n: number) {
 export default function ResumenPage() {
   const supabase = createClient();
   const [userId, setUserId] = useState<string | null>(null);
+  const [miNombre, setMiNombre] = useState<string | null>(null);
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [finanzas, setFinanzas] = useState<Finanza[]>([]);
   const [ingresos, setIngresos] = useState<Ingreso[]>([]);
@@ -101,7 +102,7 @@ export default function ResumenPage() {
         .order("created_at", { ascending: false })
         .limit(5),
       supabase.rpc("team_activity_summary"),
-      supabase.from("profiles").select("id, avatar_url"),
+      supabase.from("profiles").select("id, nombre, avatar_url"),
     ]);
     setClientes(c ?? []);
     setFinanzas(f ?? []);
@@ -112,6 +113,7 @@ export default function ResumenPage() {
     setReferidos(refs ?? []);
     setActivity(activityData ?? []);
     setAvatarsMap(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
+    setMiNombre((avatarRows ?? []).find((p) => p.id === user.id)?.nombre?.split(" ")[0] ?? null);
     setLoading(false);
   }
 
@@ -190,6 +192,34 @@ export default function ResumenPage() {
 
   const inactivos = rachas.filter((r) => r.diasSinActividad != null && r.diasSinActividad >= 7);
 
+  const saludo = useMemo(() => {
+    const hora = new Date().getHours();
+    const base = hora < 12 ? "Buen día" : hora < 20 ? "Buenas tardes" : "Buenas noches";
+    if (!miNombre) return { base, detalle: null as string | null };
+
+    const ayer = new Date();
+    ayer.setDate(ayer.getDate() - 1);
+    const y = ayer.getFullYear();
+    const m = String(ayer.getMonth() + 1).padStart(2, "0");
+    const d = String(ayer.getDate()).padStart(2, "0");
+    const ayerLocalISO = `${y}-${m}-${d}`;
+    const clientesAyer = clientes.filter((c) => c.fecha === ayerLocalISO).length;
+
+    const miStreak = rachas.find((r) => r.member_id === userId)?.streak ?? 0;
+
+    const partes: string[] = [];
+    if (clientesAyer > 0) {
+      partes.push(`ayer cargaste ${clientesAyer} cliente${clientesAyer === 1 ? "" : "s"} nuevo${clientesAyer === 1 ? "" : "s"}`);
+    }
+    if (miStreak > 0) {
+      partes.push(`hoy podés superar tu racha de ${miStreak} día${miStreak === 1 ? "" : "s"} 🔥`);
+    } else {
+      partes.push("arrancá tu racha hoy 🔥");
+    }
+
+    return { base, detalle: partes.join(" — ") };
+  }, [miNombre, clientes, rachas, userId]);
+
   const ultimosClientes = useMemo(
     () =>
       clientes
@@ -263,14 +293,18 @@ export default function ResumenPage() {
       />
       <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h2 className="font-display text-[26px] font-semibold">Resumen</h2>
+          <h2 className="font-display text-[26px] font-semibold">
+            {saludo.base}
+            {miNombre ? `, ${miNombre}` : ""} 👋
+          </h2>
           <div className="mt-1 text-[13px] text-ink-soft">
-            {new Date().toLocaleDateString("es-AR", {
-              weekday: "long",
-              day: "numeric",
-              month: "long",
-              year: "numeric",
-            })}
+            {saludo.detalle ??
+              new Date().toLocaleDateString("es-AR", {
+                weekday: "long",
+                day: "numeric",
+                month: "long",
+                year: "numeric",
+              })}
           </div>
           <div className="mt-2.5 inline-flex max-w-[520px] items-start gap-2 rounded-lg border border-accent/25 bg-accent-soft px-3 py-2">
             <span className="flex-none text-[12.5px]">✨</span>

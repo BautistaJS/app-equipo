@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Profile, TeamPuntosRow } from "@/lib/database.types";
 import { computeStreak, currentMonthKey, fmtDate, longestStreakInWindow, monthLabel } from "@/lib/utils";
 import { nivelForPuntos } from "@/lib/niveles";
+import { fireConfetti } from "@/lib/confetti";
 import { celebrarRecordPersonal, logInsigniaEvento } from "@/lib/celebrations";
 import StreakFlame from "@/components/streak-flame";
 import Badges, { BADGE_ICONS, BADGE_LABELS, buildBadges } from "@/components/badges";
@@ -149,6 +150,14 @@ export default function PerfilPage() {
       visible: metaPersonalData?.visible ?? true,
     });
 
+    if (metaPersonalData && (cargadosEsteMes ?? 0) >= metaPersonalData.objetivo) {
+      const key = `meta_cumplida_${user.id}_${mk}`;
+      if (typeof window !== "undefined" && !window.localStorage.getItem(key)) {
+        window.localStorage.setItem(key, "1");
+        fireConfetti();
+      }
+    }
+
     const misFechas = (activity ?? []).filter((a) => a.member_id === user.id).map((a) => a.activity_date);
     setStreak(computeStreak(misFechas));
 
@@ -185,6 +194,16 @@ export default function PerfilPage() {
     const miPuntos = (puntosTodos ?? []).find((p) => p.member_id === user.id) ?? null;
     setPuntosDetalle(miPuntos);
     setPuntos(miPuntos?.puntos ?? 0);
+
+    if (typeof window !== "undefined") {
+      const nivelActual = nivelForPuntos(miPuntos?.puntos ?? 0).actual.nombre;
+      const key = `nivel_visto_${user.id}`;
+      const nivelPrevio = window.localStorage.getItem(key);
+      if (nivelPrevio && nivelPrevio !== nivelActual) {
+        fireConfetti();
+      }
+      window.localStorage.setItem(key, nivelActual);
+    }
 
     const candidatas = [
       { id: "diez_clientes", actual: calificadosN, objetivo: 10 },

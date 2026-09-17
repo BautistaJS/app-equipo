@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { onCelebration, onRecordCelebration } from "@/lib/celebrations";
 import { playNotifSound } from "@/lib/sound";
+import { fireConfetti } from "@/lib/confetti";
 
 type Item =
   | { id: number; kind: "cliente"; clienteNombre: string; ownerNombre: string }
@@ -27,6 +28,7 @@ export default function CelebrationToast() {
       const id = nextId++;
       setItems((prev) => [...prev, { id, kind: "record", ownerNombre, dias }]);
       playNotifSound();
+      fireConfetti();
       setTimeout(() => {
         setItems((prev) => prev.filter((it) => it.id !== id));
       }, 7000);

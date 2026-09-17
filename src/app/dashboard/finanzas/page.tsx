@@ -16,6 +16,7 @@ import ProgressBar from "@/components/progress-bar";
 import ImportMovimientos from "./import-movimientos";
 import ImportIngresos from "./import-ingresos";
 import ImportIngresosCaptura from "./import-ingresos-captura";
+import { registrarIngresoCpa, registrarIngresoSpread } from "@/lib/registrar-ingreso";
 
 const TIPO_LABEL: Record<string, string> = {
   gasto: "Gasto",
@@ -277,28 +278,13 @@ export default function FinanzasPage() {
   async function handleAddSpread(e: React.FormEvent) {
     e.preventDefault();
     if (!userId || !spreadForm.monto) return;
-    const montoOriginal = Number(spreadForm.monto);
-    const montoArs = toArs(montoOriginal, spreadForm.moneda);
-    const ahorroMonto = Math.round(montoArs * (spreadPct / 100) * 100) / 100;
-
-    await supabase.from("ingresos").insert({
-      owner_id: userId,
-      tipo: "spread",
+    await registrarIngresoSpread(supabase, {
+      ownerId: userId,
       fecha: spreadForm.fecha,
-      mes: spreadForm.fecha.slice(0, 7),
+      monto: Number(spreadForm.monto),
       moneda: spreadForm.moneda,
-      monto_original: montoOriginal,
-      monto_ars: montoArs,
-      ahorro_pct: spreadPct,
-      ahorro_monto: ahorroMonto,
-    });
-    await supabase.from("finanzas").insert({
-      owner_id: userId,
-      tipo: "ahorro",
-      fecha: spreadForm.fecha,
-      categoria: "Ahorro automático",
-      descripcion: `${spreadPct}% automático de ingreso spread`,
-      monto: ahorroMonto,
+      usdRate: userSettings.usd_rate,
+      ahorroPct: spreadPct,
     });
 
     setSpreadForm({ ...spreadForm, monto: "" });
@@ -310,17 +296,12 @@ export default function FinanzasPage() {
   async function handleAddCpa(e: React.FormEvent) {
     e.preventDefault();
     if (!userId || !cpaForm.monto) return;
-    const montoOriginal = Number(cpaForm.monto);
-    const montoArs = toArs(montoOriginal, cpaForm.moneda);
-
-    await supabase.from("ingresos").insert({
-      owner_id: userId,
-      tipo: "cpa",
-      fecha: cpaForm.mes + "-01",
+    await registrarIngresoCpa(supabase, {
+      ownerId: userId,
       mes: cpaForm.mes,
+      monto: Number(cpaForm.monto),
       moneda: cpaForm.moneda,
-      monto_original: montoOriginal,
-      monto_ars: montoArs,
+      usdRate: userSettings.usd_rate,
     });
 
     setCpaForm({ ...cpaForm, monto: "" });
