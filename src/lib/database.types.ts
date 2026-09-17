@@ -11,6 +11,7 @@ export type Profile = {
   accent_color: string | null;
   streak_reminder: boolean;
   badges_unlocked: string[];
+  mejor_racha_celebrada: number;
   created_at: string;
 };
 

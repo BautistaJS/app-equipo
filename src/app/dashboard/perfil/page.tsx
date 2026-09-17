@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
 import { computeStreak, fmtDate, longestStreakInWindow } from "@/lib/utils";
+import { celebrarRecordPersonal } from "@/lib/celebrations";
 import StreakFlame from "@/components/streak-flame";
 import Badges, { BADGE_ICONS, BADGE_LABELS, buildBadges } from "@/components/badges";
 import ProgressBar from "@/components/progress-bar";
@@ -17,6 +18,11 @@ import SectionIntro from "@/components/section-intro";
 // La insignia de "10 clientes" cuenta desde que arrancó este sistema de
 // incentivos, no la historia entera del referido.
 const BADGE_CLIENTES_DESDE = "2026-09";
+
+// El "récord personal de racha" cuenta desde que arrancó esta función, no
+// la actividad de antes — así nadie arranca con un récord imposible de
+// superar por datos viejos.
+const RACHA_RECORD_DESDE = "2026-09-17";
 
 export default function PerfilPage() {
   const supabase = createClient();
@@ -141,6 +147,19 @@ export default function PerfilPage() {
               cuerpo: `${me.nombre} consiguió "${BADGE_LABELS[b.id] ?? b.label}" 🎉`,
             }),
           }).catch(() => {});
+        }
+      }
+
+      const misFechasDesdeRecord = misFechas.filter((d) => d >= RACHA_RECORD_DESDE);
+      const streakActual = computeStreak(misFechasDesdeRecord);
+      const mejorRachaDesdeRecord = longestStreakInWindow(misFechasDesdeRecord);
+      const tuvoRachaAnteriorRota = misFechasDesdeRecord.length > streakActual;
+      const yaCelebrado = me.mejor_racha_celebrada ?? 0;
+
+      if (streakActual > 0 && streakActual === mejorRachaDesdeRecord && streakActual > yaCelebrado) {
+        await supabase.from("profiles").update({ mejor_racha_celebrada: streakActual }).eq("id", user.id);
+        if (tuvoRachaAnteriorRota) {
+          celebrarRecordPersonal(me.nombre, streakActual);
         }
       }
     }

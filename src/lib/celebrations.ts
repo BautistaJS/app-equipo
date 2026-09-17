@@ -50,11 +50,54 @@ export async function celebrarClienteNuevo(clienteNombre: string, ownerNombre: s
   }
 }
 
+export async function sendRecordCelebration(ownerNombre: string, dias: number) {
+  try {
+    const { channel, readyPromise } = ensureSendChannel();
+    await readyPromise;
+    await channel.send({ type: "broadcast", event: "nuevo_record", payload: { ownerNombre, dias } });
+  } catch {
+    // idem — no es grave si el cartel en vivo no sale.
+  }
+}
+
+/**
+ * Igual que celebrarClienteNuevo, pero para cuando alguien supera su propia
+ * racha más larga (distinto del aviso de racha normal / insignia 7-30 días).
+ */
+export async function celebrarRecordPersonal(ownerNombre: string, dias: number) {
+  sendRecordCelebration(ownerNombre, dias);
+  try {
+    await fetch("/api/push/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scope: "celebracion",
+        titulo: "🏆 ¡Nuevo récord personal!",
+        cuerpo: `${ownerNombre} superó su propia racha más larga — ¡${dias} días seguidos! 🔥`,
+      }),
+    });
+  } catch {
+    // idem.
+  }
+}
+
 export function onCelebration(cb: (payload: { clienteNombre: string; ownerNombre: string }) => void) {
   const supabase = createClient();
   const ch = supabase.channel(TOPIC);
   ch.on("broadcast", { event: "nuevo_cliente" }, ({ payload }) => {
     cb(payload as { clienteNombre: string; ownerNombre: string });
+  });
+  ch.subscribe();
+  return () => {
+    supabase.removeChannel(ch);
+  };
+}
+
+export function onRecordCelebration(cb: (payload: { ownerNombre: string; dias: number }) => void) {
+  const supabase = createClient();
+  const ch = supabase.channel(TOPIC);
+  ch.on("broadcast", { event: "nuevo_record" }, ({ payload }) => {
+    cb(payload as { ownerNombre: string; dias: number });
   });
   ch.subscribe();
   return () => {
