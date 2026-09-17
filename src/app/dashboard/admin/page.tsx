@@ -2,13 +2,14 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Broadcast, BroadcastReaccion, Profile, Settings } from "@/lib/database.types";
+import type { Broadcast, BroadcastReaccion, Profile, Settings, TeamSaludRow } from "@/lib/database.types";
 import { fmtDate } from "@/lib/utils";
 import { PageSkeleton } from "@/components/skeleton";
 import { useToast } from "@/components/toast-provider";
 import SectionIntro from "@/components/section-intro";
 import EmptyState from "@/components/empty-state";
-import { Trash2 } from "lucide-react";
+import Avatar from "@/components/avatar";
+import { Trash2, HeartPulse } from "lucide-react";
 
 export default function AdminPage() {
   const supabase = createClient();
@@ -18,6 +19,7 @@ export default function AdminPage() {
   const [loading, setLoading] = useState(true);
   const [historial, setHistorial] = useState<Broadcast[]>([]);
   const [reacciones, setReacciones] = useState<BroadcastReaccion[]>([]);
+  const [salud, setSalud] = useState<TeamSaludRow[]>([]);
   const REACCION_EMOJIS = ["🔥", "👏"];
 
   const [broadcastTitulo, setBroadcastTitulo] = useState("");
@@ -43,13 +45,14 @@ export default function AdminPage() {
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    const [{ data: profile }, { data: todos }, { data: settings }, { data: broadcasts }, { data: reacc }] =
+    const [{ data: profile }, { data: todos }, { data: settings }, { data: broadcasts }, { data: reacc }, { data: saludData }] =
       await Promise.all([
         supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
         supabase.from("profiles").select("*").order("nombre"),
         supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
         supabase.from("broadcasts").select("*").order("created_at", { ascending: false }).limit(50),
         supabase.from("broadcast_reacciones").select("*"),
+        supabase.rpc("team_salud"),
       ]);
 
     setMe(profile ?? null);
@@ -57,6 +60,7 @@ export default function AdminPage() {
     setNiveles((settings?.comision_indirecta as Record<string, number>) ?? {});
     setHistorial(broadcasts ?? []);
     setReacciones(reacc ?? []);
+    setSalud(saludData ?? []);
     setLoading(false);
   }
 
@@ -342,6 +346,46 @@ export default function AdminPage() {
               </div>
             ))
           )}
+        </div>
+      </div>
+
+      <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+        <div className="border-b border-line p-[18px]">
+          <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+            <HeartPulse size={16} strokeWidth={2} /> Salud del equipo
+          </h3>
+          <div className="mt-0.5 text-[12px] text-ink-soft">
+            Días sin cargar nada y clientes calificados en los últimos 30 días — de mayor a menor riesgo
+          </div>
+        </div>
+        <div className="flex flex-col">
+          {salud.map((r) => {
+            const riesgo = r.dias_sin_actividad >= 14 ? "alto" : r.dias_sin_actividad >= 7 ? "medio" : "ok";
+            return (
+              <div
+                key={r.member_id}
+                className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
+              >
+                <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
+                <span className="flex-1 truncate text-[13px] font-semibold">{r.nombre}</span>
+                <span className="text-[11.5px] text-ink-faint">
+                  {r.calificados_30d} calificado{r.calificados_30d === 1 ? "" : "s"} (30d)
+                </span>
+                <span
+                  className="flex-none rounded-full px-2 py-0.5 text-[11px] font-bold"
+                  style={
+                    riesgo === "alto"
+                      ? { background: "var(--danger-soft)", color: "var(--danger)" }
+                      : riesgo === "medio"
+                        ? { background: "var(--warn-soft)", color: "var(--warn)" }
+                        : { background: "var(--success-soft)", color: "var(--success)" }
+                  }
+                >
+                  {r.ultima_actividad ? `${r.dias_sin_actividad}d sin cargar` : "sin actividad nunca"}
+                </span>
+              </div>
+            );
+          })}
         </div>
       </div>
 

@@ -9,6 +9,7 @@ import type {
   TeamClienteRow,
   TeamCommissionRow,
   TeamInvitadosRow,
+  TeamMetaPersonalRow,
   TeamMonthReportRow,
   TeamPuntosRow,
 } from "@/lib/database.types";
@@ -62,6 +63,7 @@ export default function EquipoPage() {
   const [monthReport, setMonthReport] = useState<TeamMonthReportRow[]>([]);
   const [invitadosSummary, setInvitadosSummary] = useState<TeamInvitadosRow[]>([]);
   const [puntosEquipo, setPuntosEquipo] = useState<TeamPuntosRow[]>([]);
+  const [metasPersonales, setMetasPersonales] = useState<TeamMetaPersonalRow[]>([]);
   const [metaForm, setMetaForm] = useState({
     tipo: "clientes_nuevos" as MetaEquipo["tipo"],
     objetivo: "",
@@ -92,6 +94,7 @@ export default function EquipoPage() {
       { data: monthReportData },
       { data: invitadosData },
       { data: puntosData },
+      { data: metasPersonalesData },
     ] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase.rpc("team_commission_summary", { target_month: mk }),
@@ -112,6 +115,7 @@ export default function EquipoPage() {
       supabase.rpc("team_month_report", { target_month: mk }),
       supabase.rpc("team_invitados_summary", { target_month: mk }),
       supabase.rpc("team_puntos"),
+      supabase.rpc("team_metas_personales", { target_month: mk }),
     ]);
 
     setMe(profile ?? null);
@@ -120,6 +124,7 @@ export default function EquipoPage() {
     setMonthReport(monthReportData ?? []);
     setInvitadosSummary(invitadosData ?? []);
     setPuntosEquipo(puntosData ?? []);
+    setMetasPersonales(metasPersonalesData ?? []);
     setTodos(avatarRows ?? []);
     setAvatars(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
     setNiveles((settings?.comision_indirecta as Record<string, number>) ?? {});
@@ -606,6 +611,37 @@ export default function EquipoPage() {
                     </span>
                   </div>
                 ))}
+              </div>
+            </div>
+          )}
+
+          {metasPersonales.length > 0 && (
+            <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+              <div className="border-b border-line p-[18px]">
+                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+                  <Target size={16} strokeWidth={2} /> Metas personales del equipo
+                </h3>
+                <div className="mt-0.5 text-[12px] text-ink-soft">
+                  Objetivos del mes que cada uno eligió mostrar — {monthLabel(mk)}
+                </div>
+              </div>
+              <div className="grid grid-cols-1 gap-3 p-[18px] sm:grid-cols-2">
+                {metasPersonales.map((m) => {
+                  const pct = Math.min(100, Math.round((m.actual / m.objetivo) * 100));
+                  return (
+                    <div key={m.member_id} className="rounded-lg border border-line p-3.5">
+                      <div className="mb-1.5 flex items-center gap-2">
+                        <Avatar nombre={m.nombre} url={m.avatar_url} size={22} />
+                        <span className="flex-1 truncate text-[13px] font-semibold">{m.nombre}</span>
+                        <span className="num text-[12px] font-semibold text-accent">{pct}%</span>
+                      </div>
+                      <ProgressBar pct={pct} />
+                      <div className="mt-1.5 text-[11.5px] text-ink-soft">
+                        {m.actual} de {m.objetivo} clientes
+                      </div>
+                    </div>
+                  );
+                })}
               </div>
             </div>
           )}

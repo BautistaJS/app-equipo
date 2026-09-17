@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
-import { computeStreak, fmtDate, longestStreakInWindow } from "@/lib/utils";
+import { computeStreak, currentMonthKey, fmtDate, longestStreakInWindow, monthLabel } from "@/lib/utils";
 import { celebrarRecordPersonal, logInsigniaEvento } from "@/lib/celebrations";
 import StreakFlame from "@/components/streak-flame";
 import Badges, { BADGE_ICONS, BADGE_LABELS, buildBadges } from "@/components/badges";
@@ -12,8 +12,10 @@ import { getExistingPushSubscription, pushSupported, subscribeToPush, unsubscrib
 import { notifSoundEnabled, playNotifSound, setNotifSoundEnabled } from "@/lib/sound";
 import Avatar from "@/components/avatar";
 import AvatarUpload from "@/components/avatar-upload";
+import CoverUpload from "@/components/cover-upload";
 import { PageSkeleton } from "@/components/skeleton";
 import SectionIntro from "@/components/section-intro";
+import { Check } from "lucide-react";
 
 // La insignia de "10 clientes" cuenta desde que arrancó este sistema de
 // incentivos, no la historia entera del referido.
@@ -45,6 +47,14 @@ export default function PerfilPage() {
   const [streakReminder, setStreakReminder] = useState(false);
   const [savingReminder, setSavingReminder] = useState(false);
   const [puntos, setPuntos] = useState(0);
+  const [mejorMes, setMejorMes] = useState<{ label: string; count: number } | null>(null);
+  const [mejorRachaLifetime, setMejorRachaLifetime] = useState(0);
+  const [misiones, setMisiones] = useState<{ id: string; label: string; done: boolean }[]>([]);
+
+  const [metaPersonal, setMetaPersonal] = useState({ objetivo: "", visible: true });
+  const [metaPersonalActual, setMetaPersonalActual] = useState(0);
+  const [guardandoMetaPersonal, setGuardandoMetaPersonal] = useState(false);
+  const [metaPersonalOk, setMetaPersonalOk] = useState(false);
 
   const ACCENT_PRESETS = ["#2e6e5c", "#3b6fc4", "#b6812e", "#7c5cc4", "#c2703a", "#c14f74", "#2f9e8f"];
 
@@ -79,22 +89,26 @@ export default function PerfilPage() {
       }
     }
 
+    let pushOk = false;
     if (pushSupported()) {
       setPushPermission(Notification.permission);
       const sub = await getExistingPushSubscription();
-      setPushSubscribed(!!sub);
+      pushOk = !!sub;
+      setPushSubscribed(pushOk);
     } else {
       setPushPermission("unsupported");
     }
 
+    const mk = currentMonthKey();
     const [
       { data: activity },
       { count: totalClientes },
       { count: calificados },
-      { count: calificadosTotal },
+      { data: calificadosMeses },
       { data: metas },
       { data: suenos },
       { data: invitadosMios },
+      { data: metaPersonalData },
     ] = await Promise.all([
       supabase.rpc("team_activity_summary"),
       supabase.from("clientes").select("id", { count: "exact", head: true }).eq("owner_id", user.id),
@@ -104,11 +118,25 @@ export default function PerfilPage() {
         .eq("owner_id", user.id)
         .eq("calificado", true)
         .gte("mes_calificacion", BADGE_CLIENTES_DESDE),
-      supabase.from("clientes").select("id", { count: "exact", head: true }).eq("owner_id", user.id).eq("calificado", true),
+      supabase.from("clientes").select("mes_calificacion").eq("owner_id", user.id).eq("calificado", true),
       supabase.from("metas").select("titulo, monto_objetivo").eq("owner_id", user.id),
       supabase.from("finanzas").select("categoria, monto").eq("owner_id", user.id).eq("tipo", "sueno"),
       supabase.from("invitados_presentacion").select("cantidad").eq("owner_id", user.id),
+      supabase.from("metas_personales").select("*").eq("owner_id", user.id).eq("mes", mk).maybeSingle(),
     ]);
+
+    const porMes = new Map<string, number>();
+    for (const c of calificadosMeses ?? []) {
+      if (!c.mes_calificacion) continue;
+      porMes.set(c.mes_calificacion, (porMes.get(c.mes_calificacion) ?? 0) + 1);
+    }
+    const mejorMesEntry = Array.from(porMes.entries()).sort((a, b) => b[1] - a[1])[0] ?? null;
+    setMejorMes(mejorMesEntry ? { label: monthLabel(mejorMesEntry[0]), count: mejorMesEntry[1] } : null);
+    setMetaPersonalActual(porMes.get(mk) ?? 0);
+    setMetaPersonal({
+      objetivo: metaPersonalData ? String(metaPersonalData.objetivo) : "",
+      visible: metaPersonalData?.visible ?? true,
+    });
 
     const misFechas = (activity ?? []).filter((a) => a.member_id === user.id).map((a) => a.activity_date);
     setStreak(computeStreak(misFechas));
@@ -121,18 +149,32 @@ export default function PerfilPage() {
     });
     const calificadosN = calificados ?? 0;
     const bestStreak = longestStreakInWindow(misFechas);
+    setMejorRachaLifetime(bestStreak);
+
+    const perfilCompleto = !!(me?.bio && me?.avatar_url);
+    const colorElegido = !!me?.accent_color;
+    const misionesList = [
+      { id: "primer_cliente_m", label: "Cargá tu primer cliente", done: (totalClientes ?? 0) >= 1 },
+      { id: "push_m", label: "Activá las notificaciones push", done: pushOk },
+      { id: "perfil_m", label: "Completá tu foto y descripción", done: perfilCompleto },
+      { id: "color_m", label: "Elegí tu color de firma", done: colorElegido },
+    ];
+    setMisiones(misionesList);
+    const misionesCumplidas = misionesList.every((m) => m.done);
+
     const nuevasBadges = buildBadges({
       totalClientes: totalClientes ?? 0,
       calificados: calificadosN,
       bestStreak,
       metaCumplida,
+      misionesCumplidas,
     });
     setBadges(nuevasBadges);
 
     const invitadosTotal = (invitadosMios ?? []).reduce((s, i) => s + Number(i.cantidad || 0), 0);
     const insigniasCount = nuevasBadges.filter((b) => b.unlocked).length;
     setPuntos(
-      (calificadosTotal ?? 0) * 10 + misFechas.length * 2 + invitadosTotal * 3 + insigniasCount * 25,
+      (calificadosMeses ?? []).length * 10 + misFechas.length * 2 + invitadosTotal * 3 + insigniasCount * 25,
     );
 
     const candidatas = [
@@ -231,6 +273,25 @@ export default function PerfilPage() {
     await supabase.from("profiles").update({ accent_color: color }).eq("id", profile.id);
   }
 
+  async function guardarMetaPersonal(e: React.FormEvent) {
+    e.preventDefault();
+    if (!profile || !metaPersonal.objetivo) return;
+    setGuardandoMetaPersonal(true);
+    setMetaPersonalOk(false);
+    await supabase.from("metas_personales").upsert(
+      {
+        owner_id: profile.id,
+        mes: currentMonthKey(),
+        objetivo: Number(metaPersonal.objetivo),
+        visible: metaPersonal.visible,
+      },
+      { onConflict: "owner_id,mes" },
+    );
+    setGuardandoMetaPersonal(false);
+    setMetaPersonalOk(true);
+    setTimeout(() => setMetaPersonalOk(false), 2500);
+  }
+
   async function toggleStreakReminder() {
     if (!profile) return;
     const next = !streakReminder;
@@ -267,19 +328,30 @@ export default function PerfilPage() {
       </div>
 
       <div
-        className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]"
+        className="mb-5 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]"
         style={profile.accent_color ? { borderTop: `3px solid ${profile.accent_color}` } : undefined}
       >
-        <div className="mb-5 flex items-center gap-4">
-          <StreakFlame streak={streak} size={44} />
-          <AvatarUpload
-            userId={profile.id}
-            nombre={profile.nombre}
-            url={profile.avatar_url}
-            size={64}
-            onUploaded={(url) => setProfile((p) => (p ? { ...p, avatar_url: url } : p))}
-          />
-          <div className="min-w-0">
+        <CoverUpload
+          userId={profile.id}
+          url={profile.cover_url}
+          onUploaded={(url) => setProfile((p) => (p ? { ...p, cover_url: url } : p))}
+        />
+
+        <div className="p-[18px]">
+          <div className="mb-3 flex items-end gap-3.5">
+            <div className="-mt-12 flex-none rounded-full ring-4 ring-surface">
+              <AvatarUpload
+                userId={profile.id}
+                nombre={profile.nombre}
+                url={profile.avatar_url}
+                size={72}
+                onUploaded={(url) => setProfile((p) => (p ? { ...p, avatar_url: url } : p))}
+              />
+            </div>
+            <StreakFlame streak={streak} size={40} />
+          </div>
+
+          <div className="mb-5">
             <div className="flex items-center gap-1.5">
               <span className="truncate text-[16px] font-semibold">{profile.nombre}</span>
               {profile.is_admin && (
@@ -287,15 +359,6 @@ export default function PerfilPage() {
                   Admin
                 </span>
               )}
-            </div>
-            <div className="mt-0.5 flex items-center gap-1.5">
-              <span
-                className="num inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold"
-                style={{ background: "#f5a52422", color: "#b9791a" }}
-                title="Suma clientes calificados, días activos, invitados aportados e insignias — nunca baja"
-              >
-                ⭐ {puntos.toLocaleString("es-AR")} puntos
-              </span>
             </div>
             <div className="mt-1 text-[12px] text-ink-faint">Se unió el {fmtDate(profile.created_at.slice(0, 10))}</div>
             <div className="mt-1 flex items-center gap-1.5 text-[12px] text-ink-soft">
@@ -309,10 +372,35 @@ export default function PerfilPage() {
                 <span className="font-semibold text-ink">— nadie, sos el líder original</span>
               )}
             </div>
-          </div>
-        </div>
 
-        <form onSubmit={handleSave} className="flex flex-col gap-3">
+            <div className="mt-3 flex flex-wrap items-center gap-1.5">
+              <span
+                className="num inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold"
+                style={{ background: "#f5a52422", color: "#b9791a" }}
+                title="Suma clientes calificados, días activos, invitados aportados e insignias — nunca baja"
+              >
+                ⭐ {puntos.toLocaleString("es-AR")} puntos
+              </span>
+              {mejorMes && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-soft">
+                  🏆 Mejor mes: {mejorMes.label} ({mejorMes.count})
+                </span>
+              )}
+              {mejorRachaLifetime > 0 && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-soft">
+                  🔥 Racha máxima: {mejorRachaLifetime} día{mejorRachaLifetime === 1 ? "" : "s"}
+                </span>
+              )}
+            </div>
+
+            {badges.some((b) => b.unlocked) && (
+              <div className="mt-3.5">
+                <Badges badges={badges.filter((b) => b.unlocked)} size="lg" />
+              </div>
+            )}
+          </div>
+
+          <form onSubmit={handleSave} className="flex flex-col gap-3">
           <Field label="Nombre">
             <input
               value={form.nombre}
@@ -380,8 +468,35 @@ export default function PerfilPage() {
               {saving ? "Guardando…" : "Guardar cambios"}
             </button>
           </div>
-        </form>
+          </form>
+        </div>
       </div>
+
+      {misiones.length > 0 && !misiones.every((m) => m.done) && (
+        <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+          <h3 className="mb-1 text-[15px] font-semibold">🚀 Primeros pasos</h3>
+          <p className="mb-3.5 text-[12.5px] text-ink-soft">
+            Completá esto y desbloqueás una insignia — {misiones.filter((m) => m.done).length}/{misiones.length}
+          </p>
+          <ProgressBar
+            pct={Math.round((misiones.filter((m) => m.done).length / misiones.length) * 100)}
+          />
+          <div className="mt-3.5 flex flex-col gap-2">
+            {misiones.map((m) => (
+              <div key={m.id} className="flex items-center gap-2 text-[13px]">
+                <span
+                  className={`flex h-5 w-5 flex-none items-center justify-center rounded-full ${
+                    m.done ? "bg-success text-white" : "border border-line"
+                  }`}
+                >
+                  {m.done && <Check size={12} strokeWidth={3} />}
+                </span>
+                <span className={m.done ? "text-ink-faint line-through" : "text-ink"}>{m.label}</span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">Insignias</h3>
@@ -400,6 +515,54 @@ export default function PerfilPage() {
             <ProgressBar pct={Math.round((proximaInsignia.actual / proximaInsignia.objetivo) * 100)} />
           </div>
         )}
+      </div>
+
+      <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+        <h3 className="mb-1 text-[15px] font-semibold">🎯 Meta personal del mes</h3>
+        <p className="mb-3.5 text-[12.5px] text-ink-soft">
+          Ponete un objetivo de clientes calificados este mes. Si lo hacés visible, el equipo lo ve en Equipo —
+          presión social, en el buen sentido.
+        </p>
+        {metaPersonal.objetivo && (
+          <div className="mb-3.5">
+            <div className="mb-1.5 flex items-center justify-between text-[12.5px]">
+              <span className="font-semibold">
+                {metaPersonalActual} de {metaPersonal.objetivo} clientes
+              </span>
+              <span className="num text-ink-soft">
+                {Math.min(100, Math.round((metaPersonalActual / Number(metaPersonal.objetivo)) * 100))}%
+              </span>
+            </div>
+            <ProgressBar pct={Math.min(100, Math.round((metaPersonalActual / Number(metaPersonal.objetivo)) * 100))} />
+          </div>
+        )}
+        <form onSubmit={guardarMetaPersonal} className="flex flex-wrap items-end gap-2.5">
+          <Field label="Objetivo (clientes calificados)">
+            <input
+              type="number"
+              min={1}
+              value={metaPersonal.objetivo}
+              onChange={(e) => setMetaPersonal({ ...metaPersonal, objetivo: e.target.value })}
+              className="input w-[110px]"
+              placeholder="Ej: 5"
+            />
+          </Field>
+          <button
+            type="button"
+            onClick={() => setMetaPersonal({ ...metaPersonal, visible: !metaPersonal.visible })}
+            className={`h-9 rounded-lg border px-3 text-[12px] font-semibold ${
+              metaPersonal.visible ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-soft"
+            }`}
+          >
+            {metaPersonal.visible ? "👁️ Visible al equipo" : "🙈 Solo para vos"}
+          </button>
+          <div className="ml-auto flex items-center gap-2.5">
+            {metaPersonalOk && <span className="text-[12px] font-semibold text-success">Guardado ✓</span>}
+            <button type="submit" className="btn-primary" disabled={guardandoMetaPersonal}>
+              {guardandoMetaPersonal ? "Guardando…" : "Guardar"}
+            </button>
+          </div>
+        </form>
       </div>
 
       <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">

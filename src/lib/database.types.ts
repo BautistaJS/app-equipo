@@ -12,6 +12,7 @@ export type Profile = {
   streak_reminder: boolean;
   badges_unlocked: string[];
   mejor_racha_celebrada: number;
+  cover_url: string | null;
   created_at: string;
 };
 
@@ -260,6 +261,32 @@ export type TeamPuntosRow = {
   puntos: number;
 };
 
+export type TeamSaludRow = {
+  member_id: string;
+  nombre: string;
+  avatar_url: string | null;
+  ultima_actividad: string | null;
+  dias_sin_actividad: number;
+  calificados_30d: number;
+};
+
+export type MetaPersonal = {
+  id: string;
+  owner_id: string;
+  mes: string;
+  objetivo: number;
+  visible: boolean;
+  created_at: string;
+};
+
+export type TeamMetaPersonalRow = {
+  member_id: string;
+  nombre: string;
+  avatar_url: string | null;
+  objetivo: number;
+  actual: number;
+};
+
 export type ClienteComentario = {
   id: string;
   cliente_id: string;
@@ -360,6 +387,11 @@ export type Database = {
         Partial<EventoReaccion> & { evento_id: string; owner_id: string; emoji: string },
         Partial<EventoReaccion>
       >;
+      metas_personales: TableDef<
+        MetaPersonal,
+        Partial<MetaPersonal> & { owner_id: string; mes: string; objetivo: number },
+        Partial<MetaPersonal>
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -442,6 +474,14 @@ export type Database = {
       team_puntos: {
         Args: Record<string, never>;
         Returns: TeamPuntosRow[];
+      };
+      team_salud: {
+        Args: Record<string, never>;
+        Returns: TeamSaludRow[];
+      };
+      team_metas_personales: {
+        Args: { target_month: string };
+        Returns: TeamMetaPersonalRow[];
       };
     };
     Enums: Record<string, never>;
