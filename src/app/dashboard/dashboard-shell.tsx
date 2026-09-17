@@ -37,16 +37,16 @@ import {
 const DIAS_CLIENTE_VIEJO = 45;
 
 const NAV = [
-  { href: "/dashboard", label: "Resumen", Icon: LayoutDashboard },
-  { href: "/dashboard/finanzas", label: "Finanzas", Icon: Wallet },
-  { href: "/dashboard/rendimiento", label: "Rendimiento anual", Icon: TrendingUp },
-  { href: "/dashboard/clientes", label: "Clientes", Icon: Users },
-  { href: "/dashboard/equipo", label: "Equipo", Icon: UsersRound },
-  { href: "/dashboard/calendario", label: "Calendario", Icon: CalendarDays },
-  { href: "/dashboard/perfil", label: "Perfil", Icon: UserCircle },
+  { href: "/dashboard", label: "Resumen", Icon: LayoutDashboard, destacado: true },
+  { href: "/dashboard/clientes", label: "Clientes", Icon: Users, destacado: true },
+  { href: "/dashboard/finanzas", label: "Finanzas", Icon: Wallet, destacado: true },
+  { href: "/dashboard/equipo", label: "Equipo", Icon: UsersRound, destacado: true },
+  { href: "/dashboard/rendimiento", label: "Rendimiento anual", Icon: TrendingUp, destacado: false },
+  { href: "/dashboard/calendario", label: "Calendario", Icon: CalendarDays, destacado: false },
+  { href: "/dashboard/perfil", label: "Perfil", Icon: UserCircle, destacado: false },
 ];
 
-const NAV_ADMIN = { href: "/dashboard/admin", label: "Admin", Icon: ShieldCheck };
+const NAV_ADMIN = { href: "/dashboard/admin", label: "Admin", Icon: ShieldCheck, destacado: false };
 
 function NavLinks({
   pathname,
@@ -69,7 +69,11 @@ function NavLinks({
             href={item.href}
             onClick={onNavigate}
             className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition ${
-              active ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-surface-2 hover:text-ink"
+              active
+                ? "bg-accent-soft text-accent"
+                : item.destacado
+                  ? "text-[#b9791a] hover:bg-surface-2"
+                  : "text-ink-soft hover:bg-surface-2 hover:text-ink"
             }`}
           >
             <Icon size={16} strokeWidth={2} className="flex-none" />
