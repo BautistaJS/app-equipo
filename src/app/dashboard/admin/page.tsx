@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Broadcast, Profile, Settings } from "@/lib/database.types";
+import type { Broadcast, BroadcastReaccion, Profile, Settings } from "@/lib/database.types";
 import { fmtDate } from "@/lib/utils";
 import { PageSkeleton } from "@/components/skeleton";
 import { useToast } from "@/components/toast-provider";
@@ -17,6 +17,8 @@ export default function AdminPage() {
   const [niveles, setNiveles] = useState<Record<string, number>>({});
   const [loading, setLoading] = useState(true);
   const [historial, setHistorial] = useState<Broadcast[]>([]);
+  const [reacciones, setReacciones] = useState<BroadcastReaccion[]>([]);
+  const REACCION_EMOJIS = ["🔥", "👏"];
 
   const [broadcastTitulo, setBroadcastTitulo] = useState("");
   const [broadcastCuerpo, setBroadcastCuerpo] = useState("");
@@ -34,18 +36,39 @@ export default function AdminPage() {
     } = await supabase.auth.getUser();
     if (!user) return;
 
-    const [{ data: profile }, { data: todos }, { data: settings }, { data: broadcasts }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
-      supabase.from("profiles").select("*").order("nombre"),
-      supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
-      supabase.from("broadcasts").select("*").order("created_at", { ascending: false }).limit(50),
-    ]);
+    const [{ data: profile }, { data: todos }, { data: settings }, { data: broadcasts }, { data: reacc }] =
+      await Promise.all([
+        supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
+        supabase.from("profiles").select("*").order("nombre"),
+        supabase.from("settings").select("*").eq("id", 1).maybeSingle(),
+        supabase.from("broadcasts").select("*").order("created_at", { ascending: false }).limit(50),
+        supabase.from("broadcast_reacciones").select("*"),
+      ]);
 
     setMe(profile ?? null);
     setMiembros(todos ?? []);
     setNiveles((settings?.comision_indirecta as Record<string, number>) ?? {});
     setHistorial(broadcasts ?? []);
+    setReacciones(reacc ?? []);
     setLoading(false);
+  }
+
+  async function toggleReaccion(broadcastId: string, emoji: string) {
+    if (!me) return;
+    const mia = reacciones.find((r) => r.broadcast_id === broadcastId && r.owner_id === me.id && r.emoji === emoji);
+    if (mia) {
+      setReacciones((prev) => prev.filter((r) => r !== mia));
+      await supabase
+        .from("broadcast_reacciones")
+        .delete()
+        .eq("broadcast_id", broadcastId)
+        .eq("owner_id", me.id)
+        .eq("emoji", emoji);
+    } else {
+      const nueva = { broadcast_id: broadcastId, owner_id: me.id, emoji, created_at: new Date().toISOString() };
+      setReacciones((prev) => [...prev, nueva]);
+      await supabase.from("broadcast_reacciones").insert({ broadcast_id: broadcastId, owner_id: me.id, emoji });
+    }
   }
 
   useEffect(() => {
@@ -199,7 +222,26 @@ export default function AdminPage() {
                   <span className="flex-none text-[11px] text-ink-faint">{fmtDate(b.created_at.slice(0, 10))}</span>
                 </div>
                 <p className="text-[12.5px] text-ink-soft">{b.cuerpo}</p>
-                <p className="mt-1 text-[11px] text-ink-faint">Enviado por {b.from_nombre}</p>
+                <div className="mt-1.5 flex items-center justify-between gap-2">
+                  <p className="text-[11px] text-ink-faint">Enviado por {b.from_nombre}</p>
+                  <div className="flex items-center gap-1">
+                    {REACCION_EMOJIS.map((emoji) => {
+                      const delMensaje = reacciones.filter((r) => r.broadcast_id === b.id && r.emoji === emoji);
+                      const mia = me && delMensaje.some((r) => r.owner_id === me.id);
+                      return (
+                        <button
+                          key={emoji}
+                          onClick={() => toggleReaccion(b.id, emoji)}
+                          className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                            mia ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-faint hover:bg-surface-2"
+                          }`}
+                        >
+                          {emoji} {delMensaje.length > 0 && delMensaje.length}
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               </div>
             ))
           )}

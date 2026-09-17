@@ -31,7 +31,7 @@ import { useOnlinePresence } from "@/components/online-presence";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import { exportTeamMonthPdf } from "./export-team-pdf";
-import { Target, Trophy, Flame, AlertTriangle, BarChart3 } from "lucide-react";
+import { Target, Trophy, Flame, AlertTriangle, BarChart3, TrendingUp } from "lucide-react";
 import ProgressBar from "@/components/progress-bar";
 
 function initials(nombre: string) {
@@ -171,6 +171,35 @@ export default function EquipoPage() {
     return Array.from(counts.entries())
       .map(([owner_id, v]) => ({ owner_id, ...v }))
       .sort((a, b) => b.count - a.count);
+  }, [teamClientes]);
+
+  const mejorasSemana = useMemo(() => {
+    const now = new Date();
+    now.setHours(0, 0, 0, 0);
+    const diffDias = (fecha: string) =>
+      Math.floor((now.getTime() - new Date(fecha + "T00:00:00").getTime()) / (24 * 60 * 60 * 1000));
+
+    const porOwner = new Map<string, { nombre: string; estaSemana: number; previas: number }>();
+    for (const c of teamClientes) {
+      if (!c.fecha) continue;
+      const dias = diffDias(c.fecha);
+      if (dias < 0 || dias >= 35) continue;
+      const prev = porOwner.get(c.owner_id) ?? { nombre: c.owner_nombre, estaSemana: 0, previas: 0 };
+      if (dias < 7) prev.estaSemana++;
+      else prev.previas++;
+      porOwner.set(c.owner_id, prev);
+    }
+    return Array.from(porOwner.entries())
+      .map(([owner_id, v]) => ({
+        owner_id,
+        nombre: v.nombre,
+        estaSemana: v.estaSemana,
+        promedioPrevio: Math.round((v.previas / 4) * 10) / 10,
+        crecimiento: Math.round((v.estaSemana - v.previas / 4) * 10) / 10,
+      }))
+      .filter((r) => r.estaSemana > 0 || r.promedioPrevio > 0)
+      .sort((a, b) => b.crecimiento - a.crecimiento)
+      .slice(0, 3);
   }, [teamClientes]);
 
   const rachas = useMemo(() => {
@@ -529,6 +558,37 @@ export default function EquipoPage() {
               )}
             </div>
           </div>
+
+          {mejorasSemana.length > 0 && (
+            <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+              <div className="border-b border-line p-[18px]">
+                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+                  <TrendingUp size={16} strokeWidth={2} /> Quién mejoró más esta semana
+                </h3>
+                <div className="mt-0.5 text-[12px] text-ink-soft">
+                  Comparado con su propio promedio de las últimas semanas — no solo el que más carga en total
+                </div>
+              </div>
+              <div className="flex flex-col">
+                {mejorasSemana.map((r) => (
+                  <div key={r.owner_id} className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0">
+                    <Avatar nombre={r.nombre} url={avatars[r.owner_id] ?? null} size={24} />
+                    <span className="flex-1 text-[13px] font-semibold">{r.nombre}</span>
+                    <span className="text-[11.5px] text-ink-faint">
+                      {r.estaSemana} esta semana · antes {r.promedioPrevio}/sem
+                    </span>
+                    <span
+                      className="num flex-none text-[13px] font-semibold"
+                      style={{ color: r.crecimiento >= 0 ? "var(--success)" : "var(--danger)" }}
+                    >
+                      {r.crecimiento >= 0 ? "+" : ""}
+                      {r.crecimiento}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
 
           {embudo.personas.length > 0 && (
             <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">

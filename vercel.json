@@ -3,6 +3,10 @@
     {
       "path": "/api/cron/clientes-viejos",
       "schedule": "0 12 * * *"
+    },
+    {
+      "path": "/api/cron/streak-risk",
+      "schedule": "0 1 * * *"
     }
   ]
 }
