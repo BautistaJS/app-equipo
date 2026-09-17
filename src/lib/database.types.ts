@@ -163,6 +163,28 @@ export type Broadcast = {
   created_at: string;
 };
 
+export type Encuesta = {
+  id: string;
+  pregunta: string;
+  opciones: string[];
+  created_by: string;
+  created_by_nombre: string;
+  cerrada: boolean;
+  created_at: string;
+};
+
+export type EncuestaVoto = {
+  encuesta_id: string;
+  owner_id: string;
+  opcion: number;
+  created_at: string;
+};
+
+export type EncuestaResultadoRow = {
+  opcion: number;
+  votos: number;
+};
+
 export type BroadcastReaccion = {
   broadcast_id: string;
   owner_id: string;
@@ -392,6 +414,16 @@ export type Database = {
         Partial<MetaPersonal> & { owner_id: string; mes: string; objetivo: number },
         Partial<MetaPersonal>
       >;
+      encuestas: TableDef<
+        Encuesta,
+        Partial<Encuesta> & { pregunta: string; opciones: string[]; created_by: string; created_by_nombre: string },
+        Partial<Encuesta>
+      >;
+      encuesta_votos: TableDef<
+        EncuestaVoto,
+        Partial<EncuestaVoto> & { encuesta_id: string; owner_id: string; opcion: number },
+        Partial<EncuestaVoto>
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -486,6 +518,10 @@ export type Database = {
       perfil_mejor_mes: {
         Args: { target_id: string };
         Returns: { mes: string; cantidad: number }[];
+      };
+      encuesta_resultados: {
+        Args: { target_id: string };
+        Returns: EncuestaResultadoRow[];
       };
     };
     Enums: Record<string, never>;

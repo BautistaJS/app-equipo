@@ -30,6 +30,7 @@ import LoadingSpinner from "@/components/loading-spinner";
 import { PageSkeleton } from "@/components/skeleton";
 import TeamTree from "@/components/team-tree";
 import TeamFeed from "@/components/team-feed";
+import TeamPolls from "@/components/team-polls";
 import ProfileLink from "@/components/profile-link";
 import Avatar from "@/components/avatar";
 import { useOnlinePresence } from "@/components/online-presence";
@@ -658,6 +659,8 @@ export default function EquipoPage() {
               </div>
             </div>
           )}
+
+          {me && <TeamPolls meId={me.id} isAdmin={me.is_admin} />}
 
           {me && <TeamFeed meId={me.id} />}
 

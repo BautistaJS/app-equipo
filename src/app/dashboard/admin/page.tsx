@@ -36,6 +36,12 @@ export default function AdminPage() {
   const [privadoOk, setPrivadoOk] = useState(false);
   const [privadoError, setPrivadoError] = useState<string | null>(null);
 
+  const [encuestaPregunta, setEncuestaPregunta] = useState("");
+  const [encuestaOpciones, setEncuestaOpciones] = useState(["", ""]);
+  const [creandoEncuesta, setCreandoEncuesta] = useState(false);
+  const [encuestaOk, setEncuestaOk] = useState(false);
+  const [encuestaError, setEncuestaError] = useState<string | null>(null);
+
   const [adminError, setAdminError] = useState<string | null>(null);
   const [changingId, setChangingId] = useState<string | null>(null);
   const notify = useToast();
@@ -164,6 +170,59 @@ export default function AdminPage() {
       const b = await res.json().catch(() => null);
       setPrivadoError(b?.error ?? "No se pudo enviar el aviso.");
     }
+  }
+
+  function updateOpcion(i: number, value: string) {
+    setEncuestaOpciones((prev) => prev.map((o, idx) => (idx === i ? value : o)));
+  }
+
+  function addOpcion() {
+    if (encuestaOpciones.length >= 6) return;
+    setEncuestaOpciones((prev) => [...prev, ""]);
+  }
+
+  function removeOpcion(i: number) {
+    if (encuestaOpciones.length <= 2) return;
+    setEncuestaOpciones((prev) => prev.filter((_, idx) => idx !== i));
+  }
+
+  async function crearEncuesta(e: React.FormEvent) {
+    e.preventDefault();
+    if (!me) return;
+    const opciones = encuestaOpciones.map((o) => o.trim()).filter(Boolean);
+    if (!encuestaPregunta.trim() || opciones.length < 2) return;
+    setCreandoEncuesta(true);
+    setEncuestaOk(false);
+    setEncuestaError(null);
+
+    const { error } = await supabase.from("encuestas").insert({
+      pregunta: encuestaPregunta.trim(),
+      opciones,
+      created_by: me.id,
+      created_by_nombre: me.nombre,
+    });
+
+    if (error) {
+      setCreandoEncuesta(false);
+      setEncuestaError("No se pudo crear la encuesta.");
+      return;
+    }
+
+    fetch("/api/push/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scope: "broadcast",
+        titulo: "📊 Nueva encuesta",
+        cuerpo: encuestaPregunta.trim(),
+      }),
+    }).catch(() => {});
+
+    setCreandoEncuesta(false);
+    setEncuestaPregunta("");
+    setEncuestaOpciones(["", ""]);
+    setEncuestaOk(true);
+    setTimeout(() => setEncuestaOk(false), 3000);
   }
 
   async function toggleAdmin(m: Profile) {
@@ -303,6 +362,58 @@ export default function AdminPage() {
               {privadoSending
                 ? "Enviando…"
                 : `Enviar a ${privadoDestinatarios.length || ""} ${privadoDestinatarios.length === 1 ? "persona" : "personas"}`.trim()}
+            </button>
+          </div>
+        </form>
+      </div>
+
+      <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+        <div className="border-b border-line p-[18px]">
+          <h3 className="text-[15px] font-semibold">📊 Encuesta rápida</h3>
+          <div className="mt-0.5 text-[12px] text-ink-soft">
+            Le llega a todo el equipo como aviso, y los resultados se ven en vivo en Equipo.
+          </div>
+        </div>
+        <form onSubmit={crearEncuesta} className="flex flex-col gap-2.5 p-[18px]">
+          <input
+            value={encuestaPregunta}
+            onChange={(e) => setEncuestaPregunta(e.target.value)}
+            placeholder="Pregunta — ej: ¿Mejor día para la próxima llamada grupal?"
+            required
+            className="input"
+          />
+          <div className="flex flex-col gap-1.5">
+            {encuestaOpciones.map((o, i) => (
+              <div key={i} className="flex items-center gap-1.5">
+                <input
+                  value={o}
+                  onChange={(e) => updateOpcion(i, e.target.value)}
+                  placeholder={`Opción ${i + 1}`}
+                  className="input"
+                />
+                {encuestaOpciones.length > 2 && (
+                  <button
+                    type="button"
+                    onClick={() => removeOpcion(i)}
+                    className="icon-btn flex-none text-danger"
+                    title="Quitar opción"
+                  >
+                    <Trash2 size={14} strokeWidth={2} />
+                  </button>
+                )}
+              </div>
+            ))}
+          </div>
+          {encuestaOpciones.length < 6 && (
+            <button type="button" onClick={addOpcion} className="btn-ghost self-start text-[12px]">
+              + Agregar opción
+            </button>
+          )}
+          {encuestaError && <p className="text-[12px] text-danger">{encuestaError}</p>}
+          <div className="flex items-center justify-end gap-3">
+            {encuestaOk && <span className="text-[12px] font-semibold text-success">Creada ✓</span>}
+            <button type="submit" className="btn-primary" disabled={creandoEncuesta}>
+              {creandoEncuesta ? "Creando…" : "Crear encuesta"}
             </button>
           </div>
         </form>
