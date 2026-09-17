@@ -23,6 +23,7 @@ import { quoteOfTheDay } from "@/lib/quotes";
 import SectionIntro from "@/components/section-intro";
 import { AlertTriangle } from "lucide-react";
 import EmptyState from "@/components/empty-state";
+import ProfileLink from "@/components/profile-link";
 import ProgressBar from "@/components/progress-bar";
 import ImportTodo from "./import-todo";
 import ExportTodo from "./export-todo";
@@ -278,9 +279,11 @@ export default function ResumenPage() {
                   .filter((u) => u.id !== userId)
                   .slice(0, 6)
                   .map((u) => (
-                    <span key={u.id} title={u.nombre} className="rounded-full ring-2 ring-surface">
-                      <Avatar nombre={u.nombre} url={u.avatar_url} size={22} />
-                    </span>
+                    <ProfileLink key={u.id} id={u.id} className="block rounded-full ring-2 ring-surface">
+                      <span title={u.nombre}>
+                        <Avatar nombre={u.nombre} url={u.avatar_url} size={22} />
+                      </span>
+                    </ProfileLink>
                   ))}
               </div>
               <span className="text-[12.5px] text-ink-soft">
@@ -301,14 +304,15 @@ export default function ResumenPage() {
               </div>
               <div className="flex flex-wrap gap-2 p-[18px]">
                 {rachasActivas.map((r) => (
-                  <div
+                  <ProfileLink
                     key={r.member_id}
+                    id={r.member_id}
                     className="flex items-center gap-1.5 rounded-full border border-line py-1 pl-1 pr-3"
                   >
                     <Avatar nombre={r.nombre} url={avatarsMap[r.member_id] ?? null} size={22} />
                     <span className="text-[12.5px] font-semibold">{r.nombre}</span>
                     <span className="num text-[12.5px] font-bold text-accent">🔥{r.streak}</span>
-                  </div>
+                  </ProfileLink>
                 ))}
               </div>
             </div>
@@ -455,8 +459,9 @@ export default function ResumenPage() {
                   </p>
                 ) : (
                   referidos.map((r) => (
-                    <div
+                    <ProfileLink
                       key={r.id}
+                      id={r.id}
                       className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
                     >
                       <Avatar nombre={r.nombre} url={r.avatar_url} size={26} />
@@ -466,7 +471,7 @@ export default function ResumenPage() {
                           Se unió el {fmtDate(r.created_at.slice(0, 10))}
                         </div>
                       </div>
-                    </div>
+                    </ProfileLink>
                   ))
                 )}
               </div>

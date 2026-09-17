@@ -8,6 +8,7 @@ import { PageSkeleton } from "@/components/skeleton";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import Avatar from "@/components/avatar";
+import ProfileLink from "@/components/profile-link";
 import { CalendarDays, Bell, Trash2 } from "lucide-react";
 import EmptyState from "@/components/empty-state";
 
@@ -353,13 +354,14 @@ export default function CalendarioPage() {
                   {confirmados.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {confirmados.map((a) => (
-                        <span
+                        <ProfileLink
                           key={a.owner_id}
+                          id={a.owner_id}
                           className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pl-1 pr-2.5"
                         >
                           <Avatar nombre={a.owner_nombre} url={avatars[a.owner_id] ?? null} size={18} />
                           <span className="text-[11.5px] font-semibold">{a.owner_nombre}</span>
-                        </span>
+                        </ProfileLink>
                       ))}
                     </div>
                   )}

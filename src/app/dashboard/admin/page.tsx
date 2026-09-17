@@ -9,6 +9,7 @@ import { useToast } from "@/components/toast-provider";
 import SectionIntro from "@/components/section-intro";
 import EmptyState from "@/components/empty-state";
 import Avatar from "@/components/avatar";
+import ProfileLink from "@/components/profile-link";
 import { Trash2, HeartPulse } from "lucide-react";
 
 export default function AdminPage() {
@@ -366,9 +367,11 @@ export default function AdminPage() {
                 key={r.member_id}
                 className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
               >
-                <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
-                <span className="flex-1 truncate text-[13px] font-semibold">{r.nombre}</span>
-                <span className="text-[11.5px] text-ink-faint">
+                <ProfileLink id={r.member_id} className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
+                  <span className="truncate text-[13px] font-semibold">{r.nombre}</span>
+                </ProfileLink>
+                <span className="flex-none text-[11.5px] text-ink-faint">
                   {r.calificados_30d} calificado{r.calificados_30d === 1 ? "" : "s"} (30d)
                 </span>
                 <span
@@ -451,13 +454,13 @@ export default function AdminPage() {
               key={m.id}
               className="flex items-center justify-between gap-3 border-t border-line px-[18px] py-3 first:border-t-0"
             >
-              <div className="min-w-0">
+              <ProfileLink id={m.id} className="min-w-0">
                 <div className="flex items-center gap-1.5">
                   <span className="truncate text-[13.5px] font-semibold">{m.nombre}</span>
                   {m.id === me?.id && <span className="flex-none text-[11px] text-ink-faint">(vos)</span>}
                 </div>
                 <div className="text-[11.5px] text-ink-faint">Se unió el {fmtDate(m.created_at.slice(0, 10))}</div>
-              </div>
+              </ProfileLink>
               <button
                 onClick={() => toggleAdmin(m)}
                 disabled={changingId === m.id}

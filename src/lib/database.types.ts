@@ -483,6 +483,10 @@ export type Database = {
         Args: { target_month: string };
         Returns: TeamMetaPersonalRow[];
       };
+      perfil_mejor_mes: {
+        Args: { target_id: string };
+        Returns: { mes: string; cantidad: number }[];
+      };
     };
     Enums: Record<string, never>;
     CompositeTypes: Record<string, never>;

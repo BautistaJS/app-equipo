@@ -30,6 +30,7 @@ import LoadingSpinner from "@/components/loading-spinner";
 import { PageSkeleton } from "@/components/skeleton";
 import TeamTree from "@/components/team-tree";
 import TeamFeed from "@/components/team-feed";
+import ProfileLink from "@/components/profile-link";
 import Avatar from "@/components/avatar";
 import { useOnlinePresence } from "@/components/online-presence";
 import SectionIntro from "@/components/section-intro";
@@ -417,8 +418,10 @@ export default function EquipoPage() {
                               .filter((r) => r.cantidad > 0)
                               .map((r) => (
                                 <div key={r.member_id} className="flex items-center gap-2">
-                                  <Avatar nombre={r.nombre} url={avatars[r.member_id] ?? null} size={20} />
-                                  <span className="flex-1 truncate text-[12px]">{r.nombre}</span>
+                                  <ProfileLink id={r.member_id} className="flex flex-1 items-center gap-2 min-w-0">
+                                    <Avatar nombre={r.nombre} url={avatars[r.member_id] ?? null} size={20} />
+                                    <span className="truncate text-[12px]">{r.nombre}</span>
+                                  </ProfileLink>
                                   <span className="num text-[12px] font-semibold text-ink-soft">{r.cantidad}</span>
                                 </div>
                               ))}
@@ -523,13 +526,17 @@ export default function EquipoPage() {
               <h3 className="mb-3 text-[15px] font-semibold">En línea ahora</h3>
               <div className="flex flex-wrap gap-2.5">
                 {online.map((u) => (
-                  <div key={u.id} className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pl-1 pr-3">
+                  <ProfileLink
+                    key={u.id}
+                    id={u.id}
+                    className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pl-1 pr-3"
+                  >
                     <span className="relative flex-none">
                       <Avatar nombre={u.nombre} url={u.avatar_url} size={22} />
                       <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border-2 border-surface-2 bg-success" />
                     </span>
                     <span className="text-[12px] font-semibold">{u.nombre}</span>
-                  </div>
+                  </ProfileLink>
                 ))}
               </div>
             </div>
@@ -549,33 +556,35 @@ export default function EquipoPage() {
                   const frame = esLider ? "leader" : rachaP >= 3 ? "streak" : null;
                   return (
                     <div key={p.id} className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0">
-                      <span className="relative flex-none">
-                        <Avatar nombre={p.nombre} url={p.avatar_url} size={26} frame={frame} />
-                        {isOnline && (
-                          <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-success" />
-                        )}
-                      </span>
-                      <span className="flex-1 min-w-0">
-                        <span className="block truncate text-[13px] font-semibold">{p.nombre}</span>
-                        {(rachaP > 0 || (p.badges_unlocked?.length ?? 0) > 0) && (
-                          <span className="mt-0.5 flex items-center gap-1.5">
-                            {rachaP > 0 && (
-                              <span
-                                className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-bold"
-                                style={{ background: "var(--accent-soft)", color: "var(--accent-ink)" }}
-                              >
-                                🔥 {rachaP}
-                              </span>
-                            )}
-                            {(p.badges_unlocked ?? []).map((bid) => (
-                              <span key={bid} className="text-[12px]" title={bid}>
-                                {BADGE_ICONS[bid] ?? ""}
-                              </span>
-                            ))}
-                          </span>
-                        )}
-                      </span>
-                      <span className={`text-[11.5px] ${isOnline ? "font-semibold text-success" : "text-ink-faint"}`}>
+                      <ProfileLink id={p.id} className="flex min-w-0 flex-1 items-center gap-2.5">
+                        <span className="relative flex-none">
+                          <Avatar nombre={p.nombre} url={p.avatar_url} size={26} frame={frame} />
+                          {isOnline && (
+                            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-success" />
+                          )}
+                        </span>
+                        <span className="min-w-0 flex-1">
+                          <span className="block truncate text-[13px] font-semibold">{p.nombre}</span>
+                          {(rachaP > 0 || (p.badges_unlocked?.length ?? 0) > 0) && (
+                            <span className="mt-0.5 flex items-center gap-1.5">
+                              {rachaP > 0 && (
+                                <span
+                                  className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-bold"
+                                  style={{ background: "var(--accent-soft)", color: "var(--accent-ink)" }}
+                                >
+                                  🔥 {rachaP}
+                                </span>
+                              )}
+                              {(p.badges_unlocked ?? []).map((bid) => (
+                                <span key={bid} className="text-[12px]" title={bid}>
+                                  {BADGE_ICONS[bid] ?? ""}
+                                </span>
+                              ))}
+                            </span>
+                          )}
+                        </span>
+                      </ProfileLink>
+                      <span className={`flex-none text-[11.5px] ${isOnline ? "font-semibold text-success" : "text-ink-faint"}`}>
                         {isOnline ? "En línea" : lastSeenLabel(p.last_seen)}
                       </span>
                     </div>
@@ -604,9 +613,11 @@ export default function EquipoPage() {
                     <span className="w-6 flex-none text-center text-[14px]">
                       {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
                     </span>
-                    <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
-                    <span className="flex-1 truncate text-[13px] font-semibold">{r.nombre}</span>
-                    <span className="num text-[13px] font-bold" style={{ color: "#b9791a" }}>
+                    <ProfileLink id={r.member_id} className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
+                      <span className="truncate text-[13px] font-semibold">{r.nombre}</span>
+                    </ProfileLink>
+                    <span className="num flex-none text-[13px] font-bold" style={{ color: "#b9791a" }}>
                       ⭐ {r.puntos.toLocaleString("es-AR")}
                     </span>
                   </div>
@@ -631,9 +642,11 @@ export default function EquipoPage() {
                   return (
                     <div key={m.member_id} className="rounded-lg border border-line p-3.5">
                       <div className="mb-1.5 flex items-center gap-2">
-                        <Avatar nombre={m.nombre} url={m.avatar_url} size={22} />
-                        <span className="flex-1 truncate text-[13px] font-semibold">{m.nombre}</span>
-                        <span className="num text-[12px] font-semibold text-accent">{pct}%</span>
+                        <ProfileLink id={m.member_id} className="flex min-w-0 flex-1 items-center gap-2">
+                          <Avatar nombre={m.nombre} url={m.avatar_url} size={22} />
+                          <span className="truncate text-[13px] font-semibold">{m.nombre}</span>
+                        </ProfileLink>
+                        <span className="num flex-none text-[12px] font-semibold text-accent">{pct}%</span>
                       </div>
                       <ProgressBar pct={pct} />
                       <div className="mt-1.5 text-[11.5px] text-ink-soft">
@@ -675,9 +688,11 @@ export default function EquipoPage() {
                       <span className="w-6 flex-none text-center text-[14px]">
                         {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
                       </span>
-                      <Avatar nombre={r.nombre} url={avatars[r.owner_id] ?? null} size={24} />
-                      <span className="flex-1 text-[13px] font-semibold">{r.nombre}</span>
-                      <span className="num text-[13px] text-ink-soft">
+                      <ProfileLink id={r.owner_id} className="flex flex-1 items-center gap-2.5">
+                        <Avatar nombre={r.nombre} url={avatars[r.owner_id] ?? null} size={24} />
+                        <span className="text-[13px] font-semibold">{r.nombre}</span>
+                      </ProfileLink>
+                      <span className="num flex-none text-[13px] text-ink-soft">
                         {r.count} cliente{r.count === 1 ? "" : "s"}
                       </span>
                     </div>
@@ -702,8 +717,10 @@ export default function EquipoPage() {
                       key={r.member_id}
                       className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
                     >
-                      <Avatar nombre={r.nombre} url={avatars[r.member_id] ?? null} size={24} />
-                      <span className="flex-1 text-[13px] font-semibold">{r.nombre}</span>
+                      <ProfileLink id={r.member_id} className="flex flex-1 items-center gap-2.5">
+                        <Avatar nombre={r.nombre} url={avatars[r.member_id] ?? null} size={24} />
+                        <span className="text-[13px] font-semibold">{r.nombre}</span>
+                      </ProfileLink>
                       {r.streak > 0 ? (
                         <span className="num text-[13px] text-ink-soft">
                           {streakBadge(r.streak)} {r.streak} día{r.streak === 1 ? "" : "s"}
@@ -746,14 +763,16 @@ export default function EquipoPage() {
                     key={r.owner_id}
                     className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
                   >
-                    <Avatar nombre={r.nombre} url={avatars[r.owner_id] ?? null} size={24} />
-                    <span className="flex-1 min-w-0">
-                      <span className="block truncate text-[13px] font-semibold">{r.nombre}</span>
-                      <span className="block text-[11.5px] text-ink-faint">
-                        {r.estaSemana} cliente{r.estaSemana === 1 ? "" : "s"} nuevo{r.estaSemana === 1 ? "" : "s"}{" "}
-                        esta semana — venía cargando {r.promedioPrevio}/semana en promedio
+                    <ProfileLink id={r.owner_id} className="flex min-w-0 flex-1 items-center gap-2.5">
+                      <Avatar nombre={r.nombre} url={avatars[r.owner_id] ?? null} size={24} />
+                      <span className="min-w-0 flex-1">
+                        <span className="block truncate text-[13px] font-semibold">{r.nombre}</span>
+                        <span className="block text-[11.5px] text-ink-faint">
+                          {r.estaSemana} cliente{r.estaSemana === 1 ? "" : "s"} nuevo{r.estaSemana === 1 ? "" : "s"}{" "}
+                          esta semana — venía cargando {r.promedioPrevio}/semana en promedio
+                        </span>
                       </span>
-                    </span>
+                    </ProfileLink>
                     <span className="flex-none text-right">
                       <span
                         className="num block text-[13px] font-semibold"
@@ -795,9 +814,11 @@ export default function EquipoPage() {
                     key={p.owner_id}
                     className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
                   >
-                    <Avatar nombre={p.nombre} url={avatars[p.owner_id] ?? null} size={24} />
-                    <span className="flex-1 text-[13px] font-semibold">{p.nombre}</span>
-                    <span className="text-[11.5px] text-ink-faint">
+                    <ProfileLink id={p.owner_id} className="flex flex-1 items-center gap-2.5">
+                      <Avatar nombre={p.nombre} url={avatars[p.owner_id] ?? null} size={24} />
+                      <span className="text-[13px] font-semibold">{p.nombre}</span>
+                    </ProfileLink>
+                    <span className="flex-none text-[11.5px] text-ink-faint">
                       {p.cantidad} cliente{p.cantidad === 1 ? "" : "s"}
                     </span>
                     <span className="num w-[64px] flex-none text-right text-[13px] font-semibold text-ink">

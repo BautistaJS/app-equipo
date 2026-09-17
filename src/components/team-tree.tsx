@@ -1,5 +1,6 @@
 import type { TeamCommissionRow } from "@/lib/database.types";
 import Avatar from "@/components/avatar";
+import ProfileLink from "@/components/profile-link";
 import { fmtMoney } from "@/lib/utils";
 
 type Node = TeamCommissionRow & { children: Node[] };
@@ -24,7 +25,10 @@ function TreeNode({ node, avatars }: { node: Node; avatars: Record<string, strin
   return (
     <li className="relative pl-5">
       <span className="absolute left-0 top-[19px] h-px w-4 bg-line" />
-      <div className="my-1.5 inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5">
+      <ProfileLink
+        id={node.member_id}
+        className="my-1.5 inline-flex items-center gap-2 rounded-lg border border-line bg-surface px-2.5 py-1.5"
+      >
         <Avatar nombre={node.nombre} url={avatars[node.member_id] ?? null} size={22} />
         <div>
           <div className="text-[12.5px] font-semibold leading-tight">{node.nombre}</div>
@@ -32,7 +36,7 @@ function TreeNode({ node, avatars }: { node: Node; avatars: Record<string, strin
             Nivel {node.depth} · {node.qualified_count} calif. · US${fmtMoney(node.monto)}
           </div>
         </div>
-      </div>
+      </ProfileLink>
       {node.children.length > 0 && (
         <ul className="ml-2.5 flex flex-col border-l border-line pl-0">
           {node.children.map((c) => (
