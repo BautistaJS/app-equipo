@@ -48,7 +48,7 @@ export default function CelebrationToast() {
           <div
             key={it.id}
             className="animate-slide-in-right pointer-events-auto flex items-center gap-2 rounded-full border-2 px-5 py-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)]"
-            style={{ borderColor: "#f5a524", background: "#f5a52422", color: "#b9791a" }}
+            style={{ borderColor: "var(--gold)", background: "var(--gold-soft)", color: "var(--gold)" }}
           >
             <span className="text-[16px]">🏆</span>
             <span>

@@ -19,6 +19,7 @@ import OfflineBanner from "@/components/offline-banner";
 import CelebrationToast from "@/components/celebration-toast";
 import StreakCountdownBanner from "@/components/streak-countdown-banner";
 import QuickAddFab from "@/components/quick-add-fab";
+import Tooltip from "@/components/tooltip";
 import RippleEffect from "@/components/ripple-effect";
 import { primeNotifSound } from "@/lib/sound";
 import {
@@ -73,7 +74,7 @@ function NavLinks({
               active
                 ? "bg-accent-soft text-accent"
                 : item.destacado
-                  ? "text-[#b9791a] hover:bg-surface-2"
+                  ? "text-gold hover:bg-surface-2"
                   : "text-ink-soft hover:bg-surface-2 hover:text-ink"
             }`}
           >
@@ -250,15 +251,16 @@ export default function DashboardShell({
           <h1 className="font-display text-[16px] font-semibold">NEXT LEVEL</h1>
         </div>
         <div className="flex items-center gap-1">
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event("open-global-search"))}
-            className="icon-btn"
-            aria-label="Buscar"
-            title="Buscar"
-          >
-            <Search size={16} strokeWidth={2} />
-          </button>
+          <Tooltip label="Buscar">
+            <button
+              type="button"
+              onClick={() => window.dispatchEvent(new Event("open-global-search"))}
+              className="icon-btn"
+              aria-label="Buscar"
+            >
+              <Search size={16} strokeWidth={2} />
+            </button>
+          </Tooltip>
           <ThemeToggle />
           <NotificationBell userId={userId} notifs={notifs} onMarkRead={markRead} onMarkAllRead={markAllRead} />
           <button

@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { Sun, Moon } from "lucide-react";
+import Tooltip from "@/components/tooltip";
 
 type Theme = "light" | "dark";
 
@@ -28,14 +29,15 @@ export default function ThemeToggle() {
   const isDark = (theme ?? getSystemTheme()) === "dark";
 
   return (
-    <button
-      type="button"
-      onClick={toggle}
-      className="icon-btn"
-      title={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-      aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
-    >
-      {isDark ? <Sun size={16} strokeWidth={2} /> : <Moon size={16} strokeWidth={2} />}
-    </button>
+    <Tooltip label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}>
+      <button
+        type="button"
+        onClick={toggle}
+        className="icon-btn"
+        aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
+      >
+        {isDark ? <Sun size={16} strokeWidth={2} /> : <Moon size={16} strokeWidth={2} />}
+      </button>
+    </Tooltip>
   );
 }

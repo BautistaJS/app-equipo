@@ -17,6 +17,7 @@ import AvatarUpload from "@/components/avatar-upload";
 import CoverUpload from "@/components/cover-upload";
 import { PageSkeleton } from "@/components/skeleton";
 import SectionIntro from "@/components/section-intro";
+import { useToast } from "@/components/toast-provider";
 import { Check } from "lucide-react";
 
 // La insignia de "10 clientes" cuenta desde que arrancó este sistema de
@@ -30,6 +31,7 @@ const RACHA_RECORD_DESDE = "2026-09-17";
 
 export default function PerfilPage() {
   const supabase = createClient();
+  const notify = useToast();
   const [profile, setProfile] = useState<Profile | null>(null);
   const [referrer, setReferrer] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
@@ -299,6 +301,7 @@ export default function PerfilPage() {
     if (!profile) return;
     setProfile({ ...profile, accent_color: color });
     await supabase.from("profiles").update({ accent_color: color }).eq("id", profile.id);
+    notify(color ? "Color de firma actualizado" : "Color de firma quitado");
   }
 
   async function guardarMetaPersonal(e: React.FormEvent) {
@@ -327,6 +330,7 @@ export default function PerfilPage() {
     setSavingReminder(true);
     await supabase.from("profiles").update({ streak_reminder: next }).eq("id", profile.id);
     setSavingReminder(false);
+    notify(next ? "Aviso de racha en riesgo activado" : "Aviso de racha en riesgo desactivado");
   }
 
   if (loading) {
@@ -362,7 +366,10 @@ export default function PerfilPage() {
         <CoverUpload
           userId={profile.id}
           url={profile.cover_url}
-          onUploaded={(url) => setProfile((p) => (p ? { ...p, cover_url: url } : p))}
+          onUploaded={(url) => {
+            setProfile((p) => (p ? { ...p, cover_url: url } : p));
+            notify("Portada actualizada");
+          }}
         />
 
         <div className="p-[18px]">
@@ -373,7 +380,10 @@ export default function PerfilPage() {
                 nombre={profile.nombre}
                 url={profile.avatar_url}
                 size={72}
-                onUploaded={(url) => setProfile((p) => (p ? { ...p, avatar_url: url } : p))}
+                onUploaded={(url) => {
+                  setProfile((p) => (p ? { ...p, avatar_url: url } : p));
+                  notify("Foto de perfil actualizada");
+                }}
               />
             </div>
             <StreakFlame streak={streak} size={40} />
@@ -404,7 +414,7 @@ export default function PerfilPage() {
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               <span
                 className="num inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold"
-                style={{ background: "#f5a52422", color: "#b9791a" }}
+                style={{ background: "var(--gold-soft)", color: "var(--gold)" }}
                 title="Suma clientes calificados, días activos, invitados aportados e insignias — nunca baja"
               >
                 ⭐ {puntos.toLocaleString("es-AR")} puntos

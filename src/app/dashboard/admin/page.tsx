@@ -10,6 +10,7 @@ import SectionIntro from "@/components/section-intro";
 import EmptyState from "@/components/empty-state";
 import Avatar from "@/components/avatar";
 import ProfileLink from "@/components/profile-link";
+import Tooltip from "@/components/tooltip";
 import { Trash2, HeartPulse } from "lucide-react";
 
 export default function AdminPage() {
@@ -392,14 +393,11 @@ export default function AdminPage() {
                   className="input"
                 />
                 {encuestaOpciones.length > 2 && (
-                  <button
-                    type="button"
-                    onClick={() => removeOpcion(i)}
-                    className="icon-btn flex-none text-danger"
-                    title="Quitar opción"
-                  >
-                    <Trash2 size={14} strokeWidth={2} />
-                  </button>
+                  <Tooltip label="Quitar opción">
+                    <button type="button" onClick={() => removeOpcion(i)} className="icon-btn flex-none text-danger">
+                      <Trash2 size={14} strokeWidth={2} />
+                    </button>
+                  </Tooltip>
                 )}
               </div>
             ))}
@@ -534,9 +532,11 @@ export default function AdminPage() {
                     className="input mt-1.5"
                   />
                 </div>
-                <button onClick={() => removeNivel(String(k))} className="icon-btn text-danger mb-0.5" title="Quitar nivel">
-                  <Trash2 size={14} strokeWidth={2} />
-                </button>
+                <Tooltip label="Quitar nivel">
+                  <button onClick={() => removeNivel(String(k))} className="icon-btn text-danger mb-0.5">
+                    <Trash2 size={14} strokeWidth={2} />
+                  </button>
+                </Tooltip>
               </div>
             ))}
           </div>

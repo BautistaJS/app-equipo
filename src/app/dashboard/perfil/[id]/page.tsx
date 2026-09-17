@@ -170,7 +170,7 @@ export default function PerfilPublicoPage() {
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span
               className="num inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold"
-              style={{ background: "#f5a52422", color: "#b9791a" }}
+              style={{ background: "var(--gold-soft)", color: "var(--gold)" }}
             >
               ⭐ {puntos.toLocaleString("es-AR")} puntos
             </span>

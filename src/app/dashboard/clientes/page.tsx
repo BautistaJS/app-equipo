@@ -16,6 +16,7 @@ import ClienteComentarios from "@/components/cliente-comentarios";
 import SectionIntro from "@/components/section-intro";
 import EmptyState from "@/components/empty-state";
 import { TableRowsSkeleton } from "@/components/skeleton";
+import Tooltip from "@/components/tooltip";
 import { enqueue, getQueue, removeFromQueue } from "@/lib/offline-queue";
 import { celebrarClienteNuevo } from "@/lib/celebrations";
 import DrawCheck from "@/components/draw-check";
@@ -585,25 +586,29 @@ export default function ClientesPage() {
                     </Td>
                     <Td>
                       <div className="flex justify-end gap-1">
-                        <button onClick={() => setEditTarget(c)} className="icon-btn" title="Editar">
-                          <Pencil size={14} strokeWidth={2} />
-                        </button>
+                        <Tooltip label="Editar">
+                          <button onClick={() => setEditTarget(c)} className="icon-btn">
+                            <Pencil size={14} strokeWidth={2} />
+                          </button>
+                        </Tooltip>
                         {c.calificado ? (
-                          <button onClick={() => unqualify(c)} className="icon-btn" title="Marcar como nuevo">
-                            <RotateCcw size={14} strokeWidth={2} />
-                          </button>
+                          <Tooltip label="Marcar como nuevo">
+                            <button onClick={() => unqualify(c)} className="icon-btn">
+                              <RotateCcw size={14} strokeWidth={2} />
+                            </button>
+                          </Tooltip>
                         ) : (
-                          <button onClick={() => openQualify(c)} className="icon-btn" title="Marcar como calificado">
-                            <CheckCircle2 size={14} strokeWidth={2} />
-                          </button>
+                          <Tooltip label="Marcar como calificado">
+                            <button onClick={() => openQualify(c)} className="icon-btn">
+                              <CheckCircle2 size={14} strokeWidth={2} />
+                            </button>
+                          </Tooltip>
                         )}
-                        <button
-                          onClick={() => handleDelete(c)}
-                          className="icon-btn text-danger"
-                          title="Eliminar"
-                        >
-                          <Trash2 size={14} strokeWidth={2} />
-                        </button>
+                        <Tooltip label="Eliminar">
+                          <button onClick={() => handleDelete(c)} className="icon-btn text-danger">
+                            <Trash2 size={14} strokeWidth={2} />
+                          </button>
+                        </Tooltip>
                       </div>
                     </Td>
                   </tr>

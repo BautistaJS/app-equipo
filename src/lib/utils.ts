@@ -7,6 +7,17 @@ export function fmtMoney(n: number | null | undefined) {
   return Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 }
 
+/** Números grandes abreviados (1.2M) en vez de todos los dígitos — solo a partir
+ * de 1 millón, para no perder precisión útil en cifras más chicas del día a día. */
+export function fmtCompact(n: number | null | undefined) {
+  if (n == null || Number.isNaN(n)) return "—";
+  const abs = Math.abs(n);
+  if (abs < 1_000_000) return fmtMoney(n);
+  const millones = n / 1_000_000;
+  const texto = millones.toLocaleString("es-AR", { maximumFractionDigits: abs >= 10_000_000 ? 0 : 1 });
+  return `${texto}M`;
+}
+
 /** $X, o (X) entre paréntesis si es negativo — estilo contable, más claro que solo el signo "-". */
 export function fmtMoneySigned(n: number | null | undefined, prefix = "$") {
   if (n == null || Number.isNaN(n)) return "—";

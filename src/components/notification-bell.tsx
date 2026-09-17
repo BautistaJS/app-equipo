@@ -6,6 +6,7 @@ import { pushSupported, subscribeToPush } from "@/lib/push";
 import type { Notificacion } from "@/lib/database.types";
 import { fmtDate } from "@/lib/utils";
 import { Bell } from "lucide-react";
+import Tooltip from "@/components/tooltip";
 
 export default function NotificationBell({
   userId,
@@ -50,21 +51,22 @@ export default function NotificationBell({
 
   return (
     <div className="relative" ref={rootRef}>
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="icon-btn relative no-ripple"
-        aria-label="Notificaciones"
-        title="Notificaciones"
-      >
-        <Bell size={16} strokeWidth={2} />
-        {unreadCount > 0 && (
-          <span className="absolute -right-0.5 -top-0.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-danger px-[3px] text-[9px] font-bold text-accent-ink">
-            <span className="absolute inset-0 animate-ping rounded-full bg-danger opacity-75" />
-            <span className="relative">{unreadCount > 9 ? "9+" : unreadCount}</span>
-          </span>
-        )}
-      </button>
+      <Tooltip label="Notificaciones">
+        <button
+          type="button"
+          onClick={() => setOpen((v) => !v)}
+          className="icon-btn relative no-ripple"
+          aria-label="Notificaciones"
+        >
+          <Bell size={16} strokeWidth={2} />
+          {unreadCount > 0 && (
+            <span className="absolute -right-0.5 -top-0.5 flex h-[15px] min-w-[15px] items-center justify-center rounded-full bg-danger px-[3px] text-[9px] font-bold text-accent-ink">
+              <span className="absolute inset-0 animate-ping rounded-full bg-danger opacity-75" />
+              <span className="relative">{unreadCount > 9 ? "9+" : unreadCount}</span>
+            </span>
+          )}
+        </button>
+      </Tooltip>
 
       {open && (
         <div

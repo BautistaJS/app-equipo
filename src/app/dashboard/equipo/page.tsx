@@ -567,7 +567,7 @@ export default function EquipoPage() {
                         {nivelForPuntos(r.puntos).actual.icon}
                       </span>
                     </ProfileLink>
-                    <span className="num flex-none text-[13px] font-bold" style={{ color: "#b9791a" }}>
+                    <span className="num flex-none text-[13px] font-bold" style={{ color: "var(--gold)" }}>
                       ⭐ {r.puntos.toLocaleString("es-AR")}
                     </span>
                   </div>

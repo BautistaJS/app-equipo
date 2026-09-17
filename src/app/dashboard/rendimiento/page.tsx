@@ -7,6 +7,7 @@ import { fmtMoney, fmtMoneySigned, monthKey, monthLabelShort } from "@/lib/utils
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
 import { PageSkeleton } from "@/components/skeleton";
+import Tooltip from "@/components/tooltip";
 import TradingLineChart from "@/components/trading-line-chart";
 import SectionIntro from "@/components/section-intro";
 import { Pencil } from "lucide-react";
@@ -317,9 +318,11 @@ export default function RendimientoAnualPage() {
                       </Td>
                       <Td>
                         {f.fuente !== "vivo" && (
-                          <button onClick={() => openEdit(f.mes)} className="icon-btn" title="Cargar / editar">
-                            <Pencil size={14} strokeWidth={2} />
-                          </button>
+                          <Tooltip label="Cargar / editar">
+                            <button onClick={() => openEdit(f.mes)} className="icon-btn">
+                              <Pencil size={14} strokeWidth={2} />
+                            </button>
+                          </Tooltip>
                         )}
                       </Td>
                     </tr>
@@ -336,9 +339,11 @@ export default function RendimientoAnualPage() {
                     <div className="flex items-center gap-1.5">
                       <FuenteBadge fuente={f.fuente} />
                       {f.fuente !== "vivo" && (
-                        <button onClick={() => openEdit(f.mes)} className="icon-btn" title="Cargar / editar">
-                          <Pencil size={14} strokeWidth={2} />
-                        </button>
+                        <Tooltip label="Cargar / editar">
+                          <button onClick={() => openEdit(f.mes)} className="icon-btn">
+                            <Pencil size={14} strokeWidth={2} />
+                          </button>
+                        </Tooltip>
                       )}
                     </div>
                   </div>

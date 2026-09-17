@@ -9,6 +9,7 @@ import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import Avatar from "@/components/avatar";
 import ProfileLink from "@/components/profile-link";
+import Tooltip from "@/components/tooltip";
 import { CalendarDays, Bell, Trash2 } from "lucide-react";
 import EmptyState from "@/components/empty-state";
 
@@ -318,12 +319,16 @@ export default function CalendarioPage() {
                     </div>
                     {me?.is_admin && (
                       <div className="flex flex-none gap-1">
-                        <button onClick={() => notificarEvento(ev)} className="icon-btn" title="Notificar de nuevo">
-                          <Bell size={14} strokeWidth={2} />
-                        </button>
-                        <button onClick={() => eliminarEvento(ev.id)} className="icon-btn text-danger" title="Eliminar">
-                          <Trash2 size={14} strokeWidth={2} />
-                        </button>
+                        <Tooltip label="Notificar de nuevo">
+                          <button onClick={() => notificarEvento(ev)} className="icon-btn">
+                            <Bell size={14} strokeWidth={2} />
+                          </button>
+                        </Tooltip>
+                        <Tooltip label="Eliminar">
+                          <button onClick={() => eliminarEvento(ev.id)} className="icon-btn text-danger">
+                            <Trash2 size={14} strokeWidth={2} />
+                          </button>
+                        </Tooltip>
                       </div>
                     )}
                   </div>
@@ -383,9 +388,11 @@ export default function CalendarioPage() {
                     <div className="text-[11px] text-ink-faint">{fmtDateTime(ev.fecha_hora)}</div>
                   </div>
                   {me?.is_admin && (
-                    <button onClick={() => eliminarEvento(ev.id)} className="icon-btn text-danger" title="Eliminar">
-                      <Trash2 size={14} strokeWidth={2} />
-                    </button>
+                    <Tooltip label="Eliminar">
+                      <button onClick={() => eliminarEvento(ev.id)} className="icon-btn text-danger">
+                        <Trash2 size={14} strokeWidth={2} />
+                      </button>
+                    </Tooltip>
                   )}
                 </div>
               ))}

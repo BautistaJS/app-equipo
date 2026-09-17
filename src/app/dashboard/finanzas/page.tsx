@@ -8,6 +8,7 @@ import { Trash2, Pencil, GripVertical } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
+import Tooltip from "@/components/tooltip";
 import UndoToast from "@/components/undo-toast";
 import { useToast } from "@/components/toast-provider";
 import SectionIntro from "@/components/section-intro";
@@ -551,9 +552,11 @@ export default function FinanzasPage() {
                         ${fmtMoney(i.ahorro_monto)}
                       </Td>
                       <Td>
-                        <button onClick={() => handleDeleteIngreso(i)} className="icon-btn text-danger" title="Eliminar">
-                          <Trash2 size={14} strokeWidth={2} />
-                        </button>
+                        <Tooltip label="Eliminar">
+                          <button onClick={() => handleDeleteIngreso(i)} className="icon-btn text-danger">
+                            <Trash2 size={14} strokeWidth={2} />
+                          </button>
+                        </Tooltip>
                       </Td>
                     </tr>
                   ))
@@ -632,9 +635,11 @@ export default function FinanzasPage() {
                       </Td>
                       <Td className="num">${fmtMoney(i.monto_ars)}</Td>
                       <Td>
-                        <button onClick={() => handleDeleteIngreso(i)} className="icon-btn text-danger" title="Eliminar">
-                          <Trash2 size={14} strokeWidth={2} />
-                        </button>
+                        <Tooltip label="Eliminar">
+                          <button onClick={() => handleDeleteIngreso(i)} className="icon-btn text-danger">
+                            <Trash2 size={14} strokeWidth={2} />
+                          </button>
+                        </Tooltip>
                       </Td>
                     </tr>
                   ))
@@ -919,13 +924,11 @@ export default function FinanzasPage() {
                     <GripVertical size={14} className="flex-none text-ink-faint" />
                     {m.titulo}
                   </span>
-                  <button
-                    onClick={() => handleDeleteMeta(m)}
-                    className="icon-btn text-danger flex-none"
-                    title="Eliminar meta"
-                  >
-                    <Trash2 size={14} strokeWidth={2} />
-                  </button>
+                  <Tooltip label="Eliminar meta">
+                    <button onClick={() => handleDeleteMeta(m)} className="icon-btn text-danger flex-none">
+                      <Trash2 size={14} strokeWidth={2} />
+                    </button>
+                  </Tooltip>
                 </div>
                 <ProgressBar pct={m.pct} />
                 <div className="mt-1.5 flex items-center justify-between text-[12px]">
@@ -1076,16 +1079,16 @@ export default function FinanzasPage() {
                       </Td>
                       <Td>
                         <div className="flex justify-end gap-1">
-                          <button onClick={() => setEditTarget(f)} className="icon-btn" title="Editar">
-                            <Pencil size={14} strokeWidth={2} />
-                          </button>
-                          <button
-                            onClick={() => handleDelete(f)}
-                            className="icon-btn text-danger"
-                            title="Eliminar"
-                          >
-                            <Trash2 size={14} strokeWidth={2} />
-                          </button>
+                          <Tooltip label="Editar">
+                            <button onClick={() => setEditTarget(f)} className="icon-btn">
+                              <Pencil size={14} strokeWidth={2} />
+                            </button>
+                          </Tooltip>
+                          <Tooltip label="Eliminar">
+                            <button onClick={() => handleDelete(f)} className="icon-btn text-danger">
+                              <Trash2 size={14} strokeWidth={2} />
+                            </button>
+                          </Tooltip>
                         </div>
                       </Td>
                     </tr>
