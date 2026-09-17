@@ -23,7 +23,6 @@ import {
   lastSeenLabel,
   monthKey,
   monthLabel,
-  streakBadge,
 } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import LoadingSpinner from "@/components/loading-spinner";
@@ -37,14 +36,10 @@ import { useOnlinePresence } from "@/components/online-presence";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import { exportTeamMonthPdf } from "./export-team-pdf";
-import { Target, Trophy, Flame, AlertTriangle, BarChart3, TrendingUp, Users, Star } from "lucide-react";
+import { Target, BarChart3, TrendingUp, Users } from "lucide-react";
 import ProgressBar from "@/components/progress-bar";
 import { BADGE_ICONS } from "@/components/badges";
 import { nivelEquipoForPuntos, nivelForPuntos } from "@/lib/niveles";
-
-function initials(nombre: string) {
-  return nombre.trim().split(/\s+/).slice(0, 2).map((w) => w[0]).join("").toUpperCase();
-}
 
 export default function EquipoPage() {
   const supabase = createClient();
@@ -271,8 +266,6 @@ export default function EquipoPage() {
       .sort((a, b) => b.streak - a.streak);
   }, [activity]);
 
-  const inactivos = rachas.filter((r) => r.diasSinActividad != null && r.diasSinActividad >= 7);
-
   const embudo = useMemo(() => {
     const porPersona = new Map<string, { nombre: string; dias: number[] }>();
     for (const c of teamClientes) {
@@ -324,17 +317,6 @@ export default function EquipoPage() {
   const totalIndirecto = rows.reduce((s, r) => s + Number(r.monto || 0), 0);
   const nivelKeys = Object.keys(niveles).map(Number).sort((a, b) => a - b);
 
-  const depthsPresent = Array.from(new Set(rows.map((r) => r.depth))).sort((a, b) => a - b);
-  const porNivel = depthsPresent.map((depth) => {
-    const miembrosNivel = rows.filter((r) => r.depth === depth);
-    return {
-      depth,
-      personas: miembrosNivel.length,
-      calificados: miembrosNivel.reduce((s, r) => s + r.qualified_count, 0),
-      pendientes: miembrosNivel.reduce((s, r) => s + r.clientes_pendientes, 0),
-      rate: niveles[String(depth)] ?? 0,
-    };
-  });
 
   return (
     <section className="animate-in theme-equipo">
@@ -490,60 +472,6 @@ export default function EquipoPage() {
             </div>
           </div>
 
-          <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
-            <div className="border-b border-line p-[18px]">
-              <h3 className="text-[15px] font-semibold">Indirectos por nivel</h3>
-              <div className="mt-0.5 text-[12px] text-ink-soft">
-                Personas en cada nivel, y sus clientes calificados vs. pendientes — un miembro del
-                equipo cuenta desde que se une, calificado/pendiente es de sus clientes
-              </div>
-            </div>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(160px,1fr))] gap-3 p-[18px]">
-              {porNivel.length === 0 ? (
-                <p className="text-[13px] text-ink-faint">Todavía no tenés indirectos.</p>
-              ) : (
-                porNivel.map((n) => (
-                  <div key={n.depth} className="rounded-lg border border-line p-3.5">
-                    <div className="mb-2 flex items-center justify-between">
-                      <span className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
-                        Nivel {n.depth}
-                      </span>
-                      <span className="text-[11px] font-semibold text-ink-faint">US${n.rate}/calif.</span>
-                    </div>
-                    <div className="font-display text-2xl font-semibold">
-                      {n.personas} <span className="text-sm font-normal text-ink-faint">persona{n.personas === 1 ? "" : "s"}</span>
-                    </div>
-                    <div className="mt-1.5 flex gap-3 text-[12px]">
-                      <span className="text-success">{n.calificados} clientes calif.</span>
-                      <span className="text-warn">{n.pendientes} pendientes</span>
-                    </div>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          {online.length > 0 && (
-            <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
-              <h3 className="mb-3 text-[15px] font-semibold">En línea ahora</h3>
-              <div className="flex flex-wrap gap-2.5">
-                {online.map((u) => (
-                  <ProfileLink
-                    key={u.id}
-                    id={u.id}
-                    className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pl-1 pr-3"
-                  >
-                    <span className="relative flex-none">
-                      <Avatar nombre={u.nombre} url={u.avatar_url} size={22} />
-                      <span className="absolute -bottom-0.5 -right-0.5 h-2 w-2 rounded-full border-2 border-surface-2 bg-success" />
-                    </span>
-                    <span className="text-[12px] font-semibold">{u.nombre}</span>
-                  </ProfileLink>
-                ))}
-              </div>
-            </div>
-          )}
-
           {todos.length > 0 && (
             <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
@@ -604,38 +532,26 @@ export default function EquipoPage() {
                 ? Math.min(100, Math.round(((totalEquipo - actual.min) / (siguiente.min - actual.min)) * 100))
                 : 100;
               return (
-                <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
-                  <div className="mb-2.5 flex items-center gap-2">
-                    <span className="text-[22px]">{actual.icon}</span>
-                    <div>
-                      <div className="text-[15px] font-semibold">Nivel del equipo: {actual.nombre}</div>
-                      <div className="text-[11.5px] text-ink-faint">
-                        Suma de los puntos de todos — {totalEquipo.toLocaleString("es-AR")} en total
+                <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+                  <div className="border-b border-line p-[18px]">
+                    <div className="mb-2.5 flex items-center gap-2">
+                      <span className="text-[22px]">{actual.icon}</span>
+                      <div>
+                        <div className="text-[15px] font-semibold">Nivel del equipo: {actual.nombre}</div>
+                        <div className="text-[11.5px] text-ink-faint">
+                          Suma de los puntos de todos — {totalEquipo.toLocaleString("es-AR")} en total
+                        </div>
                       </div>
                     </div>
+                    <ProgressBar pct={pct} />
+                    {siguiente && (
+                      <div className="mt-1.5 text-right text-[11px] text-ink-faint">
+                        {totalEquipo.toLocaleString("es-AR")}/{siguiente.min.toLocaleString("es-AR")} para{" "}
+                        {siguiente.icon} {siguiente.nombre}
+                      </div>
+                    )}
                   </div>
-                  <ProgressBar pct={pct} />
-                  {siguiente && (
-                    <div className="mt-1.5 text-right text-[11px] text-ink-faint">
-                      {totalEquipo.toLocaleString("es-AR")}/{siguiente.min.toLocaleString("es-AR")} para{" "}
-                      {siguiente.icon} {siguiente.nombre}
-                    </div>
-                  )}
-                </div>
-              );
-            })()}
-
-          {puntosEquipo.length > 0 && (
-            <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
-              <div className="border-b border-line p-[18px]">
-                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
-                  <Star size={16} strokeWidth={2} /> Puntos del equipo
-                </h3>
-                <div className="mt-0.5 text-[12px] text-ink-soft">
-                  Clientes calificados, días activos, invitados aportados e insignias — nunca bajan
-                </div>
-              </div>
-              <div className="flex flex-col">
+                  <div className="flex flex-col">
                 {puntosEquipo.map((r, i) => (
                   <div
                     key={r.member_id}
@@ -656,9 +572,10 @@ export default function EquipoPage() {
                     </span>
                   </div>
                 ))}
-              </div>
-            </div>
-          )}
+                  </div>
+                </div>
+              );
+            })()}
 
           {metasPersonales.length > 0 && (
             <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
@@ -703,84 +620,6 @@ export default function EquipoPage() {
               <TeamTree rootId={me.id} rootNombre={me.nombre} rootAvatar={me.avatar_url} rows={rows} avatars={avatars} />
             </div>
           )}
-
-          <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
-            <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
-              <div className="border-b border-line p-[18px]">
-                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
-                  <Trophy size={16} strokeWidth={2} /> Clientes nuevos del mes
-                </h3>
-                <div className="mt-0.5 text-[12px] text-ink-soft">{monthLabel(mk)} — solo tu red</div>
-              </div>
-              <div className="flex flex-col">
-                {leaderboardNuevos.length === 0 ? (
-                  <p className="p-[18px] text-[13px] text-ink-faint">Todavía nadie cargó clientes nuevos este mes.</p>
-                ) : (
-                  leaderboardNuevos.map((r, i) => (
-                    <div
-                      key={r.owner_id}
-                      className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
-                    >
-                      <span className="w-6 flex-none text-center text-[14px]">
-                        {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
-                      </span>
-                      <ProfileLink id={r.owner_id} className="flex flex-1 items-center gap-2.5">
-                        <Avatar nombre={r.nombre} url={avatars[r.owner_id] ?? null} size={24} />
-                        <span className="text-[13px] font-semibold">{r.nombre}</span>
-                      </ProfileLink>
-                      <span className="num flex-none text-[13px] text-ink-soft">
-                        {r.count} cliente{r.count === 1 ? "" : "s"}
-                      </span>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
-            <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
-              <div className="border-b border-line p-[18px]">
-                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
-                  <Flame size={16} strokeWidth={2} /> Racha de actividad
-                </h3>
-                <div className="mt-0.5 text-[12px] text-ink-soft">Días seguidos cargando algo — clientes, ingresos o gastos</div>
-              </div>
-              <div className="flex flex-col">
-                {rachas.length === 0 ? (
-                  <p className="p-[18px] text-[13px] text-ink-faint">Sin datos de actividad todavía.</p>
-                ) : (
-                  rachas.map((r) => (
-                    <div
-                      key={r.member_id}
-                      className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
-                    >
-                      <ProfileLink id={r.member_id} className="flex flex-1 items-center gap-2.5">
-                        <Avatar nombre={r.nombre} url={avatars[r.member_id] ?? null} size={24} />
-                        <span className="text-[13px] font-semibold">{r.nombre}</span>
-                      </ProfileLink>
-                      {r.streak > 0 ? (
-                        <span className="num text-[13px] text-ink-soft">
-                          {streakBadge(r.streak)} {r.streak} día{r.streak === 1 ? "" : "s"}
-                        </span>
-                      ) : (
-                        <span className="text-[11.5px] text-ink-faint">
-                          {r.diasSinActividad == null
-                            ? "Sin actividad"
-                            : `Hace ${r.diasSinActividad} día${r.diasSinActividad === 1 ? "" : "s"}`}
-                        </span>
-                      )}
-                    </div>
-                  ))
-                )}
-              </div>
-              {inactivos.length > 0 && (
-                <div className="flex items-center gap-1.5 border-t border-line bg-warn-soft px-[18px] py-2.5 text-[12px] text-warn">
-                  <AlertTriangle size={14} strokeWidth={2} className="flex-none" />
-                  {inactivos.length === 1 ? "1 persona lleva" : `${inactivos.length} personas llevan`} 7 días o más
-                  sin cargar nada.
-                </div>
-              )}
-            </div>
-          </div>
 
           {mejorasSemana.length > 0 && (
             <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
@@ -866,46 +705,7 @@ export default function EquipoPage() {
             </div>
           )}
 
-          <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.3fr_1fr]">
-            <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
-              <div className="border-b border-line p-[18px]">
-                <h3 className="text-[15px] font-semibold">Tu red</h3>
-                <div className="mt-0.5 text-[12px] text-ink-soft">
-                  Quién invitaste vos, y a quién invitaron ellos
-                </div>
-              </div>
-              <div className="flex flex-col gap-1.5 p-[18px]">
-                {rows.length === 0 ? (
-                  <p className="text-[13px] text-ink-faint">
-                    Todavía nadie se registró con tu nombre como invitador. Compartí este mismo link para
-                    sumar gente a tu equipo.
-                  </p>
-                ) : (
-                  rows.map((r) => (
-                    <div
-                      key={r.member_id}
-                      className="flex items-center gap-2.5 rounded-lg border border-line bg-surface p-2.5 px-3.5"
-                    >
-                      <span className="flex h-[26px] w-[26px] flex-none items-center justify-center rounded-full bg-accent-soft font-display text-xs font-bold text-accent">
-                        {initials(r.nombre)}
-                      </span>
-                      <div>
-                        <div className="text-[13.5px] font-semibold">{r.nombre}</div>
-                        <div className="text-[10.5px] font-semibold text-ink-faint">
-                          Nivel {r.depth} · US${r.rate}/calificado
-                        </div>
-                      </div>
-                      <div className="ml-auto text-right text-[12px] text-ink-soft">
-                        <span className="num font-semibold text-ink">{r.qualified_count}</span> calif. ·{" "}
-                        <span className="num font-semibold text-warn">{r.clientes_pendientes}</span> pend. ·{" "}
-                        <span className="num font-semibold text-ink">US${fmtMoney(r.monto)}</span>
-                      </div>
-                    </div>
-                  ))
-                )}
-              </div>
-            </div>
-
+          <div>
             <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
                 <h3 className="text-[15px] font-semibold">Comisión por nivel</h3>
@@ -950,6 +750,7 @@ export default function EquipoPage() {
                   <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
                     <th className="px-3.5 py-2.5 text-left font-semibold">Nombre</th>
                     <th className="px-3.5 py-2.5 text-left font-semibold">Invitado por</th>
+                    <th className="px-3.5 py-2.5 text-left font-semibold">Nivel</th>
                     <th className="px-3.5 py-2.5 text-left font-semibold">Calificados (mes)</th>
                     <th className="px-3.5 py-2.5 text-left font-semibold">Pendientes</th>
                     <th className="px-3.5 py-2.5 text-left font-semibold">Comisión propia (mes)</th>
@@ -959,6 +760,7 @@ export default function EquipoPage() {
                   {me && (
                     <tr className="border-t border-line">
                       <td className="px-3.5 py-2.5 font-semibold">{me.nombre} (vos)</td>
+                      <td className="px-3.5 py-2.5 text-ink-faint">—</td>
                       <td className="px-3.5 py-2.5 text-ink-faint">—</td>
                       <td className="num px-3.5 py-2.5">{misPropios.qualified}</td>
                       <td className="num px-3.5 py-2.5 text-warn">{misPropios.pendientes}</td>
@@ -970,6 +772,9 @@ export default function EquipoPage() {
                       <td className="px-3.5 py-2.5 font-semibold">{r.nombre}</td>
                       <td className="px-3.5 py-2.5 text-ink-faint">
                         {r.referred_by === me?.id ? me?.nombre : "—"}
+                      </td>
+                      <td className="px-3.5 py-2.5 text-ink-faint">
+                        Nivel {r.depth} · US${r.rate}/calif.
                       </td>
                       <td className="num px-3.5 py-2.5">{r.qualified_count}</td>
                       <td className="num px-3.5 py-2.5 text-warn">{r.clientes_pendientes}</td>

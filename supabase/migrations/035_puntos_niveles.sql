@@ -5,6 +5,8 @@
 -- no solo el total, para poder mostrarlo detallado en Perfil.
 -- Pegar y correr en Supabase: Dashboard > SQL Editor > New query.
 
+drop function if exists team_puntos();
+
 create or replace function team_puntos()
 returns table(
   member_id uuid,

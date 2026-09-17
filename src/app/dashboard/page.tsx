@@ -13,7 +13,18 @@ import type {
   TeamActivityRow,
   TeamCommissionRow,
 } from "@/lib/database.types";
-import { computeStreak, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabelShort, pctChange, previousMonthKey } from "@/lib/utils";
+import {
+  computeStreak,
+  currentMonthKey,
+  daysSince,
+  fmtDate,
+  fmtMoney,
+  monthKey,
+  monthLabelShort,
+  pctChange,
+  previousMonthKey,
+  streakBadge,
+} from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import TradingLineChart from "@/components/trading-line-chart";
 import Avatar from "@/components/avatar";
@@ -21,7 +32,7 @@ import { PageSkeleton } from "@/components/skeleton";
 import { useOnlinePresence } from "@/components/online-presence";
 import { quoteOfTheDay } from "@/lib/quotes";
 import SectionIntro from "@/components/section-intro";
-import { AlertTriangle } from "lucide-react";
+import { AlertTriangle, Flame } from "lucide-react";
 import EmptyState from "@/components/empty-state";
 import ProfileLink from "@/components/profile-link";
 import ProgressBar from "@/components/progress-bar";
@@ -158,18 +169,26 @@ export default function ResumenPage() {
           (c) => !c.calificado && c.fecha && new Date(c.fecha + "T00:00:00").getTime() < umbralClienteViejo,
         );
 
-  const rachasActivas = useMemo(() => {
+  const rachas = useMemo(() => {
     const byMember = new Map<string, { nombre: string; dates: string[] }>();
     for (const a of activity) {
       if (!byMember.has(a.member_id)) byMember.set(a.member_id, { nombre: a.nombre, dates: [] });
       byMember.get(a.member_id)!.dates.push(a.activity_date);
     }
     return Array.from(byMember.entries())
-      .map(([member_id, v]) => ({ member_id, nombre: v.nombre, streak: computeStreak(v.dates) }))
-      .filter((r) => r.streak > 0)
-      .sort((a, b) => b.streak - a.streak)
-      .slice(0, 8);
+      .map(([member_id, v]) => {
+        const lastDate = v.dates.slice().sort().pop() ?? null;
+        return {
+          member_id,
+          nombre: v.nombre,
+          streak: computeStreak(v.dates),
+          diasSinActividad: daysSince(lastDate),
+        };
+      })
+      .sort((a, b) => b.streak - a.streak);
   }, [activity]);
+
+  const inactivos = rachas.filter((r) => r.diasSinActividad != null && r.diasSinActividad >= 7);
 
   const ultimosClientes = useMemo(
     () =>
@@ -294,27 +313,43 @@ export default function ResumenPage() {
             </div>
           )}
 
-          {rachasActivas.length > 0 && (
+          {rachas.length > 0 && (
             <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
-                <h3 className="text-[15px] font-semibold">🔥 Rachas activas ahora</h3>
-                <div className="mt-0.5 text-[12px] text-ink-soft">
-                  Quién viene cargando actividad día tras día, sin cortar la cadena
-                </div>
+                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+                  <Flame size={16} strokeWidth={2} /> Racha de actividad
+                </h3>
+                <div className="mt-0.5 text-[12px] text-ink-soft">Días seguidos cargando algo — clientes, ingresos o gastos</div>
               </div>
-              <div className="flex flex-wrap gap-2 p-[18px]">
-                {rachasActivas.map((r) => (
-                  <ProfileLink
+              <div className="flex flex-col">
+                {rachas.map((r) => (
+                  <div
                     key={r.member_id}
-                    id={r.member_id}
-                    className="flex items-center gap-1.5 rounded-full border border-line py-1 pl-1 pr-3"
+                    className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
                   >
-                    <Avatar nombre={r.nombre} url={avatarsMap[r.member_id] ?? null} size={22} />
-                    <span className="text-[12.5px] font-semibold">{r.nombre}</span>
-                    <span className="num text-[12.5px] font-bold text-accent">🔥{r.streak}</span>
-                  </ProfileLink>
+                    <ProfileLink id={r.member_id} className="flex flex-1 items-center gap-2.5">
+                      <Avatar nombre={r.nombre} url={avatarsMap[r.member_id] ?? null} size={24} />
+                      <span className="text-[13px] font-semibold">{r.nombre}</span>
+                    </ProfileLink>
+                    {r.streak > 0 ? (
+                      <span className="num text-[13px] text-ink-soft">
+                        {streakBadge(r.streak)} {r.streak} día{r.streak === 1 ? "" : "s"}
+                      </span>
+                    ) : (
+                      <span className="text-[11.5px] text-ink-faint">
+                        {r.diasSinActividad == null ? "Sin actividad" : `Hace ${r.diasSinActividad} día${r.diasSinActividad === 1 ? "" : "s"}`}
+                      </span>
+                    )}
+                  </div>
                 ))}
               </div>
+              {inactivos.length > 0 && (
+                <div className="flex items-center gap-1.5 border-t border-line bg-warn-soft px-[18px] py-2.5 text-[12px] text-warn">
+                  <AlertTriangle size={14} strokeWidth={2} className="flex-none" />
+                  {inactivos.length === 1 ? "1 persona lleva" : `${inactivos.length} personas llevan`} 7 días o más sin
+                  cargar nada.
+                </div>
+              )}
             </div>
           )}
 
