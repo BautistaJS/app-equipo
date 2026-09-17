@@ -662,23 +662,35 @@ export default function EquipoPage() {
                   <TrendingUp size={16} strokeWidth={2} /> Quién mejoró más esta semana
                 </h3>
                 <div className="mt-0.5 text-[12px] text-ink-soft">
-                  Comparado con su propio promedio de las últimas semanas — no solo el que más carga en total
+                  Clientes nuevos cargados esta semana, comparado con el promedio semanal de cada uno en el último
+                  mes — no es el que más carga en total, sino el que más creció respecto a sí mismo
                 </div>
               </div>
               <div className="flex flex-col">
                 {mejorasSemana.map((r) => (
-                  <div key={r.owner_id} className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0">
+                  <div
+                    key={r.owner_id}
+                    className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
+                  >
                     <Avatar nombre={r.nombre} url={avatars[r.owner_id] ?? null} size={24} />
-                    <span className="flex-1 text-[13px] font-semibold">{r.nombre}</span>
-                    <span className="text-[11.5px] text-ink-faint">
-                      {r.estaSemana} esta semana · antes {r.promedioPrevio}/sem
+                    <span className="flex-1 min-w-0">
+                      <span className="block truncate text-[13px] font-semibold">{r.nombre}</span>
+                      <span className="block text-[11.5px] text-ink-faint">
+                        {r.estaSemana} cliente{r.estaSemana === 1 ? "" : "s"} nuevo{r.estaSemana === 1 ? "" : "s"}{" "}
+                        esta semana — venía cargando {r.promedioPrevio}/semana en promedio
+                      </span>
                     </span>
-                    <span
-                      className="num flex-none text-[13px] font-semibold"
-                      style={{ color: r.crecimiento >= 0 ? "var(--success)" : "var(--danger)" }}
-                    >
-                      {r.crecimiento >= 0 ? "+" : ""}
-                      {r.crecimiento}
+                    <span className="flex-none text-right">
+                      <span
+                        className="num block text-[13px] font-semibold"
+                        style={{ color: r.crecimiento >= 0 ? "var(--success)" : "var(--danger)" }}
+                      >
+                        {r.crecimiento >= 0 ? "+" : ""}
+                        {r.crecimiento}
+                      </span>
+                      <span className="block text-[10px] text-ink-faint">
+                        {r.crecimiento >= 0 ? "más que su promedio" : "menos que su promedio"}
+                      </span>
                     </span>
                   </div>
                 ))}
