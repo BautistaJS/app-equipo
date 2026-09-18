@@ -5,19 +5,26 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import type {
   Cliente,
+  EventoAsistencia,
+  EventoCalendario,
   Finanza,
   HistoricoMensual,
   Ingreso,
   Meta,
+  MetaEquipo,
+  MetaPersonal,
   Profile,
   TeamActivityRow,
   TeamCommissionRow,
+  TeamInvitadosRow,
+  TeamMonthReportRow,
 } from "@/lib/database.types";
 import {
   computeStreak,
   currentMonthKey,
   daysSince,
   fmtDate,
+  fmtDateTime,
   fmtMoney,
   monthKey,
   monthLabelShort,
@@ -32,7 +39,7 @@ import { PageSkeleton } from "@/components/skeleton";
 import { useOnlinePresence } from "@/components/online-presence";
 import { quoteOfTheDay } from "@/lib/quotes";
 import SectionIntro from "@/components/section-intro";
-import { AlertTriangle, Flame } from "lucide-react";
+import { AlertTriangle, CalendarDays, Flame, Target } from "lucide-react";
 import EmptyState from "@/components/empty-state";
 import ProfileLink from "@/components/profile-link";
 import ProgressBar from "@/components/progress-bar";
@@ -56,6 +63,13 @@ export default function ResumenPage() {
   const supabase = createClient();
   const [userId, setUserId] = useState<string | null>(null);
   const [miNombre, setMiNombre] = useState<string | null>(null);
+  const [miNombreCompleto, setMiNombreCompleto] = useState<string | null>(null);
+  const [proxEvento, setProxEvento] = useState<EventoCalendario | null>(null);
+  const [asistenciasProx, setAsistenciasProx] = useState<EventoAsistencia[]>([]);
+  const [metaPersonal, setMetaPersonal] = useState<MetaPersonal | null>(null);
+  const [metasEquipo, setMetasEquipo] = useState<MetaEquipo[]>([]);
+  const [reporteMes, setReporteMes] = useState<TeamMonthReportRow[]>([]);
+  const [invitadosMes, setInvitadosMes] = useState<TeamInvitadosRow[]>([]);
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [finanzas, setFinanzas] = useState<Finanza[]>([]);
   const [ingresos, setIngresos] = useState<Ingreso[]>([]);
@@ -88,6 +102,11 @@ export default function ResumenPage() {
       { data: refs },
       { data: activityData },
       { data: avatarRows },
+      { data: eventosProx },
+      { data: metaPersonalData },
+      { data: metasEquipoData },
+      { data: reporteData },
+      { data: invitadosData },
     ] = await Promise.all([
       supabase.from("clientes").select("*"),
       supabase.from("finanzas").select("*"),
@@ -103,7 +122,29 @@ export default function ResumenPage() {
         .limit(5),
       supabase.rpc("team_activity_summary"),
       supabase.from("profiles").select("id, nombre, avatar_url"),
+      supabase
+        .from("eventos_calendario")
+        .select("*")
+        .gte("fecha_hora", new Date().toISOString())
+        .order("fecha_hora", { ascending: true })
+        .limit(1),
+      supabase.from("metas_personales").select("*").eq("owner_id", user.id).eq("mes", mk).maybeSingle(),
+      supabase.from("metas_equipo").select("*").eq("mes", mk),
+      supabase.rpc("team_month_report", { target_month: mk }),
+      supabase.rpc("team_invitados_summary", { target_month: mk }),
     ]);
+    const prox = eventosProx?.[0] ?? null;
+    setProxEvento(prox);
+    if (prox) {
+      const { data: asist } = await supabase.from("evento_asistencia").select("*").eq("evento_id", prox.id);
+      setAsistenciasProx(asist ?? []);
+    } else {
+      setAsistenciasProx([]);
+    }
+    setMetaPersonal(metaPersonalData ?? null);
+    setMetasEquipo(metasEquipoData ?? []);
+    setReporteMes(reporteData ?? []);
+    setInvitadosMes(invitadosData ?? []);
     setClientes(c ?? []);
     setFinanzas(f ?? []);
     setIngresos(i ?? []);
@@ -113,7 +154,9 @@ export default function ResumenPage() {
     setReferidos(refs ?? []);
     setActivity(activityData ?? []);
     setAvatarsMap(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
-    setMiNombre((avatarRows ?? []).find((p) => p.id === user.id)?.nombre?.split(" ")[0] ?? null);
+    const yo = (avatarRows ?? []).find((p) => p.id === user.id);
+    setMiNombre(yo?.nombre?.split(" ")[0] ?? null);
+    setMiNombreCompleto(yo?.nombre ?? null);
     setLoading(false);
   }
 
@@ -219,6 +262,82 @@ export default function ResumenPage() {
 
     return { base, detalle: partes.join(" — ") };
   }, [miNombre, clientes, rachas, userId]);
+
+  async function responderLlamada(confirmado: boolean) {
+    if (!proxEvento || !userId || !miNombreCompleto) return;
+    setAsistenciasProx((prev) => [
+      ...prev.filter((a) => a.owner_id !== userId),
+      {
+        evento_id: proxEvento.id,
+        owner_id: userId,
+        owner_nombre: miNombreCompleto,
+        confirmado,
+        created_at: new Date().toISOString(),
+      },
+    ]);
+    await supabase
+      .from("evento_asistencia")
+      .upsert(
+        { evento_id: proxEvento.id, owner_id: userId, owner_nombre: miNombreCompleto, confirmado },
+        { onConflict: "evento_id,owner_id" },
+      );
+  }
+
+  const cuentaRegresiva = (() => {
+    if (!proxEvento) return "";
+    const ms = new Date(proxEvento.fecha_hora).getTime() - new Date().getTime();
+    if (ms <= 0) return "está por empezar";
+    const min = Math.floor(ms / 60000);
+    const d = Math.floor(min / 1440);
+    const h = Math.floor((min % 1440) / 60);
+    if (d > 0) return `en ${d}d ${h}h`;
+    if (h > 0) return `en ${h}h ${min % 60}min`;
+    return `en ${min} min`;
+  })();
+
+  const cargadosMes = clientes.filter((c) => monthKey(c.fecha) === mk).length;
+  const metasEquipoProgreso = metasEquipo.map((m) => {
+    const actual =
+      m.tipo === "clientes_nuevos"
+        ? reporteMes.reduce((s, r) => s + r.clientes_nuevos, 0)
+        : m.tipo === "comision"
+          ? reporteMes.reduce((s, r) => s + r.comision, 0)
+          : invitadosMes.reduce((s, r) => s + r.cantidad, 0);
+    return { ...m, actual, pct: Math.min(100, Math.round((actual / m.objetivo) * 100)) };
+  });
+
+  const semana = useMemo(() => {
+    const iso = (d: Date) =>
+      `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+    const hoy = new Date();
+    const hace = (n: number) => {
+      const d = new Date(hoy);
+      d.setDate(d.getDate() - n);
+      return iso(d);
+    };
+    const finActual = iso(hoy);
+    const iniActual = hace(6);
+    const iniPrev = hace(13);
+    const finPrev = hace(7);
+    const en = (f: string | null, a: string, b: string) => !!f && f >= a && f <= b;
+    const suma = <T,>(rows: T[], fecha: (r: T) => string | null, monto: (r: T) => number, a: string, b: string) =>
+      rows.filter((r) => en(fecha(r), a, b)).reduce((s, r) => s + monto(r), 0);
+    const gastos = finanzas.filter((f) => f.tipo === "gasto");
+    return {
+      clientes: [
+        clientes.filter((c) => en(c.fecha, iniActual, finActual)).length,
+        clientes.filter((c) => en(c.fecha, iniPrev, finPrev)).length,
+      ],
+      ingresos: [
+        suma(ingresos, (i) => i.fecha, (i) => Number(i.monto_ars || 0), iniActual, finActual),
+        suma(ingresos, (i) => i.fecha, (i) => Number(i.monto_ars || 0), iniPrev, finPrev),
+      ],
+      gastos: [
+        suma(gastos, (f) => f.fecha, (f) => Number(f.monto || 0), iniActual, finActual),
+        suma(gastos, (f) => f.fecha, (f) => Number(f.monto || 0), iniPrev, finPrev),
+      ],
+    };
+  }, [clientes, ingresos, finanzas]);
 
   const ultimosClientes = useMemo(
     () =>
@@ -347,46 +466,6 @@ export default function ResumenPage() {
             </div>
           )}
 
-          {rachas.length > 0 && (
-            <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
-              <div className="border-b border-line p-[18px]">
-                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
-                  <Flame size={16} strokeWidth={2} /> Racha de actividad
-                </h3>
-                <div className="mt-0.5 text-[12px] text-ink-soft">Días seguidos cargando algo — clientes, ingresos o gastos</div>
-              </div>
-              <div className="flex flex-col">
-                {rachas.map((r) => (
-                  <div
-                    key={r.member_id}
-                    className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
-                  >
-                    <ProfileLink id={r.member_id} className="flex flex-1 items-center gap-2.5">
-                      <Avatar nombre={r.nombre} url={avatarsMap[r.member_id] ?? null} size={24} />
-                      <span className="text-[13px] font-semibold">{r.nombre}</span>
-                    </ProfileLink>
-                    {r.streak > 0 ? (
-                      <span className="num text-[13px] text-ink-soft">
-                        {streakBadge(r.streak)} {r.streak} día{r.streak === 1 ? "" : "s"}
-                      </span>
-                    ) : (
-                      <span className="text-[11.5px] text-ink-faint">
-                        {r.diasSinActividad == null ? "Sin actividad" : `Hace ${r.diasSinActividad} día${r.diasSinActividad === 1 ? "" : "s"}`}
-                      </span>
-                    )}
-                  </div>
-                ))}
-              </div>
-              {inactivos.length > 0 && (
-                <div className="flex items-center gap-1.5 border-t border-line bg-warn-soft px-[18px] py-2.5 text-[12px] text-warn">
-                  <AlertTriangle size={14} strokeWidth={2} className="flex-none" />
-                  {inactivos.length === 1 ? "1 persona lleva" : `${inactivos.length} personas llevan`} 7 días o más sin
-                  cargar nada.
-                </div>
-              )}
-            </div>
-          )}
-
           {clientesViejos.length > 0 && (
             <Link
               href="/dashboard/clientes"
@@ -430,6 +509,137 @@ export default function ResumenPage() {
               value={sinCalificar}
               delta="Total, todos los meses"
             />
+          </div>
+
+          {rachas.some((r) => r.streak > 0) && (
+            <div className="mb-5 rounded-xl border border-line bg-surface px-4 py-3 shadow-[var(--shadow)]">
+              <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
+                <h3 className="flex flex-none items-center gap-1.5 text-[13px] font-semibold">
+                  <Flame size={15} strokeWidth={2} /> Rachas
+                </h3>
+                {rachas
+                  .filter((r) => r.streak > 0)
+                  .slice(0, 10)
+                  .map((r) => (
+                    <ProfileLink
+                      key={r.member_id}
+                      id={r.member_id}
+                      className="flex items-center gap-1.5 rounded-full border border-line py-0.5 pl-0.5 pr-2.5"
+                    >
+                      <Avatar nombre={r.nombre} url={avatarsMap[r.member_id] ?? null} size={20} />
+                      <span className="text-[12px] font-semibold">{r.nombre.split(" ")[0]}</span>
+                      <span className="num text-[11.5px] font-bold text-accent">
+                        {streakBadge(r.streak)}
+                        {r.streak}
+                      </span>
+                    </ProfileLink>
+                  ))}
+              </div>
+              {inactivos.length > 0 && (
+                <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-warn">
+                  <AlertTriangle size={12} strokeWidth={2} className="flex-none" />
+                  {inactivos.length === 1 ? "1 persona lleva" : `${inactivos.length} personas llevan`} 7 días o más sin
+                  cargar nada.
+                </p>
+              )}
+            </div>
+          )}
+
+          {proxEvento && (
+            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+              <div className="flex min-w-0 items-center gap-3">
+                <span className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-accent-soft text-accent">
+                  <CalendarDays size={20} strokeWidth={2} />
+                </span>
+                <div className="min-w-0">
+                  <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
+                    Próxima llamada grupal · {cuentaRegresiva}
+                  </div>
+                  <div className="truncate text-[14.5px] font-semibold">{proxEvento.titulo}</div>
+                  <div className="text-[12px] text-ink-soft">
+                    {fmtDateTime(proxEvento.fecha_hora)} ·{" "}
+                    {asistenciasProx.filter((a) => a.confirmado).length} confirmados
+                  </div>
+                </div>
+              </div>
+              <div className="flex gap-2">
+                {(() => {
+                  const mia = asistenciasProx.find((a) => a.owner_id === userId);
+                  return (
+                    <>
+                      <button
+                        onClick={() => responderLlamada(true)}
+                        className={mia?.confirmado === true ? "btn-primary" : "btn-ghost"}
+                      >
+                        {mia?.confirmado === true ? "Voy ✓" : "Voy"}
+                      </button>
+                      <button
+                        onClick={() => responderLlamada(false)}
+                        className={mia?.confirmado === false ? "btn-primary" : "btn-ghost"}
+                      >
+                        {mia?.confirmado === false ? "No voy ✓" : "No voy"}
+                      </button>
+                    </>
+                  );
+                })()}
+              </div>
+            </div>
+          )}
+
+          <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+            <h3 className="mb-3 flex items-center gap-1.5 text-[15px] font-semibold">
+              <Target size={16} strokeWidth={2} /> Metas del mes
+            </h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+              {metaPersonal ? (
+                <div className="rounded-lg border border-line p-3.5">
+                  <div className="mb-1.5 font-semibold">Tu meta personal</div>
+                  <ProgressBar pct={Math.min(100, Math.round((cargadosMes / metaPersonal.objetivo) * 100))} />
+                  <div className="mt-1.5 flex items-center justify-between text-[12px]">
+                    <span className="text-ink-soft">
+                      {cargadosMes} de {metaPersonal.objetivo} afiliaciones
+                    </span>
+                    <span className="num font-semibold text-accent">
+                      {Math.min(100, Math.round((cargadosMes / metaPersonal.objetivo) * 100))}%
+                    </span>
+                  </div>
+                </div>
+              ) : (
+                <Link
+                  href="/dashboard/perfil"
+                  className="flex items-center justify-between rounded-lg border border-dashed border-line p-3.5 text-[12.5px] text-ink-soft hover:bg-surface-2"
+                >
+                  <span>Todavía no te pusiste una meta este mes</span>
+                  <span className="font-semibold text-accent">Definirla →</span>
+                </Link>
+              )}
+              {metasEquipoProgreso.map((m) => (
+                <div key={m.id} className="rounded-lg border border-line p-3.5">
+                  <div className="mb-1.5 font-semibold">
+                    Equipo · {m.tipo === "clientes_nuevos" ? "Clientes nuevos" : m.tipo === "comision" ? "Comisión" : "Invitados a presentación"}
+                  </div>
+                  <ProgressBar pct={m.pct} />
+                  <div className="mt-1.5 flex items-center justify-between text-[12px]">
+                    <span className="text-ink-soft">
+                      {m.tipo === "comision"
+                        ? `US$${fmtMoney(m.actual)} de US$${fmtMoney(m.objetivo)}`
+                        : `${m.actual} de ${m.objetivo}`}
+                    </span>
+                    <span className="num font-semibold text-accent">{m.pct}%</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+            <h3 className="mb-3 text-[15px] font-semibold">Esta semana vs. la anterior</h3>
+            <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+              <SemanaStat label="Clientes cargados" actual={semana.clientes[0]} prev={semana.clientes[1]} fmt={(n) => String(n)} good="up" />
+              <SemanaStat label="Ingresos" actual={semana.ingresos[0]} prev={semana.ingresos[1]} fmt={(n) => "$" + fmtMoney(n)} good="up" />
+              <SemanaStat label="Gastos" actual={semana.gastos[0]} prev={semana.gastos[1]} fmt={(n) => "$" + fmtMoney(n)} good="down" />
+            </div>
+            <p className="mt-2.5 text-[11.5px] text-ink-faint">Últimos 7 días contra los 7 anteriores.</p>
           </div>
 
           <div className="card-accent-top mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
@@ -551,5 +761,39 @@ export default function ResumenPage() {
         </>
       )}
     </section>
+  );
+}
+
+
+function SemanaStat({
+  label,
+  actual,
+  prev,
+  fmt,
+  good,
+}: {
+  label: string;
+  actual: number;
+  prev: number;
+  fmt: (n: number) => string;
+  good: "up" | "down";
+}) {
+  const pct = pctChange(actual, prev);
+  const flat = pct == null || Math.round(pct) === 0;
+  const up = (pct ?? 0) > 0;
+  const bien = flat ? true : good === "up" ? up : !up;
+  return (
+    <div className="rounded-lg border border-line p-3.5">
+      <div className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
+      <div className="num mt-1 flex items-baseline gap-2">
+        <span className="text-[20px] font-bold">{fmt(actual)}</span>
+        {!flat && pct != null && (
+          <span className="text-[11.5px] font-bold" style={{ color: bien ? "var(--success)" : "var(--danger)" }}>
+            {up ? "↑" : "↓"} {Math.abs(Math.round(pct))}%
+          </span>
+        )}
+      </div>
+      <div className="mt-0.5 text-[11.5px] text-ink-soft">Semana anterior: {fmt(prev)}</div>
+    </div>
   );
 }
