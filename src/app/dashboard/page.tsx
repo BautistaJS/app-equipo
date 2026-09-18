@@ -162,13 +162,13 @@ export default function ResumenPage() {
   const trendGasto = pctChange(gastoMes, gastoMesAnterior);
   const trendAhorro = pctChange(ahorroMes, ahorroMesAnterior);
 
-  const sinCalificar = clientes.filter((c) => !c.calificado).length;
+  const sinCalificar = clientes.filter((c) => !c.calificado && !c.inactivo).length;
 
   const clientesViejos =
     umbralClienteViejo == null
       ? []
       : clientes.filter(
-          (c) => !c.calificado && c.fecha && new Date(c.fecha + "T00:00:00").getTime() < umbralClienteViejo,
+          (c) => !c.calificado && !c.inactivo && c.fecha && new Date(c.fecha + "T00:00:00").getTime() < umbralClienteViejo,
         );
 
   const rachas = useMemo(() => {

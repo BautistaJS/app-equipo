@@ -113,7 +113,7 @@ export default function ClientesPage() {
     const mk = currentMonthKey();
     const [{ count: total }, { count: nuevos }, { count: calificados }, { data: calificadosMes }] = await Promise.all([
       supabase.from("clientes").select("*", { count: "exact", head: true }),
-      supabase.from("clientes").select("*", { count: "exact", head: true }).eq("calificado", false),
+      supabase.from("clientes").select("*", { count: "exact", head: true }).eq("calificado", false).eq("inactivo", false),
       supabase.from("clientes").select("*", { count: "exact", head: true }).eq("calificado", true),
       supabase.from("clientes").select("comision").eq("calificado", true).eq("mes_calificacion", mk),
     ]);

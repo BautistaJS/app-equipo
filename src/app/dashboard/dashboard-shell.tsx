@@ -127,6 +127,7 @@ export default function DashboardShell({
       .select("id,nombre,fecha")
       .eq("owner_id", userId)
       .eq("calificado", false)
+      .eq("inactivo", false)
       .not("fecha", "is", null);
     if (!pendientes || pendientes.length === 0) return;
 
