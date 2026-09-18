@@ -172,7 +172,8 @@ export default function QuickAddFab() {
         )}
         <button
           onClick={() => setMenuOpen((v) => !v)}
-          className="flex h-14 w-14 items-center justify-center rounded-full bg-accent text-white shadow-[var(--shadow-lift)] transition-transform active:scale-95"
+          className="flex h-14 w-14 items-center justify-center rounded-full text-white shadow-[var(--shadow-lift)] transition-transform active:scale-95"
+          style={{ background: "var(--brand-gradient)" }}
           title="Cargar algo rápido"
         >
           {menuOpen ? <X size={24} strokeWidth={2.5} /> : <Plus size={24} strokeWidth={2.5} />}

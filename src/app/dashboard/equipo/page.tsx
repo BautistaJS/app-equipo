@@ -29,6 +29,7 @@ import LoadingSpinner from "@/components/loading-spinner";
 import { PageSkeleton } from "@/components/skeleton";
 import TeamTree from "@/components/team-tree";
 import TeamFeed from "@/components/team-feed";
+import EmptyState from "@/components/empty-state";
 import TeamPolls from "@/components/team-polls";
 import ProfileLink from "@/components/profile-link";
 import Avatar from "@/components/avatar";
@@ -373,11 +374,14 @@ export default function EquipoPage() {
             </div>
             <div className="p-[18px]">
               {metasConProgreso.length === 0 ? (
-                <p className="text-[13px] text-ink-faint">
-                  {me?.is_admin
-                    ? "Todavía no hay una meta cargada para este mes."
-                    : "Todavía nadie cargó una meta para este mes."}
-                </p>
+                <EmptyState
+                  variant="chart"
+                  title={
+                    me?.is_admin
+                      ? "Todavía no hay una meta cargada para este mes"
+                      : "Todavía nadie cargó una meta para este mes"
+                  }
+                />
               ) : (
                 <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {metasConProgreso.map((m) => (

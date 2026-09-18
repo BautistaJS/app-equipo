@@ -24,6 +24,43 @@ const ILLUSTRATIONS = {
       <path d="M20 24l4-12h16l4 12" stroke="var(--line)" strokeWidth="2" strokeLinejoin="round" />
     </svg>
   ),
+  chart: (
+    <svg viewBox="0 0 64 64" fill="none" className="h-12 w-12">
+      <rect x="10" y="12" width="44" height="40" rx="5" fill="var(--surface-2)" stroke="var(--line)" strokeWidth="2" />
+      <rect x="18" y="34" width="6" height="12" rx="1.5" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="2" />
+      <rect x="29" y="28" width="6" height="18" rx="1.5" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="2" />
+      <rect x="40" y="20" width="6" height="26" rx="1.5" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="2" />
+    </svg>
+  ),
+  people: (
+    <svg viewBox="0 0 64 64" fill="none" className="h-12 w-12">
+      <circle cx="32" cy="24" r="8" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="2" />
+      <path d="M18 52c0-8 6-13 14-13s14 5 14 13" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+      <circle cx="13" cy="30" r="5" fill="var(--surface-2)" stroke="var(--line)" strokeWidth="2" />
+      <circle cx="51" cy="30" r="5" fill="var(--surface-2)" stroke="var(--line)" strokeWidth="2" />
+      <path d="M5 50c0-6 3-9 8-9M59 50c0-6-3-9-8-9" stroke="var(--line)" strokeWidth="2" strokeLinecap="round" />
+    </svg>
+  ),
+  calendar: (
+    <svg viewBox="0 0 64 64" fill="none" className="h-12 w-12">
+      <rect x="10" y="14" width="44" height="40" rx="5" fill="var(--surface-2)" stroke="var(--line)" strokeWidth="2" />
+      <path d="M10 27h44" stroke="var(--line)" strokeWidth="2" />
+      <path d="M22 9v10M42 9v10" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" />
+      <rect x="20" y="34" width="8" height="7" rx="2" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="2" />
+      <circle cx="38" cy="37.5" r="2" fill="var(--line)" />
+      <circle cx="46" cy="37.5" r="2" fill="var(--line)" />
+      <circle cx="24" cy="47" r="2" fill="var(--line)" />
+      <circle cx="32" cy="47" r="2" fill="var(--line)" />
+    </svg>
+  ),
+  wallet: (
+    <svg viewBox="0 0 64 64" fill="none" className="h-12 w-12">
+      <path d="M14 20l30-9v9" stroke="var(--line)" strokeWidth="2" strokeLinejoin="round" />
+      <rect x="9" y="20" width="46" height="32" rx="6" fill="var(--surface-2)" stroke="var(--line)" strokeWidth="2" />
+      <rect x="37" y="30" width="18" height="12" rx="4" fill="var(--accent-soft)" stroke="var(--accent)" strokeWidth="2" />
+      <circle cx="45" cy="36" r="2" fill="var(--accent)" />
+    </svg>
+  ),
 } as const;
 
 export default function EmptyState({

@@ -116,7 +116,7 @@ export default function PerfilPublicoPage() {
           style={
             profile.cover_url
               ? { backgroundImage: `url(${profile.cover_url})`, backgroundSize: "cover", backgroundPosition: "center" }
-              : { background: "linear-gradient(135deg, var(--accent-soft), var(--accent))" }
+              : { background: "var(--brand-gradient)" }
           }
         />
 

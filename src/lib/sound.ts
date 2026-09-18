@@ -35,7 +35,7 @@ export function primeNotifSound() {
   }
 }
 
-/** Campanita de dos notas, generada con Web Audio — no depende de ningún archivo de audio. */
+/** Sonido de marca: arpegio ascendente de tres notas (La mayor) — "crecimiento" — generado con Web Audio, sin archivos de audio. */
 export function playNotifSound() {
   if (!notifSoundEnabled()) return;
   try {
@@ -59,10 +59,12 @@ export function playNotifSound() {
       osc.stop(now + start + duration + 0.05);
     }
 
-    tone(880, 0, 0.14, 0.18);
-    tone(1318.5, 0.1, 0.22, 0.14);
+    tone(880, 0, 0.16, 0.16);
+    tone(1108.7, 0.09, 0.16, 0.14);
+    tone(1318.5, 0.18, 0.42, 0.14);
+    tone(2637, 0.18, 0.3, 0.03);
 
-    if (ctx !== sharedCtx) setTimeout(() => ctx.close(), 600);
+    if (ctx !== sharedCtx) setTimeout(() => ctx.close(), 900);
   } catch {
     // Silencioso si el navegador bloquea audio sin interacción previa del usuario.
   }

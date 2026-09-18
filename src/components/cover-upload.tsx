@@ -66,7 +66,7 @@ export default function CoverUpload({
       style={
         url
           ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center" }
-          : { background: "linear-gradient(135deg, var(--accent-soft), var(--accent))" }
+          : { background: "var(--brand-gradient)" }
       }
     >
       <button

@@ -19,6 +19,7 @@ import OfflineBanner from "@/components/offline-banner";
 import CelebrationToast from "@/components/celebration-toast";
 import StreakCountdownBanner from "@/components/streak-countdown-banner";
 import QuickAddFab from "@/components/quick-add-fab";
+import BrandSplash from "@/components/brand-splash";
 import Tooltip from "@/components/tooltip";
 import RippleEffect from "@/components/ripple-effect";
 import { primeNotifSound } from "@/lib/sound";
@@ -342,6 +343,7 @@ export default function DashboardShell({
       <CelebrationToast />
       <StreakCountdownBanner />
       <QuickAddFab />
+      <BrandSplash />
       <RippleEffect />
       <LiveNotificationToast
         userId={userId}

@@ -9,6 +9,7 @@ import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
 import Tooltip from "@/components/tooltip";
+import EmptyState from "@/components/empty-state";
 import UndoToast from "@/components/undo-toast";
 import { useToast } from "@/components/toast-provider";
 import SectionIntro from "@/components/section-intro";
@@ -732,9 +733,13 @@ export default function FinanzasPage() {
           <div className="mt-0.5 text-[12px] text-ink-soft">Tus meses ordenados de mayor a menor ingreso (spread + CPA)</div>
         </div>
         {ranking.length === 0 ? (
-          <p className="border-t border-line p-6 text-center text-[13px] text-ink-faint">
-            Todavía no hay ingresos cargados.
-          </p>
+          <div className="border-t border-line">
+            <EmptyState
+              variant="chart"
+              title="Todavía no hay ingresos cargados"
+              subtitle="Cargá tu spread o CPA y armamos el ranking de tus meses."
+            />
+          </div>
         ) : (
           <>
             <div className="hidden overflow-x-auto border-t border-line sm:block">
@@ -907,7 +912,11 @@ export default function FinanzasPage() {
         </form>
 
         {metasConProgreso.length === 0 ? (
-          <p className="text-[13px] text-ink-faint">Todavía no cargaste ninguna meta.</p>
+          <EmptyState
+            variant="wallet"
+            title="Todavía no cargaste ninguna meta"
+            subtitle="Ponete un objetivo de ahorro y seguí tu progreso."
+          />
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
             {metasConProgreso.map((m) => (
@@ -1102,7 +1111,7 @@ export default function FinanzasPage() {
         <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
           <h3 className="mb-3.5 text-[15px] font-semibold">Gastos por categoría</h3>
           {gastosPorCategoria.length === 0 ? (
-            <p className="text-[13px] text-ink-faint">Todavía no cargaste gastos.</p>
+            <EmptyState variant="wallet" title="Todavía no cargaste gastos" />
           ) : (
             <div className="flex flex-col gap-2.5">
               {gastosPorCategoria.map((c) => (

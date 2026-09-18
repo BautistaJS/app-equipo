@@ -301,7 +301,7 @@ export default function CalendarioPage() {
         </div>
         <div className="flex flex-col">
           {eventosFuturos.length === 0 ? (
-            <p className="p-[18px] text-[13px] text-ink-faint">No hay llamadas grupales agendadas.</p>
+            <EmptyState variant="calendar" title="No hay llamadas grupales agendadas" />
           ) : (
             eventosFuturos.map((ev) => {
               const asistenciasEvento = asistencias.filter((a) => a.evento_id === ev.id);
@@ -468,7 +468,7 @@ export default function CalendarioPage() {
         <div className="flex flex-col">
           {(me?.is_admin ? solicitudes : misSolicitudes).length === 0 ? (
             <EmptyState
-              variant="inbox"
+              variant="calendar"
               title={me?.is_admin ? "Nadie pidió una llamada todavía" : "Todavía no pediste ninguna llamada"}
             />
           ) : (

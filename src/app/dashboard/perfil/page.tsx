@@ -59,7 +59,7 @@ export default function PerfilPage() {
   const [guardandoMetaPersonal, setGuardandoMetaPersonal] = useState(false);
   const [metaPersonalOk, setMetaPersonalOk] = useState(false);
 
-  const ACCENT_PRESETS = ["#2e6e5c", "#3b6fc4", "#b6812e", "#7c5cc4", "#c2703a", "#c14f74", "#2f9e8f"];
+  const ACCENT_PRESETS = ["#0c8558", "#3b6fc4", "#b6812e", "#7c5cc4", "#c2703a", "#c14f74", "#2f9e8f"];
 
   const [soundOn, setSoundOn] = useState(true);
   useEffect(() => {

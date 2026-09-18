@@ -24,7 +24,7 @@ export function fireConfetti(durationMs = 1500) {
   }
   ctx.scale(dpr, dpr);
 
-  const colors = ["#2e6e5c", "#3b6fc4", "#b6812e", "#7c5cc4", "#c2703a", "#c14f74", "#f5a524"];
+  const colors = ["#0c8558", "#1fae7e", "#3b6fc4", "#b6812e", "#7c5cc4", "#c2703a", "#c14f74", "#f5a524"];
   const particles = Array.from({ length: 90 }, () => ({
     x: Math.random() * W,
     y: -20 - Math.random() * 200,

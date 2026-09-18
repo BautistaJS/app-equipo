@@ -1,6 +1,7 @@
 import type { TeamCommissionRow } from "@/lib/database.types";
 import Avatar from "@/components/avatar";
 import ProfileLink from "@/components/profile-link";
+import EmptyState from "@/components/empty-state";
 import { fmtMoney } from "@/lib/utils";
 
 type Node = TeamCommissionRow & { children: Node[] };
@@ -70,7 +71,7 @@ export default function TeamTree({
         <div className="text-[13px] font-semibold text-accent">{rootNombre} (vos)</div>
       </div>
       {tree.length === 0 ? (
-        <p className="mt-3 text-[13px] text-ink-faint">Todavía no tenés indirectos para mostrar en el árbol.</p>
+        <EmptyState variant="people" title="Todavía no tenés indirectos" subtitle="Cuando alguien se registre con tu invitación, aparece acá." />
       ) : (
         <ul className="ml-3 mt-1 flex flex-col border-l border-line pl-0">
           {tree.map((n) => (

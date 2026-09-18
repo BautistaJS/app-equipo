@@ -8,9 +8,12 @@
   --ink-soft: #5c6459;
   --ink-faint: #8b9086;
   --line: #ded5c2;
-  --accent: #2e6e5c;
-  --accent-ink: #f3f8f5;
-  --accent-soft: #dceae3;
+  --accent: #0c8558;
+  --accent-ink: #f3faf6;
+  --accent-soft: #d8f0e5;
+  --brand: #1fae7e;
+  --brand-2: #0f8aa5;
+  --brand-gradient: linear-gradient(135deg, #1fae7e 0%, #0c8558 55%, #0f8aa5 100%);
   --success: #3e8c6b;
   --success-soft: #deeee5;
   --warn: #b6812e;
@@ -33,9 +36,12 @@
     --ink-soft: #a8ad9e;
     --ink-faint: #767d6f;
     --line: #2c3429;
-    --accent: #63bfa0;
-    --accent-ink: #0e1712;
-    --accent-soft: #20342c;
+    --accent: #3fd59a;
+    --accent-ink: #06170f;
+    --accent-soft: #143a2c;
+    --brand: #3fd59a;
+    --brand-2: #2bb3d0;
+    --brand-gradient: linear-gradient(135deg, #3fd59a 0%, #1fae7e 55%, #2bb3d0 100%);
     --success: #63bfa0;
     --success-soft: #1e332a;
     --warn: #d9a85c;
@@ -59,9 +65,12 @@
   --ink-soft: #a8ad9e;
   --ink-faint: #767d6f;
   --line: #2c3429;
-  --accent: #63bfa0;
-  --accent-ink: #0e1712;
-  --accent-soft: #20342c;
+  --accent: #3fd59a;
+  --accent-ink: #06170f;
+  --accent-soft: #143a2c;
+  --brand: #3fd59a;
+  --brand-2: #2bb3d0;
+  --brand-gradient: linear-gradient(135deg, #3fd59a 0%, #1fae7e 55%, #2bb3d0 100%);
   --success: #63bfa0;
   --success-soft: #1e332a;
   --warn: #d9a85c;
@@ -457,5 +466,78 @@ button:not(:disabled):active {
   }
   .icon-btn:active {
     transform: scale(0.92);
+  }
+}
+
+
+/* Pantalla de marca al abrir la app (una vez por sesión) */
+.brand-splash {
+  position: fixed;
+  inset: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 16px;
+  background: var(--bg);
+  animation: splash-in 0.2s ease both;
+}
+.brand-splash-out {
+  animation: splash-out 0.35s ease forwards;
+}
+.brand-splash-mark {
+  width: 84px;
+  height: 84px;
+  border-radius: 22px;
+  overflow: hidden;
+  animation:
+    splash-pop 0.7s cubic-bezier(0.16, 1, 0.3, 1) both,
+    splash-ring 1.1s ease-out 0.2s both;
+}
+.brand-splash-mark img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  display: block;
+}
+.brand-splash-word {
+  font-family: var(--font-fraunces), serif;
+  font-weight: 600;
+  letter-spacing: 0.16em;
+  font-size: 13px;
+  color: var(--ink-soft);
+  animation: fade-in-up 0.5s ease 0.25s both;
+}
+@keyframes splash-pop {
+  from {
+    transform: scale(0.6) rotate(-8deg);
+    opacity: 0;
+  }
+  to {
+    transform: scale(1) rotate(0);
+    opacity: 1;
+  }
+}
+@keyframes splash-ring {
+  0% {
+    box-shadow: 0 0 0 0 rgba(31, 174, 126, 0.45);
+  }
+  100% {
+    box-shadow: 0 0 0 28px rgba(31, 174, 126, 0);
+  }
+}
+@keyframes splash-in {
+  from {
+    opacity: 0;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@keyframes splash-out {
+  to {
+    opacity: 0;
+    visibility: hidden;
   }
 }

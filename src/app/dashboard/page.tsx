@@ -523,9 +523,11 @@ export default function ResumenPage() {
               </div>
               <div className="flex flex-col">
                 {referidos.length === 0 ? (
-                  <p className="p-[18px] text-[13px] text-ink-faint">
-                    Todavía nadie se registró invitado por vos.
-                  </p>
+                  <EmptyState
+                    variant="people"
+                    title="Todavía nadie se registró con tu invitación"
+                    subtitle="Compartí tu link y sumá gente a tu equipo."
+                  />
                 ) : (
                   referidos.map((r) => (
                     <ProfileLink
