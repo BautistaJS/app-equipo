@@ -29,6 +29,10 @@ export type Cliente = {
   calificado: boolean;
   mes_calificacion: string | null;
   inactivo: boolean;
+  exness_ultima_operacion: string | null;
+  exness_volumen_lotes: number | null;
+  exness_comision_usd: number | null;
+  exness_sync_at: string | null;
   created_at: string;
 };
 
@@ -465,6 +469,10 @@ export type Database = {
       scan_seguimiento_cliente_cron: {
         Args: { p_secret: string };
         Returns: { owner_id: string; titulo: string; cuerpo: string; cantidad: number }[];
+      };
+      sync_exness_clientes_cron: {
+        Args: { p_secret: string; p_rows: unknown };
+        Returns: number;
       };
       get_push_subscriptions_for_cron: {
         Args: { p_secret: string; p_owner_ids: string[] };

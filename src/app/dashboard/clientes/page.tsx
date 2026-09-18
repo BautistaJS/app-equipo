@@ -535,6 +535,8 @@ export default function ClientesPage() {
                 <Th>Fondeo</Th>
                 <Th>Cuenta</Th>
                 <Th>Comisión</Th>
+                <Th>Comisión Exness</Th>
+                <Th>Últ. op. Exness</Th>
                 <Th>Mes calif.</Th>
                 <Th>Estado</Th>
                 <Th></Th>
@@ -577,6 +579,24 @@ export default function ClientesPage() {
                     <Td className="num">{c.fondeo ? "$" + c.fondeo : "—"}</Td>
                     <Td className="num">{c.cuenta || "—"}</Td>
                     <Td className="num">{c.comision ? "US$" + c.comision : "—"}</Td>
+                    <Td className="num text-ink-faint">
+                      {c.exness_comision_usd != null ? (
+                        <Tooltip
+                          label={
+                            c.exness_volumen_lotes != null
+                              ? `${c.exness_volumen_lotes} lotes operados`
+                              : "Referencia de Exness"
+                          }
+                        >
+                          <span>US${fmtMoney(c.exness_comision_usd)}</span>
+                        </Tooltip>
+                      ) : (
+                        "—"
+                      )}
+                    </Td>
+                    <Td className="text-ink-faint">
+                      {c.exness_ultima_operacion ? fmtDate(c.exness_ultima_operacion) : "—"}
+                    </Td>
                     <Td className="text-ink-faint">{c.calificado ? monthLabel(c.mes_calificacion) : "—"}</Td>
                     <Td>
                       {c.calificado ? (
