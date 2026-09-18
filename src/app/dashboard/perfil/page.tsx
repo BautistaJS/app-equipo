@@ -48,8 +48,6 @@ export default function PerfilPage() {
   const [proximaInsignia, setProximaInsignia] = useState<{ id: string; label: string; icon: string; actual: number; objetivo: number } | null>(
     null,
   );
-  const [streakReminder, setStreakReminder] = useState(false);
-  const [savingReminder, setSavingReminder] = useState(false);
   const [puntos, setPuntos] = useState(0);
   const [puntosDetalle, setPuntosDetalle] = useState<TeamPuntosRow | null>(null);
   const [mejorMes, setMejorMes] = useState<{ label: string; count: number } | null>(null);
@@ -85,7 +83,6 @@ export default function PerfilPage() {
     setProfile(me ?? null);
     if (me) {
       setForm({ nombre: me.nombre, bio: me.bio ?? "", instagram: me.instagram ?? "" });
-      setStreakReminder(me.streak_reminder ?? false);
       if (me.referred_by) {
         const { data: ref } = await supabase.from("profiles").select("*").eq("id", me.referred_by).maybeSingle();
         setReferrer(ref ?? null);
@@ -323,15 +320,6 @@ export default function PerfilPage() {
     setTimeout(() => setMetaPersonalOk(false), 2500);
   }
 
-  async function toggleStreakReminder() {
-    if (!profile) return;
-    const next = !streakReminder;
-    setStreakReminder(next);
-    setSavingReminder(true);
-    await supabase.from("profiles").update({ streak_reminder: next }).eq("id", profile.id);
-    setSavingReminder(false);
-    notify(next ? "Aviso de racha en riesgo activado" : "Aviso de racha en riesgo desactivado");
-  }
 
   if (loading) {
     return (
@@ -749,21 +737,10 @@ export default function PerfilPage() {
 
       <div className="mt-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">🔥 Aviso de racha en riesgo</h3>
-        <p className="mb-3.5 text-[12.5px] text-ink-soft">
-          Si a las 22hs todavía no cargaste actividad hoy, te mandamos un push para que no pierdas la racha.
+        <p className="text-[12.5px] text-ink-soft">
+          Si tenías racha activa y a las 22hs todavía no cargaste nada hoy, te llega un push automático — no hace
+          falta activar nada.
         </p>
-        <div className="flex items-center justify-between rounded-lg border border-line px-3.5 py-2.5">
-          <span className="text-[13px]">
-            {streakReminder ? (
-              <span className="font-semibold text-success">Activado</span>
-            ) : (
-              <span className="text-ink-soft">Desactivado</span>
-            )}
-          </span>
-          <button onClick={toggleStreakReminder} disabled={savingReminder} className={streakReminder ? "btn-ghost" : "btn-primary"}>
-            {savingReminder ? "…" : streakReminder ? "Desactivar" : "Activar"}
-          </button>
-        </div>
       </div>
     </section>
   );
