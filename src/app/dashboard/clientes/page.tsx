@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Cliente } from "@/lib/database.types";
 import { commissionForFondeo, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel, todayLocalISO } from "@/lib/utils";
-import { Pencil, RotateCcw, CheckCircle2, Trash2 } from "lucide-react";
+import { Pencil, RotateCcw, CheckCircle2, Trash2, PauseCircle, PlayCircle } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
@@ -260,6 +260,12 @@ export default function ClientesPage() {
 
   async function unqualify(c: Cliente) {
     await supabase.from("clientes").update({ calificado: false, mes_calificacion: null }).eq("id", c.id);
+    refreshAll();
+  }
+
+  async function toggleInactivo(c: Cliente) {
+    await supabase.from("clientes").update({ inactivo: !c.inactivo }).eq("id", c.id);
+    notify(c.inactivo ? `${c.nombre} reactivado` : `${c.nombre} marcado como inactivo`);
     refreshAll();
   }
 
@@ -578,6 +584,10 @@ export default function ClientesPage() {
                           {justQualified === c.id && <DrawCheck size={12} />}
                           Calificado
                         </span>
+                      ) : c.inactivo ? (
+                        <span className="rounded-full bg-surface-2 px-2.5 py-0.5 text-[11px] font-semibold text-ink-faint">
+                          Inactivo
+                        </span>
                       ) : (
                         <span className="rounded-full bg-warn-soft px-2.5 py-0.5 text-[11px] font-semibold text-warn">
                           Nuevo
@@ -598,11 +608,22 @@ export default function ClientesPage() {
                             </button>
                           </Tooltip>
                         ) : (
-                          <Tooltip label="Marcar como calificado">
-                            <button onClick={() => openQualify(c)} className="icon-btn">
-                              <CheckCircle2 size={14} strokeWidth={2} />
-                            </button>
-                          </Tooltip>
+                          <>
+                            <Tooltip label="Marcar como calificado">
+                              <button onClick={() => openQualify(c)} className="icon-btn">
+                                <CheckCircle2 size={14} strokeWidth={2} />
+                              </button>
+                            </Tooltip>
+                            <Tooltip label={c.inactivo ? "Reactivar" : "Marcar como inactivo — no dispara avisos"}>
+                              <button onClick={() => toggleInactivo(c)} className="icon-btn">
+                                {c.inactivo ? (
+                                  <PlayCircle size={14} strokeWidth={2} />
+                                ) : (
+                                  <PauseCircle size={14} strokeWidth={2} />
+                                )}
+                              </button>
+                            </Tooltip>
+                          </>
                         )}
                         <Tooltip label="Eliminar">
                           <button onClick={() => handleDelete(c)} className="icon-btn text-danger">

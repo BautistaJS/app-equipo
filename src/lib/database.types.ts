@@ -28,6 +28,7 @@ export type Cliente = {
   comision: number | null;
   calificado: boolean;
   mes_calificacion: string | null;
+  inactivo: boolean;
   created_at: string;
 };
 
