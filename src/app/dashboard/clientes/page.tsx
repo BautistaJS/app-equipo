@@ -71,14 +71,14 @@ export default function ClientesPage() {
     let query = supabase.from("clientes").select("*", { count: "exact" });
     if (estado === "nuevo") {
       query = query.eq("calificado", false);
-    } else {
-      if (estado === "calificado") query = query.eq("calificado", true);
-      if (mesFiltro !== "todos") {
-        const [fy, fm] = mesFiltro.split("-").map(Number);
-        const start = `${mesFiltro}-01`;
-        const end = new Date(fy, fm, 1).toISOString().slice(0, 10);
-        query = query.gte("fecha", start).lt("fecha", end);
-      }
+    } else if (estado === "calificado") {
+      query = query.eq("calificado", true);
+      if (mesFiltro !== "todos") query = query.eq("mes_calificacion", mesFiltro);
+    } else if (mesFiltro !== "todos") {
+      const [fy, fm] = mesFiltro.split("-").map(Number);
+      const start = `${mesFiltro}-01`;
+      const end = new Date(fy, fm, 1).toISOString().slice(0, 10);
+      query = query.gte("fecha", start).lt("fecha", end);
     }
     const q = busqueda.trim().replace(/[%,]/g, "");
     if (q) query = query.or(`nombre.ilike.%${q}%,cuenta.ilike.%${q}%,email.ilike.%${q}%`);
