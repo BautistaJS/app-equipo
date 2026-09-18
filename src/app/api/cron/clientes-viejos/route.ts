@@ -66,20 +66,28 @@ export async function GET(req: Request) {
     process.env.NEXT_PUBLIC_SUPABASE_ANON_KEY!,
   );
 
-  const [{ data: clientesViejos, error: e1 }, { data: inactivos, error: e2 }] = await Promise.all([
+  const [
+    { data: clientesViejos, error: e1 },
+    { data: inactivos, error: e2 },
+    { data: seguimiento, error: e3 },
+  ] = await Promise.all([
     supabase.rpc("scan_clientes_viejos_cron", { p_secret: secret }),
     supabase.rpc("scan_inactivos_cron", { p_secret: secret }),
+    supabase.rpc("scan_seguimiento_cliente_cron", { p_secret: secret }),
   ]);
   if (e1) return NextResponse.json({ error: e1.message }, { status: 500 });
   if (e2) return NextResponse.json({ error: e2.message }, { status: 500 });
+  if (e3) return NextResponse.json({ error: e3.message }, { status: 500 });
 
-  const [enviadosViejos, enviadosInactivos] = await Promise.all([
+  const [enviadosViejos, enviadosInactivos, enviadosSeguimiento] = await Promise.all([
     sendPush(supabase, secret, clientesViejos ?? []),
     sendPush(supabase, secret, inactivos ?? []),
+    sendPush(supabase, secret, seguimiento ?? []),
   ]);
 
   return NextResponse.json({
     clientes_viejos: { avisos: clientesViejos?.length ?? 0, enviados: enviadosViejos },
     inactivos: { avisos: inactivos?.length ?? 0, enviados: enviadosInactivos },
+    seguimiento: { avisos: seguimiento?.length ?? 0, enviados: enviadosSeguimiento },
   });
 }
