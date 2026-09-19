@@ -41,3 +41,17 @@ export function nivelEquipoForPuntos(puntos: number): { actual: NivelEquipo; sig
   }
   return { actual, siguiente };
 }
+
+export type NivelEstilo = { color: string; gradient: string; brillo: boolean };
+
+const ESTILOS: Record<string, NivelEstilo> = {
+  Bronce: { color: "#c07a3e", gradient: "linear-gradient(135deg,#e8b07a 0%,#c07a3e 50%,#8a5227 100%)", brillo: false },
+  Plata: { color: "#9ea8b4", gradient: "linear-gradient(135deg,#eef1f5 0%,#aeb7c2 50%,#7d8896 100%)", brillo: false },
+  Oro: { color: "#e3a71b", gradient: "linear-gradient(135deg,#ffe58f 0%,#e3a71b 50%,#b97a0a 100%)", brillo: true },
+  Diamante: { color: "#4cc3f5", gradient: "linear-gradient(135deg,#a8f0ff 0%,#5aa9ff 45%,#b48cff 100%)", brillo: true },
+};
+
+/** Material/color de cada nivel (null para Novato, que no lleva distintivo). */
+export function nivelEstilo(n: Nivel | null): NivelEstilo | null {
+  return n ? (ESTILOS[n.nombre] ?? null) : null;
+}

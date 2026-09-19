@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile, TeamPuntosRow } from "@/lib/database.types";
 import { computeStreak, currentMonthKey, fmtDate, longestStreakInWindow, monthLabel } from "@/lib/utils";
-import { nivelForPuntos } from "@/lib/niveles";
+import { nivelEstilo, nivelForPuntos } from "@/lib/niveles";
 import { fireConfetti } from "@/lib/confetti";
 import { celebrarRecordPersonal, logInsigniaEvento } from "@/lib/celebrations";
 import StreakFlame from "@/components/streak-flame";
@@ -349,11 +349,19 @@ export default function PerfilPage() {
 
       <div
         className="mb-5 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]"
-        style={profile.accent_color ? { borderTop: `3px solid ${profile.accent_color}` } : undefined}
+        style={{
+          ...(profile.accent_color ? { borderTop: `3px solid ${profile.accent_color}` } : {}),
+          ...(nivelEstilo(nivelForPuntos(puntos).actual)
+            ? {
+                background: `color-mix(in srgb, ${nivelEstilo(nivelForPuntos(puntos).actual)!.color} 7%, var(--surface))`,
+              }
+            : {}),
+        }}
       >
         <CoverUpload
           userId={profile.id}
           url={profile.cover_url}
+          fallback={nivelEstilo(nivelForPuntos(puntos).actual)?.gradient}
           onUploaded={(url) => {
             setProfile((p) => (p ? { ...p, cover_url: url } : p));
             notify("Portada actualizada");
@@ -407,7 +415,17 @@ export default function PerfilPage() {
               >
                 ⭐ {puntos.toLocaleString("es-AR")} puntos
               </span>
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-soft">
+              <span
+                className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-soft"
+                style={
+                  nivelEstilo(nivelForPuntos(puntos).actual)
+                    ? {
+                        background: `color-mix(in srgb, ${nivelEstilo(nivelForPuntos(puntos).actual)!.color} 20%, var(--surface))`,
+                        color: "var(--ink)",
+                      }
+                    : undefined
+                }
+              >
                 {nivelForPuntos(puntos).actual.icon} {nivelForPuntos(puntos).actual.nombre}
               </span>
               {mejorMes && (

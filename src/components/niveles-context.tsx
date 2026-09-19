@@ -1,0 +1,31 @@
+"use client";
+
+import { createContext, useContext, useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { nivelForPuntos, type Nivel } from "@/lib/niveles";
+
+const PuntosCtx = createContext<Record<string, number>>({});
+/** ProfileLink publica acá el id de la persona, así cualquier Avatar adentro sabe de quién es. */
+export const NivelIdCtx = createContext<string | null>(null);
+
+/** Carga los puntos de todo el equipo una vez, para pintar el nivel de cada persona donde aparezca. */
+export function NivelesProvider({ children }: { children: React.ReactNode }) {
+  const [map, setMap] = useState<Record<string, number>>({});
+
+  useEffect(() => {
+    const supabase = createClient();
+    supabase.rpc("team_puntos").then(({ data }) => {
+      setMap(Object.fromEntries((data ?? []).map((r) => [r.member_id, r.puntos])));
+    });
+  }, []);
+
+  return <PuntosCtx.Provider value={map}>{children}</PuntosCtx.Provider>;
+}
+
+export function useNivelDe(id?: string | null): Nivel | null {
+  const map = useContext(PuntosCtx);
+  const ctxId = useContext(NivelIdCtx);
+  const uid = id ?? ctxId;
+  if (!uid || map[uid] == null) return null;
+  return nivelForPuntos(map[uid]).actual;
+}

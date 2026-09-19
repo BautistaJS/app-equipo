@@ -40,7 +40,7 @@ import { exportTeamMonthPdf } from "./export-team-pdf";
 import { Target, BarChart3, TrendingUp, Users } from "lucide-react";
 import ProgressBar from "@/components/progress-bar";
 import { BADGE_ICONS } from "@/components/badges";
-import { nivelEquipoForPuntos, nivelForPuntos } from "@/lib/niveles";
+import { nivelEquipoForPuntos, nivelEstilo, nivelForPuntos } from "@/lib/niveles";
 
 export default function EquipoPage() {
   const supabase = createClient();
@@ -560,6 +560,15 @@ export default function EquipoPage() {
                   <div
                     key={r.member_id}
                     className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
+                    style={(() => {
+                      const est = nivelEstilo(nivelForPuntos(r.puntos).actual);
+                      return est
+                        ? {
+                            background: `color-mix(in srgb, ${est.color} 7%, transparent)`,
+                            boxShadow: `inset 3px 0 0 ${est.color}`,
+                          }
+                        : undefined;
+                    })()}
                   >
                     <span className="w-6 flex-none text-center text-[14px]">
                       {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}

@@ -20,6 +20,7 @@ import CelebrationToast from "@/components/celebration-toast";
 import StreakCountdownBanner from "@/components/streak-countdown-banner";
 import QuickAddFab from "@/components/quick-add-fab";
 import BrandSplash from "@/components/brand-splash";
+import { NivelesProvider } from "@/components/niveles-context";
 import Tooltip from "@/components/tooltip";
 import RippleEffect from "@/components/ripple-effect";
 import { primeNotifSound } from "@/lib/sound";
@@ -335,7 +336,7 @@ export default function DashboardShell({
           <div className="mt-auto border-t border-line pt-3.5">{userBlock}</div>
         </aside>
 
-        <main className="min-w-0 flex-1 overflow-x-hidden px-4 py-6 md:px-10 md:py-8">{children}</main>
+        <main className="min-w-0 flex-1 overflow-x-hidden px-4 py-6 md:px-10 md:py-8"><NivelesProvider>{children}</NivelesProvider></main>
       </div>
 
       <GlobalSearch />
@@ -368,7 +369,7 @@ function OnlineStrip({ excludeId }: { excludeId: string }) {
       <div className="flex -space-x-1.5">
         {others.slice(0, 5).map((u) => (
           <span key={u.id} title={u.nombre} className="ring-2 ring-surface-2 rounded-full">
-            <Avatar nombre={u.nombre} url={u.avatar_url} size={20} />
+            <Avatar nombre={u.nombre} url={u.avatar_url} size={20} userId={u.id} />
           </span>
         ))}
       </div>

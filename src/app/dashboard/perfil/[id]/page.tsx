@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
+import { nivelEstilo, nivelForPuntos } from "@/lib/niveles";
 import { computeStreak, fmtDate, longestStreakInWindow, monthLabel } from "@/lib/utils";
 import Avatar from "@/components/avatar";
 import Badges, { BadgeDef, BADGE_ICONS, BADGE_LABELS } from "@/components/badges";
@@ -109,14 +110,21 @@ export default function PerfilPublicoPage() {
 
       <div
         className="mb-5 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]"
-        style={profile.accent_color ? { borderTop: `3px solid ${profile.accent_color}` } : undefined}
+        style={{
+          ...(profile.accent_color ? { borderTop: `3px solid ${profile.accent_color}` } : {}),
+          ...(nivelEstilo(nivelForPuntos(puntos).actual)
+            ? {
+                background: `color-mix(in srgb, ${nivelEstilo(nivelForPuntos(puntos).actual)!.color} 7%, var(--surface))`,
+              }
+            : {}),
+        }}
       >
         <div
           className="h-28 w-full sm:h-36"
           style={
             profile.cover_url
               ? { backgroundImage: `url(${profile.cover_url})`, backgroundSize: "cover", backgroundPosition: "center" }
-              : { background: "var(--brand-gradient)" }
+              : { background: nivelEstilo(nivelForPuntos(puntos).actual)?.gradient ?? "var(--brand-gradient)" }
           }
         />
 
@@ -173,6 +181,18 @@ export default function PerfilPublicoPage() {
               style={{ background: "var(--gold-soft)", color: "var(--gold)" }}
             >
               ⭐ {puntos.toLocaleString("es-AR")} puntos
+            </span>
+            <span
+              className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold"
+              style={
+                nivelEstilo(nivelForPuntos(puntos).actual)
+                  ? {
+                      background: `color-mix(in srgb, ${nivelEstilo(nivelForPuntos(puntos).actual)!.color} 20%, var(--surface))`,
+                    }
+                  : undefined
+              }
+            >
+              {nivelForPuntos(puntos).actual.icon} {nivelForPuntos(puntos).actual.nombre}
             </span>
             {mejorMes && (
               <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-soft">

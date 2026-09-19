@@ -8,10 +8,13 @@ import { Camera } from "lucide-react";
 export default function CoverUpload({
   userId,
   url,
+  fallback,
   onUploaded,
 }: {
   userId: string;
   url: string | null;
+  /** Fondo cuando no hay foto (por defecto, el degradado de marca). */
+  fallback?: string;
   onUploaded: (url: string) => void;
 }) {
   const supabase = createClient();
@@ -66,7 +69,7 @@ export default function CoverUpload({
       style={
         url
           ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center" }
-          : { background: "var(--brand-gradient)" }
+          : { background: fallback ?? "var(--brand-gradient)" }
       }
     >
       <button

@@ -74,7 +74,7 @@ export default function AvatarUpload({
         title="Cambiar foto de perfil"
         style={{ width: size, height: size }}
       >
-        <Avatar nombre={nombre} url={url} size={size} />
+        <Avatar nombre={nombre} url={url} size={size} userId={userId} />
         <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-[10px] font-semibold text-white opacity-0 transition group-hover:opacity-100">
           {uploading ? "…" : <Pencil size={Math.max(10, size * 0.35)} strokeWidth={2} />}
         </span>
