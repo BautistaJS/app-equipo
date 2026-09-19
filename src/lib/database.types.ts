@@ -125,7 +125,7 @@ export type TeamClienteRow = {
 export type Notificacion = {
   id: string;
   owner_id: string;
-  tipo: "cliente_viejo" | "admin" | "inactividad" | "celebracion" | "racha_riesgo" | "seguimiento_cliente";
+  tipo: "cliente_viejo" | "admin" | "inactividad" | "celebracion" | "racha_riesgo" | "seguimiento_cliente" | "resumen_diario";
   titulo: string;
   cuerpo: string;
   cliente_id: string | null;
@@ -469,6 +469,10 @@ export type Database = {
       scan_seguimiento_cliente_cron: {
         Args: { p_secret: string };
         Returns: { owner_id: string; titulo: string; cuerpo: string; cantidad: number }[];
+      };
+      scan_resumen_diario_cron: {
+        Args: { p_secret: string };
+        Returns: { owner_id: string; titulo: string; cuerpo: string }[];
       };
       sync_exness_clientes_cron: {
         Args: { p_secret: string; p_rows: unknown };
