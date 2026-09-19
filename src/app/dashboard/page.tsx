@@ -43,6 +43,7 @@ import { AlertTriangle, CalendarDays, Flame, Target } from "lucide-react";
 import EmptyState from "@/components/empty-state";
 import ProfileLink from "@/components/profile-link";
 import ProgressBar from "@/components/progress-bar";
+import DesafioSemanal from "@/components/desafio-semanal";
 import ImportTodo from "./import-todo";
 import ExportTodo from "./export-todo";
 
@@ -585,6 +586,8 @@ export default function ResumenPage() {
               </div>
             </div>
           )}
+
+          <DesafioSemanal />
 
           <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
             <h3 className="mb-3 flex items-center gap-1.5 text-[15px] font-semibold">

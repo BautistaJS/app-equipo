@@ -320,6 +320,37 @@ export type TeamMetaPersonalRow = {
   actual: number;
 };
 
+export type ActividadLog = {
+  id: string;
+  owner_id: string;
+  tipo: string;
+  cantidad: number;
+  fecha: string;
+  created_at: string;
+};
+
+export type DesafioSemanal = {
+  id: string;
+  owner_id: string;
+  semana: string;
+  tipo: string;
+  meta: number;
+  created_at: string;
+};
+
+export type DesafioSemanaRow = {
+  member_id: string;
+  nombre: string;
+  avatar_url: string | null;
+  total: number;
+  seguimientos: number;
+  presentaciones: number;
+  conversaciones: number;
+  dias_activos: number;
+  total_prev: number;
+  nuevos_clientes: number;
+};
+
 export type ClienteComentario = {
   id: string;
   cliente_id: string;
@@ -425,6 +456,16 @@ export type Database = {
         Partial<MetaPersonal> & { owner_id: string; mes: string; objetivo: number },
         Partial<MetaPersonal>
       >;
+      actividad_log: TableDef<
+        ActividadLog,
+        Partial<ActividadLog> & { owner_id: string; tipo: string; cantidad: number },
+        Partial<ActividadLog>
+      >;
+      desafios_semanales: TableDef<
+        DesafioSemanal,
+        Partial<DesafioSemanal> & { owner_id: string; semana: string; tipo: string; meta: number },
+        Partial<DesafioSemanal>
+      >;
       encuestas: TableDef<
         Encuesta,
         Partial<Encuesta> & { pregunta: string; opciones: string[]; created_by: string; created_by_nombre: string },
@@ -473,6 +514,10 @@ export type Database = {
       scan_resumen_diario_cron: {
         Args: { p_secret: string };
         Returns: { owner_id: string; titulo: string; cuerpo: string }[];
+      };
+      desafio_semana: {
+        Args: { p_semana: string };
+        Returns: DesafioSemanaRow[];
       };
       sync_exness_clientes_cron: {
         Args: { p_secret: string; p_rows: unknown };
