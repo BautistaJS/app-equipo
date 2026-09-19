@@ -1,18 +1,31 @@
+"use client";
+
+import { createPortal } from "react-dom";
+
+/**
+ * Se dibuja en document.body (portal): si una página tiene un ancestro con
+ * transform (como la animación de entrada .animate-in), un `fixed` adentro
+ * se posiciona respecto de ESE ancestro y el modal aparece a mitad de página.
+ */
 export default function Modal({
   open,
   title,
   onClose,
+  align = "center",
   children,
 }: {
   open: boolean;
   title: string;
   onClose: () => void;
+  align?: "center" | "top";
   children: React.ReactNode;
 }) {
-  if (!open) return null;
-  return (
+  if (!open || typeof document === "undefined") return null;
+  return createPortal(
     <div
-      className="modal-backdrop fixed inset-0 z-[60] flex items-center justify-center bg-black/45 p-5"
+      className={`modal-backdrop fixed inset-0 z-[60] flex justify-center overflow-y-auto bg-black/45 p-5 ${
+        align === "top" ? "items-start pt-6 sm:pt-16" : "items-center"
+      }`}
       onClick={(e) => {
         if (e.target === e.currentTarget) onClose();
       }}
@@ -21,6 +34,7 @@ export default function Modal({
         <h3 className="flex-none font-display text-[17px] font-semibold">{title}</h3>
         <div className="mt-4 overflow-y-auto">{children}</div>
       </div>
-    </div>
+    </div>,
+    document.body,
   );
 }

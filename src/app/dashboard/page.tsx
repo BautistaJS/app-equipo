@@ -44,6 +44,7 @@ import EmptyState from "@/components/empty-state";
 import ProfileLink from "@/components/profile-link";
 import ProgressBar from "@/components/progress-bar";
 import DesafioSemanal from "@/components/desafio-semanal";
+import DesafioRankings from "@/components/desafio-rankings";
 import ImportTodo from "./import-todo";
 import ExportTodo from "./export-todo";
 
@@ -441,6 +442,8 @@ export default function ResumenPage() {
         <PageSkeleton />
       ) : (
         <>
+          <DesafioSemanal />
+
           {online.filter((u) => u.id !== userId).length > 0 && (
             <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5">
               <span className="relative flex h-2 w-2 flex-none">
@@ -587,7 +590,7 @@ export default function ResumenPage() {
             </div>
           )}
 
-          <DesafioSemanal />
+          <DesafioRankings />
 
           <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
             <h3 className="mb-3 flex items-center gap-1.5 text-[15px] font-semibold">
