@@ -1,0 +1,60 @@
+import ProfileLink from "@/components/profile-link";
+import Avatar from "@/components/avatar";
+import NivelEmblem from "@/components/nivel-emblem";
+import { nivelForPuntos } from "@/lib/niveles";
+
+type Item = { member_id: string; nombre: string; avatar_url: string | null; puntos: number };
+
+const MEDALLAS = [
+  { alto: 112, color: "#e3a71b", grad: "linear-gradient(180deg,#ffe58f 0%,#e3a71b 60%,#b97a0a 100%)", emoji: "🥇" },
+  { alto: 84, color: "#9ea8b4", grad: "linear-gradient(180deg,#eef1f5 0%,#aeb7c2 60%,#7d8896 100%)", emoji: "🥈" },
+  { alto: 62, color: "#c07a3e", grad: "linear-gradient(180deg,#e8b07a 0%,#c07a3e 60%,#8a5227 100%)", emoji: "🥉" },
+];
+
+/** Los tres primeros del ranking como podio: 2.º a la izquierda, 1.º al centro (más alto), 3.º a la derecha. */
+export default function Podio({ items }: { items: Item[] }) {
+  const top = items.slice(0, 3);
+  if (top.length === 0) return null;
+  const orden = [1, 0, 2].filter((i) => top[i]);
+
+  return (
+    <div className="firma border-b border-line px-3 pb-0 pt-6 sm:px-8" style={{ ["--firma-color" as string]: "var(--gold)" }}>
+      <div className="mx-auto flex max-w-[460px] items-end justify-center gap-2 sm:gap-4">
+        {orden.map((pos) => {
+          const it = top[pos];
+          const m = MEDALLAS[pos];
+          const nivel = nivelForPuntos(it.puntos).actual;
+          const primero = pos === 0;
+          return (
+            <div key={it.member_id} className="flex min-w-0 flex-1 flex-col items-center">
+              <ProfileLink id={it.member_id} className="flex min-w-0 flex-col items-center gap-1">
+                <div className="relative">
+                  {primero && (
+                    <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[22px] drop-shadow" aria-hidden="true">
+                      👑
+                    </span>
+                  )}
+                  <Avatar nombre={it.nombre} url={it.avatar_url} size={primero ? 68 : 54} />
+                  <span className="absolute -bottom-1 -right-1 rounded-full bg-surface p-0.5 shadow">
+                    <NivelEmblem nombre={nivel.nombre} size={primero ? 24 : 20} />
+                  </span>
+                </div>
+                <span className="mt-1 max-w-full truncate text-[13px] font-semibold">{it.nombre.split(" ")[0]}</span>
+              </ProfileLink>
+              <span className="num mb-2 text-[13px] font-bold" style={{ color: "var(--gold)" }}>
+                ⭐ {it.puntos.toLocaleString("es-AR")}
+              </span>
+              <div
+                className="flex w-full items-start justify-center rounded-t-lg pt-2 text-[22px] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]"
+                style={{ height: m.alto, background: m.grad }}
+                aria-label={`Puesto ${pos + 1}`}
+              >
+                <span className="font-display font-bold text-black/55">{pos + 1}</span>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </div>
+  );
+}

@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { onCalificadoCelebration, onCelebration, onRecordCelebration } from "@/lib/celebrations";
-import { playNotifSound } from "@/lib/sound";
+import { playCalificado, playNotifSound } from "@/lib/sound";
 import { fireConfetti } from "@/lib/confetti";
 
 type Item =
@@ -28,7 +28,7 @@ export default function CelebrationToast() {
     const offCalificado = onCalificadoCelebration(({ clienteNombre, ownerNombre }) => {
       const id = nextId++;
       setItems((prev) => [...prev, { id, kind: "calificado", clienteNombre, ownerNombre }]);
-      playNotifSound();
+      playCalificado();
       fireConfetti(2200);
       setTimeout(() => {
         setItems((prev) => prev.filter((it) => it.id !== id));

@@ -43,6 +43,7 @@ import SectionCover from "@/components/section-cover";
 import MetasPuntuales from "@/components/metas-puntuales";
 import ProgressBar from "@/components/progress-bar";
 import { BADGE_ICONS } from "@/components/badges";
+import Podio from "@/components/podio";
 import NivelEmblem from "@/components/nivel-emblem";
 import { nivelEquipoForPuntos, nivelEstilo, nivelForPuntos } from "@/lib/niveles";
 
@@ -607,8 +608,11 @@ export default function EquipoPage() {
                       </div>
                     )}
                   </div>
+                  <Podio items={puntosEquipo} />
                   <div className="flex flex-col">
-                {puntosEquipo.map((r, i) => (
+                {puntosEquipo.slice(3).map((r, idx) => {
+                  const i = idx + 3;
+                  return (
                   <div
                     key={r.member_id}
                     className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
@@ -622,9 +626,7 @@ export default function EquipoPage() {
                         : undefined;
                     })()}
                   >
-                    <span className="w-6 flex-none text-center text-[15px]">
-                      {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
-                    </span>
+                    <span className="w-6 flex-none text-center text-[15px]">{i + 1}</span>
                     <ProfileLink id={r.member_id} className="flex min-w-0 flex-1 items-center gap-2.5">
                       <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
                       <span className="truncate text-[13px] font-semibold">{r.nombre}</span>
@@ -636,7 +638,8 @@ export default function EquipoPage() {
                       ⭐ {r.puntos.toLocaleString("es-AR")}
                     </span>
                   </div>
-                ))}
+                  );
+                })}
                   </div>
                 </div>
               );

@@ -35,8 +35,10 @@ export function primeNotifSound() {
   }
 }
 
-/** Sonido de marca: arpegio ascendente de tres notas (La mayor) — "crecimiento" — generado con Web Audio, sin archivos de audio. */
-export function playNotifSound() {
+type Nota = { f: number; t: number; d: number; v: number; tipo?: OscillatorType };
+
+/** Toca una secuencia de notas con Web Audio (sin archivos). Toda la familia de sonidos está en La mayor. */
+function tocar(notas: Nota[]) {
   if (!notifSoundEnabled()) return;
   try {
     const AudioCtxClass = getAudioCtxClass();
@@ -44,28 +46,67 @@ export function playNotifSound() {
     const ctx = sharedCtx ?? new AudioCtxClass();
     if (ctx.state === "suspended") ctx.resume();
     const now = ctx.currentTime;
-
-    function tone(freq: number, start: number, duration: number, peak: number) {
+    let fin = 0;
+    for (const n of notas) {
       const osc = ctx.createOscillator();
       const gain = ctx.createGain();
-      osc.type = "sine";
-      osc.frequency.value = freq;
-      gain.gain.setValueAtTime(0, now + start);
-      gain.gain.linearRampToValueAtTime(peak, now + start + 0.02);
-      gain.gain.exponentialRampToValueAtTime(0.0001, now + start + duration);
+      osc.type = n.tipo ?? "sine";
+      osc.frequency.value = n.f;
+      gain.gain.setValueAtTime(0, now + n.t);
+      gain.gain.linearRampToValueAtTime(n.v, now + n.t + Math.min(0.02, n.d / 3));
+      gain.gain.exponentialRampToValueAtTime(0.0001, now + n.t + n.d);
       osc.connect(gain);
       gain.connect(ctx.destination);
-      osc.start(now + start);
-      osc.stop(now + start + duration + 0.05);
+      osc.start(now + n.t);
+      osc.stop(now + n.t + n.d + 0.05);
+      fin = Math.max(fin, n.t + n.d);
     }
-
-    tone(880, 0, 0.16, 0.16);
-    tone(1108.7, 0.09, 0.16, 0.14);
-    tone(1318.5, 0.18, 0.42, 0.14);
-    tone(2637, 0.18, 0.3, 0.03);
-
-    if (ctx !== sharedCtx) setTimeout(() => ctx.close(), 900);
+    if (ctx !== sharedCtx) setTimeout(() => ctx.close(), (fin + 0.3) * 1000);
   } catch {
     // Silencioso si el navegador bloquea audio sin interacción previa del usuario.
   }
+}
+
+/** Sonido de marca: arpegio ascendente de tres notas (La mayor) — "crecimiento". Avisos y notificaciones. */
+export function playNotifSound() {
+  tocar([
+    { f: 880, t: 0, d: 0.16, v: 0.16 },
+    { f: 1108.7, t: 0.09, d: 0.16, v: 0.14 },
+    { f: 1318.5, t: 0.18, d: 0.42, v: 0.14 },
+    { f: 2637, t: 0.18, d: 0.3, v: 0.03 },
+  ]);
+}
+
+/** Cliente calificado: dos "plinks" rápidos y un remate brillante, como una caja registradora suave. */
+export function playCalificado() {
+  tocar([
+    { f: 1318.5, t: 0, d: 0.12, v: 0.13 },
+    { f: 1760, t: 0.08, d: 0.14, v: 0.13 },
+    { f: 2217.5, t: 0.17, d: 0.5, v: 0.12 },
+    { f: 4435, t: 0.17, d: 0.32, v: 0.03 },
+  ]);
+}
+
+/** Subida de nivel: fanfarria ascendente que termina en un acorde de La mayor sostenido. */
+export function playNivel() {
+  tocar([
+    { f: 880, t: 0, d: 0.2, v: 0.14 },
+    { f: 1108.7, t: 0.14, d: 0.2, v: 0.14 },
+    { f: 1318.5, t: 0.28, d: 0.2, v: 0.14 },
+    { f: 1760, t: 0.42, d: 1.1, v: 0.14 },
+    { f: 1108.7, t: 0.42, d: 1.1, v: 0.08 },
+    { f: 1318.5, t: 0.42, d: 1.1, v: 0.08 },
+    { f: 3520, t: 0.42, d: 0.6, v: 0.025 },
+  ]);
+}
+
+/** Cierre de mes: un acorde de La mayor que se abre despacio y cierra con una nota alta. */
+export function playCierreMes() {
+  tocar([
+    { f: 440, t: 0, d: 1.6, v: 0.1 },
+    { f: 554.4, t: 0.15, d: 1.5, v: 0.09 },
+    { f: 659.3, t: 0.3, d: 1.4, v: 0.09 },
+    { f: 880, t: 0.45, d: 1.3, v: 0.09 },
+    { f: 1760, t: 1.05, d: 0.7, v: 0.07 },
+  ]);
 }

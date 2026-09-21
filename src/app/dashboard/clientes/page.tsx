@@ -2,8 +2,8 @@
 
 import { useRefreshEvent } from "@/lib/use-refresh-event";
 import { vibrar } from "@/lib/haptics";
-import { fireBalls } from "@/lib/balls";
-import { playNotifSound } from "@/lib/sound";
+import { fireBills } from "@/lib/billetes";
+import { playCalificado } from "@/lib/sound";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -233,7 +233,7 @@ export default function ClientesPage() {
     setForm({ nombre: "", telefono: "", email: "", fecha: "", fondeo: "", cuenta: "", comision: "", calificado: false });
     notify(`${payload.nombre} se agregó a la cartera`);
     vibrar("exito");
-    fireBalls();
+    fireBills();
     const hoy = todayLocalISO();
     if (payload.calificado) {
       celebrarClienteCalificado(payload.nombre, meNombre ?? "Alguien del equipo");
@@ -267,7 +267,7 @@ export default function ClientesPage() {
     setTimeout(() => setJustQualified((cur) => (cur === idCalificado ? null : cur)), 1400);
     notify(`${nombre} quedó calificado 🎉`);
     vibrar("exito");
-    playNotifSound();
+    playCalificado();
     celebrarClienteCalificado(nombre, meNombre ?? "Alguien del equipo");
     refreshAll();
   }

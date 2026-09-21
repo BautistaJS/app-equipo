@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import { NIVELES, nivelEstilo, nivelForPuntos, type Nivel } from "@/lib/niveles";
 import NivelEmblem from "@/components/nivel-emblem";
 import { fireConfetti } from "@/lib/confetti";
-import { playNotifSound } from "@/lib/sound";
+import { playNivel } from "@/lib/sound";
 import { vibrar } from "@/lib/haptics";
 
 const CADA_MS = 2 * 60 * 1000;
@@ -49,7 +49,7 @@ export default function NivelUpWatcher({ userId }: { userId: string }) {
         if (previo != null && idx > previo) {
           setNivel(actual);
           vibrar("logro");
-          playNotifSound();
+          playNivel();
           fireConfetti(3200);
         }
       });

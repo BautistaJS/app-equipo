@@ -6,7 +6,7 @@ import type { UserSettings } from "@/lib/database.types";
 import { CATEGORIAS_GASTO, commissionForFondeo, currentMonthKey, todayLocalISO } from "@/lib/utils";
 import { registrarIngresoCpa, registrarIngresoSpread } from "@/lib/registrar-ingreso";
 import { celebrarClienteNuevo } from "@/lib/celebrations";
-import { fireBalls } from "@/lib/balls";
+import { fireBills } from "@/lib/billetes";
 import { vibrar } from "@/lib/haptics";
 import { useToast } from "@/components/toast-provider";
 import Modal from "@/components/modal";
@@ -71,7 +71,7 @@ export default function QuickAddFab() {
     }
     notify(`${payload.nombre} se agregó a la cartera`);
     vibrar("exito");
-    fireBalls();
+    fireBills();
     if (payload.fecha === todayLocalISO()) {
       celebrarClienteNuevo(payload.nombre, meNombre ?? "Alguien del equipo");
     }
