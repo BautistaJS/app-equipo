@@ -70,7 +70,7 @@ export default function KpiTile({
   const isCompact = shown !== String(value) && /[KM]$/.test(shown);
   const valueEl = (
     <div
-      className="num mt-2 overflow-hidden text-ellipsis whitespace-nowrap font-display text-[22px] font-bold leading-tight tracking-tight sm:text-[32px]"
+      className="num min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-display text-[26px] font-bold leading-none tracking-tight sm:text-[40px]"
       style={{
         background: "linear-gradient(135deg, var(--ink) 35%, var(--accent))",
         WebkitBackgroundClip: "text",
@@ -83,11 +83,11 @@ export default function KpiTile({
   );
   return (
     <div className="min-w-0 rounded-xl border border-line bg-surface p-4 px-[18px] shadow-[var(--shadow)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]">
-      <div className="flex items-start justify-between gap-2">
-        <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
+      <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
+      <div className="mt-2.5 flex items-end justify-between gap-2">
+        {isCompact ? <Tooltip label={String(value)}>{valueEl}</Tooltip> : valueEl}
         {trend && <TrendChip trend={trend} />}
       </div>
-      {isCompact ? <Tooltip label={String(value)}>{valueEl}</Tooltip> : valueEl}
       {delta && <div className="mt-1 text-[12px] text-ink-soft">{delta}</div>}
     </div>
   );
@@ -101,10 +101,13 @@ function TrendChip({ trend }: { trend: Trend }) {
   const good = flat ? true : goodDirection === "up" ? up : !up;
   return (
     <span
-      className="flex-none rounded-full px-1.5 py-0.5 text-[11px] font-bold"
+      className="mb-0.5 flex-none rounded-full px-2 py-1 text-[12px] font-bold leading-none"
       style={{
         background: flat ? "var(--surface-2)" : good ? "var(--success-soft)" : "var(--danger-soft)",
         color: flat ? "var(--ink-faint)" : good ? "var(--success)" : "var(--danger)",
+        boxShadow: flat
+          ? undefined
+          : `inset 0 0 0 1px color-mix(in srgb, ${good ? "var(--success)" : "var(--danger)"} 35%, transparent)`,
       }}
       title="Comparado con el mes anterior"
     >

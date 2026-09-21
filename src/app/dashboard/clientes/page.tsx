@@ -2,6 +2,7 @@
 
 import { useRefreshEvent } from "@/lib/use-refresh-event";
 import { vibrar } from "@/lib/haptics";
+import { fireBalls } from "@/lib/balls";
 import { playNotifSound } from "@/lib/sound";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
@@ -231,6 +232,8 @@ export default function ClientesPage() {
     }
     setForm({ nombre: "", telefono: "", email: "", fecha: "", fondeo: "", cuenta: "", comision: "", calificado: false });
     notify(`${payload.nombre} se agregó a la cartera`);
+    vibrar("exito");
+    fireBalls();
     const hoy = todayLocalISO();
     if (payload.calificado) {
       celebrarClienteCalificado(payload.nombre, meNombre ?? "Alguien del equipo");

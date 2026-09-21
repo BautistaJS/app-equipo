@@ -6,6 +6,8 @@ import type { UserSettings } from "@/lib/database.types";
 import { CATEGORIAS_GASTO, commissionForFondeo, currentMonthKey, todayLocalISO } from "@/lib/utils";
 import { registrarIngresoCpa, registrarIngresoSpread } from "@/lib/registrar-ingreso";
 import { celebrarClienteNuevo } from "@/lib/celebrations";
+import { fireBalls } from "@/lib/balls";
+import { vibrar } from "@/lib/haptics";
 import { useToast } from "@/components/toast-provider";
 import Modal from "@/components/modal";
 import { Plus, Users, Wallet, TrendingUp, X } from "lucide-react";
@@ -68,6 +70,8 @@ export default function QuickAddFab() {
       return;
     }
     notify(`${payload.nombre} se agregó a la cartera`);
+    vibrar("exito");
+    fireBalls();
     if (payload.fecha === todayLocalISO()) {
       celebrarClienteNuevo(payload.nombre, meNombre ?? "Alguien del equipo");
     }

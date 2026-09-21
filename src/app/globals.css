@@ -29,16 +29,16 @@
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #141813;
-    --surface: #1b211b;
-    --surface-2: #212820;
-    --ink: #eae6d9;
-    --ink-soft: #a8ad9e;
-    --ink-faint: #767d6f;
-    --line: #2c3429;
+    --bg: #0b100e;
+    --surface: #131a17;
+    --surface-2: #1b2521;
+    --ink: #ecefe8;
+    --ink-soft: #a9b3aa;
+    --ink-faint: #75837a;
+    --line: #26332d;
     --accent: #3fd59a;
     --accent-ink: #06170f;
-    --accent-soft: #143a2c;
+    --accent-soft: #123b2d;
     --brand: #3fd59a;
     --brand-2: #2bb3d0;
     --brand-gradient: linear-gradient(135deg, #3fd59a 0%, #1fae7e 55%, #2bb3d0 100%);
@@ -50,24 +50,24 @@
     --danger-soft: #3a2320;
     --gold: #e3ac4f;
     --gold-soft: #f5a52433;
-    --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
-    --shadow-lift: 0 6px 16px -2px rgba(0, 0, 0, 0.45), 0 28px 52px -16px rgba(0, 0, 0, 0.65);
+    --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 1px 2px rgba(0, 0, 0, 0.45), 0 12px 28px -14px rgba(31, 174, 126, 0.22);
+    --shadow-lift: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 18px -2px rgba(0, 0, 0, 0.55), 0 30px 56px -18px rgba(31, 174, 126, 0.32);
     color-scheme: dark;
   }
 }
 
 /* Override manual (botón de tema), gana sobre la preferencia del sistema en ambos sentidos. */
 :root[data-theme="dark"] {
-  --bg: #141813;
-  --surface: #1b211b;
-  --surface-2: #212820;
-  --ink: #eae6d9;
-  --ink-soft: #a8ad9e;
-  --ink-faint: #767d6f;
-  --line: #2c3429;
+  --bg: #0b100e;
+  --surface: #131a17;
+  --surface-2: #1b2521;
+  --ink: #ecefe8;
+  --ink-soft: #a9b3aa;
+  --ink-faint: #75837a;
+  --line: #26332d;
   --accent: #3fd59a;
   --accent-ink: #06170f;
-  --accent-soft: #143a2c;
+  --accent-soft: #123b2d;
   --brand: #3fd59a;
   --brand-2: #2bb3d0;
   --brand-gradient: linear-gradient(135deg, #3fd59a 0%, #1fae7e 55%, #2bb3d0 100%);
@@ -79,8 +79,8 @@
   --danger-soft: #3a2320;
   --gold: #e3ac4f;
   --gold-soft: #f5a52433;
-  --shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px -12px rgba(0, 0, 0, 0.5);
-  --shadow-lift: 0 6px 16px -2px rgba(0, 0, 0, 0.45), 0 28px 52px -16px rgba(0, 0, 0, 0.65);
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 1px 2px rgba(0, 0, 0, 0.45), 0 12px 28px -14px rgba(31, 174, 126, 0.22);
+  --shadow-lift: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 18px -2px rgba(0, 0, 0, 0.55), 0 30px 56px -18px rgba(31, 174, 126, 0.32);
   color-scheme: dark;
 }
 
@@ -110,6 +110,7 @@
 
 body {
   background:
+    radial-gradient(color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1.3px) 0 0 / 24px 24px,
     radial-gradient(ellipse 1100px 720px at 12% -8%, color-mix(in srgb, var(--accent) 7%, transparent), transparent 60%),
     radial-gradient(ellipse 900px 640px at 100% 8%, color-mix(in srgb, var(--accent) 5%, transparent), transparent 55%),
     var(--bg);
@@ -801,5 +802,87 @@ button:not(:disabled):active {
   }
   .section-mini {
     transition: none;
+  }
+}
+
+/* Modo oscuro premium: brillo de marca más profundo detrás de todo y capas de superficie marcadas. */
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) body {
+    background:
+      radial-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 1.3px) 0 0 / 24px 24px,
+      radial-gradient(ellipse 1000px 700px at 8% -10%, rgba(31, 174, 126, 0.16), transparent 62%),
+      radial-gradient(ellipse 900px 620px at 100% 4%, rgba(15, 138, 165, 0.11), transparent 58%),
+      linear-gradient(180deg, #0d1512 0%, var(--bg) 55%);
+    background-attachment: fixed;
+  }
+}
+:root[data-theme="dark"] body {
+  background:
+    radial-gradient(color-mix(in srgb, var(--ink) 5%, transparent) 1px, transparent 1.3px) 0 0 / 24px 24px,
+    radial-gradient(ellipse 1000px 700px at 8% -10%, rgba(31, 174, 126, 0.16), transparent 62%),
+    radial-gradient(ellipse 900px 620px at 100% 4%, rgba(15, 138, 165, 0.11), transparent 58%),
+    linear-gradient(180deg, #0d1512 0%, var(--bg) 55%);
+  background-attachment: fixed;
+}
+
+/* Firma visual: la silueta de montañas de la marca como motivo tenue (usa el color de texto del elemento). */
+.firma {
+  position: relative;
+  overflow: hidden;
+  isolation: isolate;
+}
+.firma::before {
+  content: "";
+  position: absolute;
+  inset: auto 0 0 0;
+  height: 62%;
+  background: var(--firma-color, currentColor);
+  opacity: 0.09;
+  z-index: -1;
+  pointer-events: none;
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 400' preserveAspectRatio='none'%3E%3Cpath d='M0 320 L100 260 L200 300 L300 180 L400 220 L500 100 L600 160 L700 60 L800 120 L800 400 L0 400 Z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 400' preserveAspectRatio='none'%3E%3Cpath d='M0 320 L100 260 L200 300 L300 180 L400 220 L500 100 L600 160 L700 60 L800 120 L800 400 L0 400 Z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+}
+
+/* Pantalla de subida de nivel */
+.nivel-up-card {
+  animation: fade-in-up var(--dur-slow) var(--ease-out) both;
+}
+.nivel-up-emblema {
+  position: relative;
+  z-index: 1;
+  filter: drop-shadow(0 12px 28px rgba(0, 0, 0, 0.5));
+  animation: emblema-pop 0.9s cubic-bezier(0.34, 1.56, 0.64, 1) both 0.15s;
+}
+@keyframes emblema-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.2) rotate(-25deg);
+  }
+  to {
+    opacity: 1;
+    transform: scale(1) rotate(0);
+  }
+}
+.nivel-up-rayos {
+  position: absolute;
+  inset: -30%;
+  border-radius: 999px;
+  background: repeating-conic-gradient(from 0deg, color-mix(in srgb, var(--c) 55%, transparent) 0 6deg, transparent 6deg 24deg);
+  -webkit-mask: radial-gradient(circle, transparent 28%, #000 30%, transparent 70%);
+  mask: radial-gradient(circle, transparent 28%, #000 30%, transparent 70%);
+  opacity: 0.55;
+  animation: girar 14s linear infinite;
+}
+@keyframes girar {
+  to {
+    transform: rotate(360deg);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .nivel-up-emblema,
+  .nivel-up-rayos,
+  .nivel-up-card {
+    animation: none;
   }
 }

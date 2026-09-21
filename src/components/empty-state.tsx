@@ -75,7 +75,7 @@ export default function EmptyState({
   children?: React.ReactNode;
 }) {
   return (
-    <div className="flex flex-col items-center gap-2 px-6 py-8 text-center">
+    <div className="firma flex flex-col items-center gap-2 px-6 py-8 text-center" style={{ ["--firma-color" as string]: "var(--accent)" }}>
       {ILLUSTRATIONS[variant]}
       <p className="font-semibold text-ink">{title}</p>
       {subtitle && <p className="max-w-[280px] text-[13px] text-ink-faint">{subtitle}</p>}

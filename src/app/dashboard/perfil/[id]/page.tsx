@@ -110,8 +110,9 @@ export default function PerfilPublicoPage() {
       </Link>
 
       <div
-        className="mb-5 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]"
+        className="firma mb-5 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]"
         style={{
+          ["--firma-color" as string]: nivelEstilo(nivelForPuntos(puntos).actual)?.color ?? "var(--accent)",
           ...(profile.accent_color ? { borderTop: `3px solid ${profile.accent_color}` } : {}),
           ...(nivelEstilo(nivelForPuntos(puntos).actual)
             ? {
