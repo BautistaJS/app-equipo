@@ -44,7 +44,7 @@ export default function BottomNav({
   return (
     <nav
       aria-label="Navegación principal"
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-surface pb-[env(safe-area-inset-bottom)] shadow-[0_-4px_16px_rgba(0,0,0,0.06)] md:hidden"
+      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-line bg-surface/75 pb-[env(safe-area-inset-bottom)] backdrop-blur-xl backdrop-saturate-150 shadow-[0_-4px_16px_rgba(0,0,0,0.06)] md:hidden"
     >
       {ITEMS.map(({ href, label, Icon }) => {
         const active = pathname === href && !menuOpen;

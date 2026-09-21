@@ -4,6 +4,25 @@ import { initials } from "@/lib/utils";
 import { nivelEstilo } from "@/lib/niveles";
 import { useNivelDe } from "@/components/niveles-context";
 
+const PARES: [string, string][] = [
+  ["#1fae7e", "#0f8aa5"],
+  ["#3b6fc4", "#7c5cc4"],
+  ["#b6812e", "#8a5a12"],
+  ["#c14f74", "#7c5cc4"],
+  ["#c2703a", "#c14f74"],
+  ["#0c8558", "#3b6fc4"],
+  ["#7c5cc4", "#0f8aa5"],
+  ["#0f8aa5", "#1fae7e"],
+];
+
+/** Degradé estable por persona: el mismo nombre siempre da los mismos colores. */
+function degradeDe(nombre: string) {
+  let h = 0;
+  for (const c of nombre) h = (h * 31 + c.charCodeAt(0)) >>> 0;
+  const [a, b] = PARES[h % PARES.length];
+  return `linear-gradient(135deg, ${a}, ${b})`;
+}
+
 export type AvatarFrame = "streak" | "leader" | null;
 
 export default function Avatar({
@@ -47,8 +66,15 @@ export default function Avatar({
   }
   return (
     <span
-      className="flex flex-none items-center justify-center rounded-full bg-accent-soft font-display font-bold text-accent"
-      style={{ width: size, height: size, fontSize: Math.max(10, size * 0.4), boxShadow }}
+      className="flex flex-none items-center justify-center rounded-full font-display font-bold text-white"
+      style={{
+        width: size,
+        height: size,
+        fontSize: Math.max(10, size * 0.4),
+        boxShadow,
+        background: degradeDe(nombre),
+        textShadow: "0 1px 2px rgba(0,0,0,0.25)",
+      }}
     >
       {initials(nombre)}
     </span>

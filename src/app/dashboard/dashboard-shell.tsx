@@ -263,7 +263,7 @@ export default function DashboardShell({
     <OnlinePresenceProvider userId={userId} nombre={nombre} avatarUrl={avatar}>
     <div className="min-h-screen">
       {/* Barra superior — solo mobile/tablet */}
-      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface px-4 py-3 md:hidden">
+      <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface/75 px-4 py-3 backdrop-blur-xl backdrop-saturate-150 md:hidden">
         <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 flex-none items-center justify-center rounded-[8px] bg-accent p-1.5">
             {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}
