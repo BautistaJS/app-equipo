@@ -4,10 +4,12 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { EventoEquipo, EventoReaccion } from "@/lib/database.types";
 import EmptyState from "@/components/empty-state";
+import { aplaudirA } from "@/lib/celebrations";
 
 const TIPO_ICON: Record<EventoEquipo["tipo"], string> = {
   cliente_nuevo: "🎉",
   cliente_calificado: "🏅",
+  nivel_subida: "⭐",
   racha_record: "🏆",
   insignia: "🏅",
 };
@@ -61,6 +63,10 @@ export default function TeamFeed({ meId }: { meId: string }) {
       const nueva = { evento_id: eventoId, owner_id: meId, emoji, created_at: new Date().toISOString() };
       setReacciones((prev) => [...prev, nueva]);
       await supabase.from("evento_reacciones").insert({ evento_id: eventoId, owner_id: meId, emoji });
+      const ev = eventos.find((e) => e.id === eventoId);
+      if (ev?.actor_id && ev.actor_id !== meId && (emoji === "👏" || emoji === "🔥")) {
+        aplaudirA(ev.actor_id, emoji, `${ev.titulo}: ${ev.cuerpo}`);
+      }
     }
   }
 
@@ -71,7 +77,7 @@ export default function TeamFeed({ meId }: { meId: string }) {
       <div className="border-b border-line p-[18px]">
         <h3 className="text-[15px] font-semibold">Feed de logros</h3>
         <div className="mt-0.5 text-[12px] text-ink-soft">
-          Clientes nuevos, récords de racha e insignias de todo el equipo — reaccioná al que quieras
+          Clientes nuevos, calificados, subidas de nivel, récords de racha e insignias — aplaudí al que quieras y le llega el aviso
         </div>
       </div>
       <div className="max-h-[380px] overflow-y-auto">

@@ -125,7 +125,7 @@ export type TeamClienteRow = {
 export type Notificacion = {
   id: string;
   owner_id: string;
-  tipo: "cliente_viejo" | "admin" | "inactividad" | "celebracion" | "racha_riesgo" | "seguimiento_cliente" | "resumen_diario";
+  tipo: "cliente_viejo" | "admin" | "inactividad" | "celebracion" | "racha_riesgo" | "seguimiento_cliente" | "resumen_diario" | "aplauso";
   titulo: string;
   cuerpo: string;
   cliente_id: string | null;
@@ -205,10 +205,11 @@ export type TeamActivityRow = {
 
 export type EventoEquipo = {
   id: string;
-  tipo: "cliente_nuevo" | "cliente_calificado" | "racha_record" | "insignia";
+  tipo: "cliente_nuevo" | "cliente_calificado" | "racha_record" | "insignia" | "nivel_subida";
   titulo: string;
   cuerpo: string;
   actor_nombre: string;
+  actor_id: string | null;
   created_at: string;
 };
 
@@ -593,6 +594,14 @@ export type Database = {
       };
       get_push_subscriptions_for_targets: {
         Args: { target_ids: string[] };
+        Returns: PushSubscriptionForSend[];
+      };
+      aplaudir: {
+        Args: { p_destino: string; p_emoji: string; p_contexto: string };
+        Returns: string | null;
+      };
+      get_push_subscriptions_de: {
+        Args: { p_destino: string };
         Returns: PushSubscriptionForSend[];
       };
       log_evento_equipo: {

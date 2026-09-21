@@ -19,18 +19,39 @@ function ensureSendChannel() {
   return { channel: sendChannel!, readyPromise: ready! };
 }
 
-function logEvento(tipo: "cliente_nuevo" | "cliente_calificado" | "racha_record" | "insignia", titulo: string, cuerpo: string, actorNombre: string) {
+function logEvento(tipo: "cliente_nuevo" | "cliente_calificado" | "racha_record" | "insignia" | "nivel_subida", titulo: string, cuerpo: string, actorNombre: string) {
   const supabase = createClient();
   supabase
     .rpc("log_evento_equipo", { p_tipo: tipo, p_titulo: titulo, p_cuerpo: cuerpo, p_actor_nombre: actorNombre })
     .then(() => {});
 }
 
-export async function sendCelebration(clienteNombre: string, ownerNombre: string) {
+/** Id de quien está logueado (leído de la sesión local, sin ir a la red). */
+async function miId() {
+  const {
+    data: { session },
+  } = await createClient().auth.getSession();
+  return session?.user.id ?? null;
+}
+
+/** Aplauso (👏 / 🔥) a un compañero por un festejo: le llega notificación y push. */
+export async function aplaudirA(destino: string, emoji: "👏" | "🔥", contexto: string) {
+  try {
+    await fetch("/api/push/aplauso", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({ destino, emoji, contexto }),
+    });
+  } catch {
+    // Si falla, el aplauso simplemente no llega.
+  }
+}
+
+export async function sendCelebration(clienteNombre: string, ownerNombre: string, ownerId: string | null) {
   try {
     const { channel, readyPromise } = ensureSendChannel();
     await readyPromise;
-    await channel.send({ type: "broadcast", event: "nuevo_cliente", payload: { clienteNombre, ownerNombre } });
+    await channel.send({ type: "broadcast", event: "nuevo_cliente", payload: { clienteNombre, ownerNombre, ownerId } });
   } catch {
     // Si falla el broadcast no pasa nada grave — el cliente ya se guardó igual.
   }
@@ -41,7 +62,8 @@ export async function sendCelebration(clienteNombre: string, ownerNombre: string
  * persistente y push real (para todos, la vean o no en el momento).
  */
 export async function celebrarClienteNuevo(clienteNombre: string, ownerNombre: string) {
-  sendCelebration(clienteNombre, ownerNombre);
+  const ownerId = await miId();
+  sendCelebration(clienteNombre, ownerNombre, ownerId);
   logEvento("cliente_nuevo", "🥳 Nuevo cliente firmado", `${ownerNombre} sumó a ${clienteNombre}`, ownerNombre);
   try {
     await fetch("/api/push/notify", {
@@ -59,7 +81,8 @@ export async function celebrarClienteNuevo(clienteNombre: string, ownerNombre: s
 }
 
 export async function celebrarClienteCalificado(clienteNombre: string, ownerNombre: string) {
-  sendCalificado(clienteNombre, ownerNombre);
+  const ownerId = await miId();
+  sendCalificado(clienteNombre, ownerNombre, ownerId);
   logEvento("cliente_calificado", "🏅 Nuevo calificado", `${ownerNombre} calificó a ${clienteNombre}`, ownerNombre);
   try {
     await fetch("/api/push/notify", {
@@ -76,21 +99,21 @@ export async function celebrarClienteCalificado(clienteNombre: string, ownerNomb
   }
 }
 
-async function sendCalificado(clienteNombre: string, ownerNombre: string) {
+async function sendCalificado(clienteNombre: string, ownerNombre: string, ownerId: string | null) {
   try {
     const { channel, readyPromise } = ensureSendChannel();
     await readyPromise;
-    await channel.send({ type: "broadcast", event: "nuevo_calificado", payload: { clienteNombre, ownerNombre } });
+    await channel.send({ type: "broadcast", event: "nuevo_calificado", payload: { clienteNombre, ownerNombre, ownerId } });
   } catch {
     // El cliente ya quedó calificado igual.
   }
 }
 
-export async function sendRecordCelebration(ownerNombre: string, dias: number) {
+export async function sendRecordCelebration(ownerNombre: string, dias: number, ownerId: string | null) {
   try {
     const { channel, readyPromise } = ensureSendChannel();
     await readyPromise;
-    await channel.send({ type: "broadcast", event: "nuevo_record", payload: { ownerNombre, dias } });
+    await channel.send({ type: "broadcast", event: "nuevo_record", payload: { ownerNombre, dias, ownerId } });
   } catch {
     // idem — no es grave si el cartel en vivo no sale.
   }
@@ -101,7 +124,8 @@ export async function sendRecordCelebration(ownerNombre: string, dias: number) {
  * racha más larga (distinto del aviso de racha normal / insignia 7-30 días).
  */
 export async function celebrarRecordPersonal(ownerNombre: string, dias: number) {
-  sendRecordCelebration(ownerNombre, dias);
+  const ownerId = await miId();
+  sendRecordCelebration(ownerNombre, dias, ownerId);
   logEvento("racha_record", "🏆 Nuevo récord personal", `${ownerNombre} superó su racha más larga: ${dias} días`, ownerNombre);
   try {
     await fetch("/api/push/notify", {
@@ -122,11 +146,11 @@ export function logInsigniaEvento(ownerNombre: string, badgeIcon: string, badgeL
   logEvento("insignia", `${badgeIcon} Nueva insignia`, `${ownerNombre} consiguió "${badgeLabel}"`, ownerNombre);
 }
 
-export function onCelebration(cb: (payload: { clienteNombre: string; ownerNombre: string }) => void) {
+export function onCelebration(cb: (payload: { clienteNombre: string; ownerNombre: string; ownerId: string | null }) => void) {
   const supabase = createClient();
   const ch = supabase.channel(TOPIC);
   ch.on("broadcast", { event: "nuevo_cliente" }, ({ payload }) => {
-    cb(payload as { clienteNombre: string; ownerNombre: string });
+    cb(payload as { clienteNombre: string; ownerNombre: string; ownerId: string | null });
   });
   ch.subscribe();
   return () => {
@@ -134,11 +158,11 @@ export function onCelebration(cb: (payload: { clienteNombre: string; ownerNombre
   };
 }
 
-export function onCalificadoCelebration(cb: (payload: { clienteNombre: string; ownerNombre: string }) => void) {
+export function onCalificadoCelebration(cb: (payload: { clienteNombre: string; ownerNombre: string; ownerId: string | null }) => void) {
   const supabase = createClient();
   const ch = supabase.channel(TOPIC);
   ch.on("broadcast", { event: "nuevo_calificado" }, ({ payload }) => {
-    cb(payload as { clienteNombre: string; ownerNombre: string });
+    cb(payload as { clienteNombre: string; ownerNombre: string; ownerId: string | null });
   });
   ch.subscribe();
   return () => {
@@ -146,11 +170,51 @@ export function onCalificadoCelebration(cb: (payload: { clienteNombre: string; o
   };
 }
 
-export function onRecordCelebration(cb: (payload: { ownerNombre: string; dias: number }) => void) {
+export function onRecordCelebration(cb: (payload: { ownerNombre: string; dias: number; ownerId: string | null }) => void) {
   const supabase = createClient();
   const ch = supabase.channel(TOPIC);
   ch.on("broadcast", { event: "nuevo_record" }, ({ payload }) => {
-    cb(payload as { ownerNombre: string; dias: number });
+    cb(payload as { ownerNombre: string; dias: number; ownerId: string | null });
+  });
+  ch.subscribe();
+  return () => {
+    supabase.removeChannel(ch);
+  };
+}
+
+export async function celebrarSubidaNivel(ownerNombre: string, nivelNombre: string, nivelIcon: string) {
+  const ownerId = await miId();
+  try {
+    const { channel, readyPromise } = ensureSendChannel();
+    readyPromise.then(() =>
+      channel.send({ type: "broadcast", event: "nuevo_nivel", payload: { ownerNombre, nivelNombre, nivelIcon, ownerId } }),
+    );
+  } catch {
+    // idem.
+  }
+  logEvento("nivel_subida", `${nivelIcon} Subida de nivel`, `${ownerNombre} llegó a ${nivelNombre}`, ownerNombre);
+  try {
+    await fetch("/api/push/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scope: "celebracion",
+        titulo: `${nivelIcon} ¡Subida de nivel!`,
+        cuerpo: `${ownerNombre} llegó a ${nivelNombre}. ¡Aplaudilo! 👏`,
+      }),
+    });
+  } catch {
+    // idem.
+  }
+}
+
+export function onNivelCelebration(
+  cb: (payload: { ownerNombre: string; nivelNombre: string; nivelIcon: string; ownerId: string | null }) => void,
+) {
+  const supabase = createClient();
+  const ch = supabase.channel(TOPIC);
+  ch.on("broadcast", { event: "nuevo_nivel" }, ({ payload }) => {
+    cb(payload as { ownerNombre: string; nivelNombre: string; nivelIcon: string; ownerId: string | null });
   });
   ch.subscribe();
   return () => {

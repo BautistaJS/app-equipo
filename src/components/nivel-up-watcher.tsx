@@ -9,6 +9,7 @@ import NivelEmblem from "@/components/nivel-emblem";
 import { fireConfetti } from "@/lib/confetti";
 import { playNivel } from "@/lib/sound";
 import { vibrar } from "@/lib/haptics";
+import { celebrarSubidaNivel } from "@/lib/celebrations";
 
 const CADA_MS = 2 * 60 * 1000;
 
@@ -51,6 +52,7 @@ export default function NivelUpWatcher({ userId }: { userId: string }) {
           vibrar("logro");
           playNivel();
           fireConfetti(3200);
+          celebrarSubidaNivel(mio.nombre, actual.nombre, actual.icon);
         }
       });
   }, [pathname, userId]);
