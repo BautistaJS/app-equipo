@@ -169,10 +169,6 @@ export default function ResumenPage() {
 
   const mk = currentMonthKey();
 
-  const clientesNuevosMes = clientes.filter((c) => monthKey(c.fecha ?? c.created_at) === mk).length;
-  const clientesNuevosAnterior = clientes.filter((c) => monthKey(c.fecha ?? c.created_at) === mkAnterior).length;
-  const trendClientesNuevos = pctChange(clientesNuevosMes, clientesNuevosAnterior);
-
   const ingresoSpreadMes = ingresos
     .filter((i) => i.tipo === "spread" && i.mes === mk)
     .reduce((s, i) => s + Number(i.monto_ars || 0), 0);
@@ -198,6 +194,10 @@ export default function ResumenPage() {
     .reduce((s, f) => s + Number(f.monto || 0), 0);
 
   const mkAnterior = previousMonthKey(mk);
+
+  const clientesNuevosMes = clientes.filter((c) => monthKey(c.fecha ?? c.created_at) === mk).length;
+  const clientesNuevosAnterior = clientes.filter((c) => monthKey(c.fecha ?? c.created_at) === mkAnterior).length;
+  const trendClientesNuevos = pctChange(clientesNuevosMes, clientesNuevosAnterior);
   const ingresoMesAnteriorTotal = ingresos
     .filter((i) => i.mes === mkAnterior)
     .reduce((s, i) => s + Number(i.monto_ars || 0), 0);
