@@ -101,7 +101,7 @@ export default function DesafioSemanal() {
       .from("actividad_log")
       .insert({ owner_id: userId, tipo, cantidad, fecha: hoy });
     if (error) {
-      notify("No se pudo registrar", "error");
+      notify("No pudimos registrar. Probá de nuevo.", "error");
       return;
     }
     const cumplido = desafios.some(
@@ -140,7 +140,7 @@ export default function DesafioSemanal() {
         { onConflict: "owner_id,semana,tipo" },
       );
     if (error) {
-      notify("No se pudo guardar el desafío", "error");
+      notify("No pudimos guardar el desafío. Probá de nuevo.", "error");
       return;
     }
     setAgregados((prev) => [...prev, `${form.meta} ${actividadInfo(form.tipo).corto.toLowerCase()}`]);

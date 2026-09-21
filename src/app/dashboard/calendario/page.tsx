@@ -79,7 +79,7 @@ export default function CalendarioPage() {
       .from("evento_asistencia")
       .upsert({ evento_id: eventoId, owner_id: me.id, owner_nombre: me.nombre, confirmado }, { onConflict: "evento_id,owner_id" });
     if (error) {
-      notify("No se pudo guardar tu respuesta", "error");
+      notify("No pudimos guardar tu respuesta. Probá de nuevo.", "error");
       load();
       return;
     }
@@ -108,7 +108,7 @@ export default function CalendarioPage() {
     });
     setCreandoEvento(false);
     if (error) {
-      notify("No se pudo crear el evento", "error");
+      notify("No pudimos crear el evento. Probá de nuevo.", "error");
       return;
     }
     if (eventoForm.avisar) {
@@ -161,7 +161,7 @@ export default function CalendarioPage() {
     });
     setEnviandoSolicitud(false);
     if (error) {
-      notify("No se pudo enviar la solicitud", "error");
+      notify("No pudimos enviar la solicitud. Probá de nuevo.", "error");
       return;
     }
     setSolicitudForm(emptySolicitudForm);
@@ -183,7 +183,7 @@ export default function CalendarioPage() {
       .update({ estado: "agendada", fecha_hora: fechaHora })
       .eq("id", s.id);
     if (error) {
-      notify("No se pudo agendar", "error");
+      notify("No pudimos agendar. Probá de nuevo.", "error");
       return;
     }
     await supabase.rpc("notify_user", {

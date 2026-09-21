@@ -64,7 +64,7 @@ export default function QuickAddFab() {
     const { error } = await supabase.from("clientes").insert(payload);
     setSaving(false);
     if (error) {
-      notify("No se pudo guardar — probá desde Clientes", "error");
+      notify("No pudimos guardar — probá desde Clientes", "error");
       return;
     }
     notify(`${payload.nombre} se agregó a la cartera`);
@@ -89,7 +89,7 @@ export default function QuickAddFab() {
     });
     setSaving(false);
     if (error) {
-      notify("No se pudo guardar — probá desde Finanzas", "error");
+      notify("No pudimos guardar — probá desde Finanzas", "error");
       return;
     }
     notify("Gasto registrado");

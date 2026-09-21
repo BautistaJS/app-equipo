@@ -51,7 +51,7 @@ export default function MetasPuntuales({ me, miembros }: { me: Profile; miembros
       ? await supabase.from("metas_puntuales").update(datos).eq("id", editId)
       : await supabase.from("metas_puntuales").insert({ ...datos, created_by: me.id });
     if (error) {
-      notify("No se pudo guardar la meta", "error");
+      notify("No pudimos guardar la meta. Probá de nuevo.", "error");
       return;
     }
     notify(editId ? "Meta actualizada" : "Meta creada");
@@ -71,7 +71,7 @@ export default function MetasPuntuales({ me, miembros }: { me: Profile; miembros
     if (!confirm(`¿Quitar la meta "${m.titulo}"? Se borran también los aportes.`)) return;
     const { error } = await supabase.from("metas_puntuales").delete().eq("id", m.id);
     if (error) {
-      notify("No se pudo quitar la meta", "error");
+      notify("No pudimos quitar la meta. Probá de nuevo.", "error");
       return;
     }
     notify("Meta quitada");
@@ -85,7 +85,7 @@ export default function MetasPuntuales({ me, miembros }: { me: Profile; miembros
       .from("metas_puntuales_aportes")
       .insert({ meta_id: m.id, owner_id: me.id, cantidad });
     if (error) {
-      notify("No se pudo sumar", "error");
+      notify("No pudimos sumar. Probá de nuevo.", "error");
       return;
     }
     setCantidades({ ...cantidades, [m.id]: "" });
@@ -100,7 +100,7 @@ export default function MetasPuntuales({ me, miembros }: { me: Profile; miembros
 
   async function deshacer(id: string) {
     const { error } = await supabase.from("metas_puntuales_aportes").delete().eq("id", id);
-    if (error) notify("No se pudo deshacer", "error");
+    if (error) notify("No pudimos deshacer. Probá de nuevo.", "error");
     else cargar();
   }
 

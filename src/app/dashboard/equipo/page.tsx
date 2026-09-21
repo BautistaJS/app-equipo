@@ -159,7 +159,7 @@ export default function EquipoPage() {
       );
     setGuardandoMeta(false);
     if (error) {
-      notify("No se pudo guardar la meta", "error");
+      notify("No pudimos guardar la meta. Probá de nuevo.", "error");
       return;
     }
     setMetaForm({ ...metaForm, objetivo: "" });
@@ -171,7 +171,7 @@ export default function EquipoPage() {
     if (!confirm(`¿Quitar la meta "${METAS_LABEL[m.tipo]}" de ${monthLabel(mk)}?`)) return;
     const { error } = await supabase.from("metas_equipo").delete().eq("id", m.id);
     if (error) {
-      notify("No se pudo quitar la meta", "error");
+      notify("No pudimos quitar la meta. Probá de nuevo.", "error");
       return;
     }
     notify("Meta quitada");
@@ -192,7 +192,7 @@ export default function EquipoPage() {
       .insert({ owner_id: me.id, mes: mk, cantidad: Number(misInvitados) });
     setGuardandoInvitados(false);
     if (error) {
-      notify("No se pudo sumar tus invitados", "error");
+      notify("No pudimos sumar tus invitados. Probá de nuevo.", "error");
       return;
     }
     setMisInvitados("");

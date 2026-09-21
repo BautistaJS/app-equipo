@@ -43,6 +43,7 @@ import { AlertTriangle, CalendarDays, Flame, Target } from "lucide-react";
 import EmptyState from "@/components/empty-state";
 import ProfileLink from "@/components/profile-link";
 import ProgressBar from "@/components/progress-bar";
+import PrimerosPasos from "@/components/primeros-pasos";
 import DesafioSemanal from "@/components/desafio-semanal";
 import DesafioRankings from "@/components/desafio-rankings";
 import ImportTodo from "./import-todo";
@@ -301,6 +302,38 @@ export default function ResumenPage() {
     return `en ${min} min`;
   })();
 
+  const miRacha = rachas.find((r) => r.member_id === userId);
+  const prioridad: { emoji: string; texto: string; href?: string; cta?: string } = (() => {
+    if (miRacha && miRacha.streak > 0 && (miRacha.diasSinActividad ?? 0) >= 1) {
+      return {
+        emoji: "🔥",
+        texto: `Tu racha de ${miRacha.streak} día${miRacha.streak === 1 ? "" : "s"} está en juego: cargá algo hoy para mantenerla.`,
+        href: "/dashboard/clientes",
+        cta: "Cargar",
+      };
+    }
+    if (proxEvento && new Date(proxEvento.fecha_hora).getTime() - new Date().getTime() < 24 * 3600 * 1000) {
+      return { emoji: "📅", texto: `Llamada grupal ${cuentaRegresiva}: ${proxEvento.titulo}.` };
+    }
+    if (clientesViejos.length > 0) {
+      return {
+        emoji: "⚠️",
+        texto: `${clientesViejos.length} cliente${clientesViejos.length === 1 ? "" : "s"} lleva${clientesViejos.length === 1 ? "" : "n"} más de ${DIAS_CLIENTE_VIEJO} días sin calificar. Un mensaje hoy puede destrabarlos.`,
+        href: "/dashboard/clientes",
+        cta: "Ver",
+      };
+    }
+    if (sinCalificar > 0) {
+      return {
+        emoji: "🎯",
+        texto: `Tenés ${sinCalificar} cliente${sinCalificar === 1 ? "" : "s"} por calificar. Seguirlos es lo que más mueve tu comisión.`,
+        href: "/dashboard/clientes",
+        cta: "Ver",
+      };
+    }
+    return { emoji: "🌱", texto: "Estás al día. Buen momento para sumar un cliente nuevo.", href: "/dashboard/clientes", cta: "Sumar" };
+  })();
+
   const cargadosMes = clientes.filter((c) => monthKey(c.fecha) === mk).length;
   const metasEquipoProgreso = metasEquipo.map((m) => {
     const actual =
@@ -446,7 +479,22 @@ export default function ResumenPage() {
         <PageSkeleton />
       ) : (
         <>
+          {userId && <PrimerosPasos userId={userId} tieneClientes={clientes.length > 0} />}
+
           <DesafioSemanal />
+
+          <div className="mb-5 flex items-center gap-3 rounded-xl border border-line border-l-[3px] border-l-accent bg-surface px-4 py-3 shadow-[var(--shadow)]">
+            <span className="flex-none text-[18px]">{prioridad.emoji}</span>
+            <div className="min-w-0 flex-1">
+              <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Prioridad de hoy</div>
+              <div className="text-[13px] font-medium">{prioridad.texto}</div>
+            </div>
+            {prioridad.href && (
+              <Link href={prioridad.href} className="btn-ghost flex-none">
+                {prioridad.cta} →
+              </Link>
+            )}
+          </div>
 
           {online.filter((u) => u.id !== userId).length > 0 && (
             <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5">
@@ -472,21 +520,6 @@ export default function ResumenPage() {
                   : `${online.filter((u) => u.id !== userId).length} personas en línea`}
               </span>
             </div>
-          )}
-
-          {clientesViejos.length > 0 && (
-            <Link
-              href="/dashboard/clientes"
-              className="mb-5 flex items-center justify-between rounded-xl border border-line px-4 py-3 text-[13px] transition-colors hover:brightness-95"
-              style={{ background: "var(--warn-soft)", color: "var(--warn)" }}
-            >
-              <span className="flex items-center gap-1.5">
-                <AlertTriangle size={15} strokeWidth={2} className="flex-none" />
-                <span className="font-semibold">{clientesViejos.length}</span> cliente
-                {clientesViejos.length === 1 ? "" : "s"} sin calificar hace más de {DIAS_CLIENTE_VIEJO} días
-              </span>
-              <span className="font-semibold">Ver →</span>
-            </Link>
           )}
 
           <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">

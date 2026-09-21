@@ -23,12 +23,17 @@ const plexMono = IBM_Plex_Mono({
 export const metadata: Metadata = {
   title: "NEXT LEVEL",
   description: "Finanzas, clientes y comisión de equipo, todo en un lugar.",
+  appleWebApp: { capable: true, title: "NEXT LEVEL", statusBarStyle: "black-translucent" },
 };
 
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   interactiveWidget: "resizes-content",
+  themeColor: [
+    { media: "(prefers-color-scheme: light)", color: "#0c8558" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1210" },
+  ],
 };
 
 export default function RootLayout({

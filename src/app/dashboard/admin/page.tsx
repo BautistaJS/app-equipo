@@ -136,7 +136,7 @@ export default function AdminPage() {
       load();
     } else {
       const body = await res.json().catch(() => null);
-      setBroadcastError(body?.error ?? "No se pudo enviar el mensaje.");
+      setBroadcastError(body?.error ?? "No pudimos enviar el mensaje. Probá de nuevo.");
     }
   }
 
@@ -169,7 +169,7 @@ export default function AdminPage() {
       setTimeout(() => setPrivadoOk(false), 3000);
     } else {
       const b = await res.json().catch(() => null);
-      setPrivadoError(b?.error ?? "No se pudo enviar el aviso.");
+      setPrivadoError(b?.error ?? "No pudimos enviar el aviso. Probá de nuevo.");
     }
   }
 
@@ -205,7 +205,7 @@ export default function AdminPage() {
 
     if (error) {
       setCreandoEncuesta(false);
-      setEncuestaError("No se pudo crear la encuesta.");
+      setEncuestaError("No pudimos crear la encuesta. Probá de nuevo.");
       return;
     }
 
