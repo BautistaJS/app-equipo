@@ -7,6 +7,7 @@ import EmptyState from "@/components/empty-state";
 
 const TIPO_ICON: Record<EventoEquipo["tipo"], string> = {
   cliente_nuevo: "🎉",
+  cliente_calificado: "🏅",
   racha_record: "🏆",
   insignia: "🏅",
 };

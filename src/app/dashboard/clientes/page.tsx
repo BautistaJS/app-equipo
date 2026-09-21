@@ -18,7 +18,7 @@ import EmptyState from "@/components/empty-state";
 import { TableRowsSkeleton } from "@/components/skeleton";
 import Tooltip from "@/components/tooltip";
 import { enqueue, getQueue, removeFromQueue } from "@/lib/offline-queue";
-import { celebrarClienteNuevo } from "@/lib/celebrations";
+import { celebrarClienteCalificado, celebrarClienteNuevo } from "@/lib/celebrations";
 import DrawCheck from "@/components/draw-check";
 import ImportExcel from "./import-excel";
 
@@ -226,7 +226,9 @@ export default function ClientesPage() {
     setForm({ nombre: "", telefono: "", email: "", fecha: "", fondeo: "", cuenta: "", comision: "", calificado: false });
     notify(`${payload.nombre} se agregó a la cartera`);
     const hoy = todayLocalISO();
-    if (payload.fecha === hoy) {
+    if (payload.calificado) {
+      celebrarClienteCalificado(payload.nombre, meNombre ?? "Alguien del equipo");
+    } else if (payload.fecha === hoy) {
       celebrarClienteNuevo(payload.nombre, meNombre ?? "Alguien del equipo");
     }
     refreshAll();
@@ -255,6 +257,7 @@ export default function ClientesPage() {
     setJustQualified(idCalificado);
     setTimeout(() => setJustQualified((cur) => (cur === idCalificado ? null : cur)), 1400);
     notify(`${nombre} quedó calificado 🎉`);
+    celebrarClienteCalificado(nombre, meNombre ?? "Alguien del equipo");
     refreshAll();
   }
 

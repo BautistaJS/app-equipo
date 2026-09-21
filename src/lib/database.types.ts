@@ -205,7 +205,7 @@ export type TeamActivityRow = {
 
 export type EventoEquipo = {
   id: string;
-  tipo: "cliente_nuevo" | "racha_record" | "insignia";
+  tipo: "cliente_nuevo" | "cliente_calificado" | "racha_record" | "insignia";
   titulo: string;
   cuerpo: string;
   actor_nombre: string;

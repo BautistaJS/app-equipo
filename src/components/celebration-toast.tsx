@@ -1,12 +1,13 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { onCelebration, onRecordCelebration } from "@/lib/celebrations";
+import { onCalificadoCelebration, onCelebration, onRecordCelebration } from "@/lib/celebrations";
 import { playNotifSound } from "@/lib/sound";
 import { fireConfetti } from "@/lib/confetti";
 
 type Item =
   | { id: number; kind: "cliente"; clienteNombre: string; ownerNombre: string }
+  | { id: number; kind: "calificado"; clienteNombre: string; ownerNombre: string }
   | { id: number; kind: "record"; ownerNombre: string; dias: number };
 
 let nextId = 1;
@@ -24,6 +25,15 @@ export default function CelebrationToast() {
         setItems((prev) => prev.filter((it) => it.id !== id));
       }, 6000);
     });
+    const offCalificado = onCalificadoCelebration(({ clienteNombre, ownerNombre }) => {
+      const id = nextId++;
+      setItems((prev) => [...prev, { id, kind: "calificado", clienteNombre, ownerNombre }]);
+      playNotifSound();
+      fireConfetti(2200);
+      setTimeout(() => {
+        setItems((prev) => prev.filter((it) => it.id !== id));
+      }, 8000);
+    });
     const offRecord = onRecordCelebration(({ ownerNombre, dias }) => {
       const id = nextId++;
       setItems((prev) => [...prev, { id, kind: "record", ownerNombre, dias }]);
@@ -35,6 +45,7 @@ export default function CelebrationToast() {
     });
     return () => {
       offCliente();
+      offCalificado();
       offRecord();
     };
   }, []);
@@ -44,7 +55,18 @@ export default function CelebrationToast() {
   return (
     <div className="pointer-events-none fixed inset-x-0 top-4 z-[68] flex flex-col items-center gap-2 px-4">
       {items.map((it) =>
-        it.kind === "record" ? (
+        it.kind === "calificado" ? (
+          <div
+            key={it.id}
+            className="animate-slide-in-right pointer-events-auto flex items-center gap-2 rounded-full border-2 px-5 py-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)]"
+            style={{ borderColor: "var(--gold)", background: "var(--gold-soft)", color: "var(--gold)" }}
+          >
+            <span className="text-[16px]">🏅</span>
+            <span>
+              ¡NUEVO CALIFICADO! {it.ownerNombre} calificó a <span className="font-bold">{it.clienteNombre}</span>
+            </span>
+          </div>
+        ) : it.kind === "record" ? (
           <div
             key={it.id}
             className="animate-slide-in-right pointer-events-auto flex items-center gap-2 rounded-full border-2 px-5 py-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)]"
