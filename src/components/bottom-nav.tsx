@@ -16,10 +16,12 @@ export default function BottomNav({
   pathname,
   menuOpen,
   onMore,
+  onNavigate,
 }: {
   pathname: string;
   menuOpen: boolean;
   onMore: () => void;
+  onNavigate?: (href: string) => void;
 }) {
   const [typing, setTyping] = useState(false);
 
@@ -50,6 +52,7 @@ export default function BottomNav({
           <Link
             key={href}
             href={href}
+            onClick={() => onNavigate?.(href)}
             className={`flex h-[58px] flex-1 flex-col items-center justify-center gap-0.5 text-[11px] font-semibold transition-colors ${
               active ? "text-accent" : "text-ink-faint"
             }`}

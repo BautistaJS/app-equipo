@@ -23,9 +23,12 @@ export async function middleware(request: NextRequest) {
     },
   );
 
+  // Solo decide a dónde ir: leer la sesión de la cookie evita un viaje a Supabase en cada
+  // navegación. La validación real sigue en el layout (getUser) y en las políticas RLS.
   const {
-    data: { user },
-  } = await supabase.auth.getUser();
+    data: { session },
+  } = await supabase.auth.getSession();
+  const user = session?.user ?? null;
 
   const isAuthRoute = request.nextUrl.pathname.startsWith("/login");
   const isDashboardRoute = request.nextUrl.pathname.startsWith("/dashboard");

@@ -23,6 +23,7 @@ import BrandSplash from "@/components/brand-splash";
 import { NivelesProvider } from "@/components/niveles-context";
 import Tooltip from "@/components/tooltip";
 import RippleEffect from "@/components/ripple-effect";
+import NavProgress from "@/components/nav-progress";
 import BottomNav from "@/components/bottom-nav";
 import SubmitFeedback from "@/components/submit-feedback";
 import { primeNotifSound } from "@/lib/sound";
@@ -59,7 +60,7 @@ function NavLinks({
 }: {
   pathname: string;
   isAdmin: boolean;
-  onNavigate?: () => void;
+  onNavigate?: (href: string) => void;
 }) {
   const items = isAdmin ? [...NAV, NAV_ADMIN] : NAV;
   return (
@@ -71,7 +72,7 @@ function NavLinks({
           <Link
             key={item.href}
             href={item.href}
-            onClick={onNavigate}
+            onClick={() => onNavigate?.(item.href)}
             className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition ${
               active
                 ? "bg-accent-soft text-accent"
@@ -110,8 +111,12 @@ export default function DashboardShell({
   const [notifs, setNotifs] = useState<Notificacion[]>([]);
   const scanned = useRef(false);
 
+  const [pending, setPending] = useState<string | null>(null);
+  const activePath = pending ?? pathname;
+
   useEffect(() => {
     setMenuOpen(false);
+    setPending(null);
   }, [pathname]);
 
   async function loadNotifs() {
@@ -289,7 +294,7 @@ export default function DashboardShell({
           />
           <div className="modal-panel fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-[39] max-h-[70dvh] overflow-y-auto rounded-t-2xl border-t border-line bg-surface p-4 shadow-[var(--shadow-lift)] md:hidden">
             <OnlineStrip excludeId={userId} />
-            <NavLinks pathname={pathname} isAdmin={isAdmin} onNavigate={() => setMenuOpen(false)} />
+            <NavLinks pathname={activePath} isAdmin={isAdmin} onNavigate={(href) => { setPending(href); setMenuOpen(false); }} />
             <div className="mt-3.5 border-t border-line pt-3.5">{userBlock}</div>
           </div>
         </>
@@ -334,7 +339,7 @@ export default function DashboardShell({
             </span>
           </button>
 
-          <NavLinks pathname={pathname} isAdmin={isAdmin} />
+          <NavLinks pathname={activePath} isAdmin={isAdmin} onNavigate={setPending} />
 
           <div className="mt-auto border-t border-line pt-3.5">{userBlock}</div>
         </aside>
@@ -346,7 +351,8 @@ export default function DashboardShell({
       <OfflineBanner />
       <CelebrationToast />
       <StreakCountdownBanner />
-      <BottomNav pathname={pathname} menuOpen={menuOpen} onMore={() => setMenuOpen((v) => !v)} />
+      <NavProgress />
+      <BottomNav pathname={activePath} menuOpen={menuOpen} onMore={() => setMenuOpen((v) => !v)} onNavigate={setPending} />
       <SubmitFeedback />
       <QuickAddFab />
       <BrandSplash />
