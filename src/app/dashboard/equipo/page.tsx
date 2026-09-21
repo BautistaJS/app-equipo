@@ -369,6 +369,17 @@ export default function EquipoPage() {
             />
           </div>
 
+          {!me?.is_admin && metasConProgreso.length === 0 ? (
+            <div className="mb-5 flex justify-end">
+              <button
+                onClick={() => exportTeamMonthPdf(mk, monthReport)}
+                className="btn-ghost"
+                disabled={monthReport.length === 0}
+              >
+                📄 Reporte del mes en PDF
+              </button>
+            </div>
+          ) : (
           <div className="card-accent-top mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-[18px]">
               <div>
@@ -504,6 +515,7 @@ export default function EquipoPage() {
               )}
             </div>
           </div>
+          )}
 
           {me && <MetasPuntuales me={me} miembros={todos} />}
 
