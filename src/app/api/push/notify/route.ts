@@ -65,7 +65,9 @@ export async function POST(req: Request) {
     subs = data ?? [];
   }
 
-  const payload = JSON.stringify({ title: titulo, body: cuerpo, url: "/dashboard" });
+  const urlPedida = typeof body?.url === "string" && /^\/dashboard(\/[a-z0-9_-]*)*$/i.test(body.url) ? body.url : null;
+  const url = urlPedida ?? (scope === "celebracion" ? "/dashboard/equipo" : "/dashboard");
+  const payload = JSON.stringify({ title: titulo, body: cuerpo, url });
 
   const results = await Promise.allSettled(
     subs.map((s) =>

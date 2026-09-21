@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { pushSupported, subscribeToPush } from "@/lib/push";
 import type { Notificacion } from "@/lib/database.types";
 import { fmtDate } from "@/lib/utils";
 import { Bell } from "lucide-react";
 import Tooltip from "@/components/tooltip";
+import { destinoNotificacion } from "@/lib/notif-destino";
 
 export default function NotificationBell({
   userId,
@@ -23,6 +25,7 @@ export default function NotificationBell({
   align?: "left" | "right";
 }) {
   const supabase = createClient();
+  const router = useRouter();
   const [open, setOpen] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
   const [activating, setActivating] = useState(false);
@@ -109,7 +112,11 @@ export default function NotificationBell({
               notifs.map((n) => (
                 <button
                   key={n.id}
-                  onClick={() => onMarkRead(n.id)}
+                  onClick={() => {
+                    onMarkRead(n.id);
+                    setOpen(false);
+                    router.push(destinoNotificacion(n.tipo).href);
+                  }}
                   className={`block w-full border-b border-line px-3.5 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-2 ${
                     n.leido ? "" : "bg-accent-soft/40"
                   }`}
@@ -122,6 +129,7 @@ export default function NotificationBell({
                   <div className="mt-1 text-[11px] text-ink-faint">
                     {n.tipo === "admin" && n.from_nombre ? `${n.from_nombre} · ` : ""}
                     {fmtDate(n.created_at.slice(0, 10))}
+                    <span className="ml-1.5 font-semibold text-accent">· {destinoNotificacion(n.tipo).etiqueta} →</span>
                   </div>
                 </button>
               ))

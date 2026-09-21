@@ -173,7 +173,7 @@ export default function DashboardShell({
       nuevos.length === 1
         ? `${nuevos[0].nombre} sigue sin calificar hace más de ${DIAS_CLIENTE_VIEJO} días.`
         : `${nuevos.map((c) => c.nombre).join(", ")} siguen sin calificar hace más de ${DIAS_CLIENTE_VIEJO} días.`;
-    await notifyPush("self", titulo, cuerpo);
+    await notifyPush("self", titulo, cuerpo, "/dashboard/clientes");
   }
 
   useEffect(() => {

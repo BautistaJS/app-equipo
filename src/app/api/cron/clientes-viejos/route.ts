@@ -81,6 +81,7 @@ async function sendPush(
   supabase: ReturnType<typeof createClient<Database>>,
   secret: string,
   avisos: Aviso[],
+  url = "/dashboard",
 ) {
   if (avisos.length === 0) return 0;
   const ownerIds = avisos.map((a) => a.owner_id);
@@ -98,7 +99,7 @@ async function sendPush(
   await Promise.allSettled(
     avisos.flatMap((a) => {
       const subsOwner = subsByOwner.get(a.owner_id) ?? [];
-      const payload = JSON.stringify({ title: a.titulo, body: a.cuerpo, url: "/dashboard" });
+      const payload = JSON.stringify({ title: a.titulo, body: a.cuerpo, url });
       return subsOwner.map((s) =>
         webpush
           .sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload)
@@ -147,9 +148,9 @@ export async function GET(req: Request) {
   if (e4) return NextResponse.json({ error: e4.message }, { status: 500 });
 
   const [enviadosViejos, enviadosInactivos, enviadosSeguimiento, enviadosResumen] = await Promise.all([
-    sendPush(supabase, secret, clientesViejos ?? []),
+    sendPush(supabase, secret, clientesViejos ?? [], "/dashboard/clientes"),
     sendPush(supabase, secret, inactivos ?? []),
-    sendPush(supabase, secret, seguimiento ?? []),
+    sendPush(supabase, secret, seguimiento ?? [], "/dashboard/clientes"),
     sendPush(supabase, secret, resumenDiario ?? []),
   ]);
 

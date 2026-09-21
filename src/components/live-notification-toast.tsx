@@ -1,9 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Notificacion } from "@/lib/database.types";
 import { playNotifSound } from "@/lib/sound";
+import { destinoNotificacion } from "@/lib/notif-destino";
 
 const AUTO_DISMISS_MS = 7000;
 
@@ -19,6 +21,7 @@ export default function LiveNotificationToast({
   userId: string;
   onNew: (n: Notificacion) => void;
 }) {
+  const router = useRouter();
   const [queue, setQueue] = useState<Notificacion[]>([]);
 
   useEffect(() => {
@@ -60,10 +63,18 @@ export default function LiveNotificationToast({
           className="animate-slide-in-right pointer-events-auto flex w-full max-w-[340px] items-start gap-2.5 rounded-xl border border-line bg-surface p-3.5 shadow-[var(--shadow-lift)]"
         >
           <span className="mt-0.5 flex-none text-[15px]">🔔</span>
-          <div className="min-w-0 flex-1">
+          <button
+            type="button"
+            onClick={() => {
+              dismiss(n.id);
+              router.push(destinoNotificacion(n.tipo).href);
+            }}
+            className="min-w-0 flex-1 text-left"
+          >
             <div className="text-[13px] font-semibold">{n.titulo}</div>
             <p className="mt-0.5 line-clamp-3 text-[12px] text-ink-soft">{n.cuerpo}</p>
-          </div>
+            <span className="mt-1 inline-block text-[11px] font-semibold text-accent">{destinoNotificacion(n.tipo).etiqueta} →</span>
+          </button>
           <button
             onClick={() => dismiss(n.id)}
             className="flex-none text-[13px] text-ink-faint hover:text-ink"

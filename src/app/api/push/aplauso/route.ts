@@ -38,7 +38,7 @@ export async function POST(req: Request) {
 
   const { data } = await supabase.rpc("get_push_subscriptions_de", { p_destino: destino });
   const subs: PushSubscriptionForSend[] = data ?? [];
-  const payload = JSON.stringify({ title: `${emoji} ${nombre} te aplaudió`, body: contexto, url: "/dashboard" });
+  const payload = JSON.stringify({ title: `${emoji} ${nombre} te aplaudió`, body: contexto, url: "/dashboard/equipo" });
   await Promise.allSettled(
     subs.map((s) => webpush.sendNotification({ endpoint: s.endpoint, keys: { p256dh: s.p256dh, auth: s.auth } }, payload)),
   );

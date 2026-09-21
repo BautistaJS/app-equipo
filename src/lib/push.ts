@@ -67,12 +67,12 @@ export async function unsubscribeFromPush(supabase: ReturnType<typeof createBrow
   await supabase.from("push_subscriptions").delete().eq("endpoint", endpoint);
 }
 
-export async function notifyPush(scope: "self" | "broadcast", titulo: string, cuerpo: string) {
+export async function notifyPush(scope: "self" | "broadcast", titulo: string, cuerpo: string, url?: string) {
   try {
     await fetch("/api/push/notify", {
       method: "POST",
       headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ scope, titulo, cuerpo }),
+      body: JSON.stringify({ scope, titulo, cuerpo, url }),
     });
   } catch {
     // El push es un extra sobre la notificación en la app — si falla la
