@@ -149,6 +149,24 @@ export default function ClientesPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const clienteParam = searchParams.get("cliente");
+  useEffect(() => {
+    if (!clienteParam) return;
+    supabase
+      .from("clientes")
+      .select("nombre")
+      .eq("id", clienteParam)
+      .maybeSingle()
+      .then(({ data }) => {
+        if (!data) return;
+        setEstado("todos");
+        setMesFiltro("todos");
+        setBusquedaInput(data.nombre);
+        setBusqueda(data.nombre);
+      });
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [clienteParam]);
+
   useEffect(() => {
     const t = setTimeout(() => setBusqueda(busquedaInput), 350);
     return () => clearTimeout(t);

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { pushSupported, subscribeToPush } from "@/lib/push";
@@ -8,7 +8,7 @@ import type { Notificacion } from "@/lib/database.types";
 import { fmtDate } from "@/lib/utils";
 import { Bell } from "lucide-react";
 import Tooltip from "@/components/tooltip";
-import { destinoNotificacion } from "@/lib/notif-destino";
+import { agruparNotificaciones, destinoNotificacion, enPestana, type PestanaNotif } from "@/lib/notif-destino";
 
 export default function NotificationBell({
   userId,
@@ -29,6 +29,7 @@ export default function NotificationBell({
   const [open, setOpen] = useState(false);
   const [permission, setPermission] = useState<NotificationPermission | "unsupported">("default");
   const [activating, setActivating] = useState(false);
+  const [pestana, setPestana] = useState<PestanaNotif>("todas");
   const rootRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -51,6 +52,8 @@ export default function NotificationBell({
   }
 
   const unreadCount = notifs.filter((n) => !n.leido).length;
+  const items = useMemo(() => agruparNotificaciones(notifs.filter((n) => enPestana(n.tipo, pestana))), [notifs, pestana]);
+  const sinLeer = (p: PestanaNotif) => notifs.filter((n) => !n.leido && enPestana(n.tipo, p)).length;
 
   return (
     <div className="relative" ref={rootRef}>
@@ -86,6 +89,25 @@ export default function NotificationBell({
             )}
           </div>
 
+          <div className="flex gap-1 border-b border-line px-2.5 py-2">
+            {([["todas", "Todas"], ["equipo", "Equipo"], ["clientes", "Mis clientes"]] as [PestanaNotif, string][]).map(([id, label]) => (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setPestana(id)}
+                aria-pressed={pestana === id}
+                className={`flex items-center gap-1 rounded-full px-2.5 py-1 text-[12px] font-semibold transition-colors ${
+                  pestana === id ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-surface-2"
+                }`}
+              >
+                {label}
+                {sinLeer(id) > 0 && (
+                  <span className="rounded-full bg-danger px-1.5 text-[11px] leading-[16px] text-accent-ink">{sinLeer(id)}</span>
+                )}
+              </button>
+            ))}
+          </div>
+
           {permission === "default" && (
             <div className="flex items-center justify-between gap-2 border-b border-line bg-accent-soft px-3.5 py-2.5">
               <span className="text-[12px] text-accent">Recibí avisos aunque no tengas la app abierta</span>
@@ -106,16 +128,16 @@ export default function NotificationBell({
           )}
 
           <div className="max-h-[360px] overflow-y-auto">
-            {notifs.length === 0 ? (
+            {items.length === 0 ? (
               <p className="p-4 text-center text-[13px] text-ink-faint">Sin notificaciones.</p>
             ) : (
-              notifs.map((n) => (
+              items.map((n) => (
                 <button
-                  key={n.id}
+                  key={n.key}
                   onClick={() => {
-                    onMarkRead(n.id);
+                    n.ids.forEach((id) => onMarkRead(id));
                     setOpen(false);
-                    router.push(destinoNotificacion(n.tipo).href);
+                    router.push(destinoNotificacion(n).href);
                   }}
                   className={`block w-full border-b border-line px-3.5 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-2 ${
                     n.leido ? "" : "bg-accent-soft/40"
@@ -129,7 +151,7 @@ export default function NotificationBell({
                   <div className="mt-1 text-[11px] text-ink-faint">
                     {n.tipo === "admin" && n.from_nombre ? `${n.from_nombre} · ` : ""}
                     {fmtDate(n.created_at.slice(0, 10))}
-                    <span className="ml-1.5 font-semibold text-accent">· {destinoNotificacion(n.tipo).etiqueta} →</span>
+                    <span className="ml-1.5 font-semibold text-accent">· {destinoNotificacion(n).etiqueta} →</span>
                   </div>
                 </button>
               ))

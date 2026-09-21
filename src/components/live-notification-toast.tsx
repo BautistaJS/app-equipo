@@ -67,13 +67,13 @@ export default function LiveNotificationToast({
             type="button"
             onClick={() => {
               dismiss(n.id);
-              router.push(destinoNotificacion(n.tipo).href);
+              router.push(destinoNotificacion(n).href);
             }}
             className="min-w-0 flex-1 text-left"
           >
             <div className="text-[13px] font-semibold">{n.titulo}</div>
             <p className="mt-0.5 line-clamp-3 text-[12px] text-ink-soft">{n.cuerpo}</p>
-            <span className="mt-1 inline-block text-[11px] font-semibold text-accent">{destinoNotificacion(n.tipo).etiqueta} →</span>
+            <span className="mt-1 inline-block text-[11px] font-semibold text-accent">{destinoNotificacion(n).etiqueta} →</span>
           </button>
           <button
             onClick={() => dismiss(n.id)}
