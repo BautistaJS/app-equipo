@@ -11,6 +11,7 @@ import Avatar from "@/components/avatar";
 import ProfileLink from "@/components/profile-link";
 import Tooltip from "@/components/tooltip";
 import { CalendarDays, Bell, Trash2 } from "lucide-react";
+import SectionCover from "@/components/section-cover";
 import EmptyState from "@/components/empty-state";
 
 const emptyEventoForm = { titulo: "", descripcion: "", fecha: "", hora: "", avisar: true };
@@ -231,10 +232,11 @@ export default function CalendarioPage() {
           "Confirmá si vas o no a cada llamada grupal con los botones ✅/❌ — todos ven quién confirmó.",
         ]}
       />
-      <div className="mb-6">
-        <h2 className="font-display text-[26px] font-semibold text-accent">Calendario</h2>
-        <div className="mt-1 text-[13px] text-ink-soft">Llamadas grupales del equipo y solicitudes de llamada</div>
-      </div>
+      <SectionCover
+        Icon={CalendarDays}
+        title="Calendario"
+        subtitle="Llamadas grupales del equipo y solicitudes de llamada"
+      />
 
       {me?.is_admin && (
         <form

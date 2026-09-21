@@ -39,10 +39,11 @@ import { PageSkeleton } from "@/components/skeleton";
 import { useOnlinePresence } from "@/components/online-presence";
 import { quoteOfTheDay } from "@/lib/quotes";
 import SectionIntro from "@/components/section-intro";
-import { AlertTriangle, CalendarDays, Flame, Target } from "lucide-react";
+import { AlertTriangle, CalendarDays, Flame, LayoutDashboard, Target } from "lucide-react";
 import EmptyState from "@/components/empty-state";
 import ProfileLink from "@/components/profile-link";
 import ProgressBar from "@/components/progress-bar";
+import SectionCover from "@/components/section-cover";
 import PrimerosPasos from "@/components/primeros-pasos";
 import DesafioSemanal from "@/components/desafio-semanal";
 import DesafioRankings from "@/components/desafio-rankings";
@@ -449,31 +450,36 @@ export default function ResumenPage() {
           "Usá ⌘K (o el buscador del menú) para saltar directo a un cliente o una sección.",
         ]}
       />
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-display text-[26px] font-semibold">
+      <SectionCover
+        Icon={LayoutDashboard}
+        title={
+          <>
             {saludo.base}
             {miNombre ? `, ${miNombre}` : ""} 👋
-          </h2>
-          <div className="mt-1 text-[13px] text-ink-soft">
-            {saludo.detalle ??
-              new Date().toLocaleDateString("es-AR", {
-                weekday: "long",
-                day: "numeric",
-                month: "long",
-                year: "numeric",
-              })}
-          </div>
-          <div className="mt-2.5 inline-flex max-w-[520px] items-start gap-2 rounded-lg border border-accent/25 bg-accent-soft px-3 py-2">
+          </>
+        }
+        subtitle={
+          saludo.detalle ??
+          new Date().toLocaleDateString("es-AR", {
+            weekday: "long",
+            day: "numeric",
+            month: "long",
+            year: "numeric",
+          })
+        }
+        actions={
+          <>
+            <ExportTodo clientes={clientes} finanzas={finanzas} ingresos={ingresos} />
+            {userId && <ImportTodo userId={userId} onDone={load} />}
+          </>
+        }
+        footer={
+          <div className="inline-flex max-w-[520px] items-start gap-2 rounded-lg bg-white/15 px-3 py-2">
             <span className="flex-none text-[13px]">✨</span>
-            <p className="text-[13px] italic text-accent">&ldquo;{frase}&rdquo;</p>
+            <p className="text-[13px] italic">&ldquo;{frase}&rdquo;</p>
           </div>
-        </div>
-        <div className="flex flex-wrap gap-2">
-          <ExportTodo clientes={clientes} finanzas={finanzas} ingresos={ingresos} />
-          {userId && <ImportTodo userId={userId} onDone={load} />}
-        </div>
-      </div>
+        }
+      />
 
       {loading ? (
         <PageSkeleton />

@@ -5,7 +5,7 @@ import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Cliente } from "@/lib/database.types";
 import { commissionForFondeo, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel, todayLocalISO } from "@/lib/utils";
-import { Pencil, RotateCcw, CheckCircle2, Trash2, PauseCircle, PlayCircle } from "lucide-react";
+import { Users, Pencil, RotateCcw, CheckCircle2, Trash2, PauseCircle, PlayCircle } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
@@ -18,6 +18,7 @@ import EmptyState from "@/components/empty-state";
 import { TableRowsSkeleton } from "@/components/skeleton";
 import Tooltip from "@/components/tooltip";
 import { enqueue, getQueue, removeFromQueue } from "@/lib/offline-queue";
+import SectionCover from "@/components/section-cover";
 import DensityToggle from "@/components/density-toggle";
 import { celebrarClienteCalificado, celebrarClienteNuevo } from "@/lib/celebrations";
 import DrawCheck from "@/components/draw-check";
@@ -362,16 +363,17 @@ export default function ClientesPage() {
           "Podés dejar comentarios por cliente para coordinar con el equipo, y corregir el mes de calificación si se cargó mal.",
         ]}
       />
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-display text-[26px] font-semibold text-accent">Clientes</h2>
-          <div className="mt-1 text-[13px] text-ink-soft">Pipeline de referidos: nuevos → calificados</div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <DensityToggle />
-          {userId && <ImportExcel userId={userId} onDone={refreshAll} />}
-        </div>
-      </div>
+      <SectionCover
+        Icon={Users}
+        title="Clientes"
+        subtitle="Pipeline de referidos: nuevos → calificados"
+        actions={
+          <>
+            <DensityToggle />
+            {userId && <ImportExcel userId={userId} onDone={refreshAll} />}
+          </>
+        }
+      />
 
       {queuedCount > 0 && (
         <div className="mb-5 flex items-center gap-2 rounded-xl border border-line bg-warn-soft px-4 py-2.5 text-[13px] text-warn">

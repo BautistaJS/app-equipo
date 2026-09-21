@@ -37,10 +37,12 @@ import { useOnlinePresence } from "@/components/online-presence";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import { exportTeamMonthPdf } from "./export-team-pdf";
-import { Target, BarChart3, TrendingUp, Users } from "lucide-react";
+import { Target, BarChart3, TrendingUp, Users, UsersRound } from "lucide-react";
+import SectionCover from "@/components/section-cover";
 import MetasPuntuales from "@/components/metas-puntuales";
 import ProgressBar from "@/components/progress-bar";
 import { BADGE_ICONS } from "@/components/badges";
+import NivelEmblem from "@/components/nivel-emblem";
 import { nivelEquipoForPuntos, nivelEstilo, nivelForPuntos } from "@/lib/niveles";
 
 export default function EquipoPage() {
@@ -347,10 +349,11 @@ export default function EquipoPage() {
           "Compartí tu link de invitación para que alguien nuevo se sume a tu red.",
         ]}
       />
-      <div className="mb-6">
-        <h2 className="font-display text-[26px] font-semibold text-accent">Equipo</h2>
-        <div className="mt-1 text-[13px] text-ink-soft">Tu red de referidos y la comisión indirecta que generan</div>
-      </div>
+      <SectionCover
+        Icon={UsersRound}
+        title="Equipo"
+        subtitle="Tu red de referidos y la comisión indirecta que generan"
+      />
 
       {loading ? (
         <PageSkeleton />
@@ -619,8 +622,8 @@ export default function EquipoPage() {
                     <ProfileLink id={r.member_id} className="flex min-w-0 flex-1 items-center gap-2.5">
                       <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
                       <span className="truncate text-[13px] font-semibold">{r.nombre}</span>
-                      <span className="flex-none text-[13px]" title={nivelForPuntos(r.puntos).actual.nombre}>
-                        {nivelForPuntos(r.puntos).actual.icon}
+                      <span className="flex-none" title={nivelForPuntos(r.puntos).actual.nombre}>
+                        <NivelEmblem nombre={nivelForPuntos(r.puntos).actual.nombre} size={18} />
                       </span>
                     </ProfileLink>
                     <span className="num flex-none text-[13px] font-bold" style={{ color: "var(--gold)" }}>

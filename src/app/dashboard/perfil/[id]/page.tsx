@@ -5,6 +5,7 @@ import { useParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
+import NivelEmblem from "@/components/nivel-emblem";
 import { nivelEstilo, nivelForPuntos } from "@/lib/niveles";
 import { computeStreak, fmtDate, longestStreakInWindow, monthLabel } from "@/lib/utils";
 import Avatar from "@/components/avatar";
@@ -192,7 +193,7 @@ export default function PerfilPublicoPage() {
                   : undefined
               }
             >
-              {nivelForPuntos(puntos).actual.icon} {nivelForPuntos(puntos).actual.nombre}
+              <NivelEmblem nombre={nivelForPuntos(puntos).actual.nombre} size={16} /> {nivelForPuntos(puntos).actual.nombre}
             </span>
             {mejorMes && (
               <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-semibold text-ink-soft">

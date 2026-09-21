@@ -1,11 +1,12 @@
 "use client";
 
+import SectionCover from "@/components/section-cover";
 import DensityToggle from "@/components/density-toggle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Finanza, Ingreso, Meta, TeamIncomeRow, UserSettings } from "@/lib/database.types";
 import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
-import { Trash2, Pencil, GripVertical } from "lucide-react";
+import { Wallet, Trash2, Pencil, GripVertical } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
 import Modal from "@/components/modal";
@@ -410,20 +411,21 @@ export default function FinanzasPage() {
           "Armá metas de ahorro con un objetivo en pesos y mirá el progreso en una barra.",
         ]}
       />
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-display text-[26px] font-semibold text-accent">Finanzas</h2>
-          <div className="mt-1 text-[13px] text-ink-soft">Ingresos, gastos, ahorros, inversiones y sueños</div>
-        </div>
-        {userId && (
-          <div className="flex flex-wrap items-center gap-2">
-            <DensityToggle />
-            <ImportIngresos userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
-            <ImportIngresosCaptura userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
-            <ImportMovimientos userId={userId} onDone={load} />
-          </div>
-        )}
-      </div>
+      <SectionCover
+        Icon={Wallet}
+        title="Finanzas"
+        subtitle="Ingresos, gastos, ahorros, inversiones y sueños"
+        actions={
+          userId ? (
+            <>
+              <DensityToggle />
+              <ImportIngresos userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
+              <ImportIngresosCaptura userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
+              <ImportMovimientos userId={userId} onDone={load} />
+            </>
+          ) : undefined
+        }
+      />
 
       <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">

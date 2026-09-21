@@ -10,7 +10,8 @@ import { PageSkeleton } from "@/components/skeleton";
 import Tooltip from "@/components/tooltip";
 import TradingLineChart from "@/components/trading-line-chart";
 import SectionIntro from "@/components/section-intro";
-import { Pencil } from "lucide-react";
+import SectionCover from "@/components/section-cover";
+import { Pencil, TrendingUp } from "lucide-react";
 import ImportRendimiento from "./import-excel";
 import ExportPdf from "./export-pdf";
 
@@ -210,32 +211,31 @@ export default function RendimientoAnualPage() {
           "Exportá el año en PDF para mandarte (o mandarle a alguien) un resumen prolijo.",
         ]}
       />
-      <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h2 className="font-display text-[26px] font-semibold text-accent">Rendimiento anual</h2>
-          <div className="mt-1 text-[13px] text-ink-soft">
-            Mes a mes, todo el año. Los meses sin carga día a día podés completarlos a mano o importarlos.
-          </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <select value={year} onChange={(e) => setYear(Number(e.target.value))} className="input w-auto">
-            {years.map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-          <ExportPdf
-            year={year}
-            filas={filas}
-            totalIngreso={totalIngreso}
-            totalGastos={totalGastos}
-            totalAhorros={totalAhorros}
-            saldo={saldo}
-          />
-          {userId && <ImportRendimiento userId={userId} onDone={load} />}
-        </div>
-      </div>
+      <SectionCover
+        Icon={TrendingUp}
+        title="Rendimiento anual"
+        subtitle="Mes a mes, todo el año. Los meses sin carga día a día podés completarlos a mano o importarlos."
+        actions={
+          <>
+            <select value={year} onChange={(e) => setYear(Number(e.target.value))} className="input w-auto">
+              {years.map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+            <ExportPdf
+              year={year}
+              filas={filas}
+              totalIngreso={totalIngreso}
+              totalGastos={totalGastos}
+              totalAhorros={totalAhorros}
+              saldo={saldo}
+            />
+            {userId && <ImportRendimiento userId={userId} onDone={load} />}
+          </>
+        }
+      />
 
       {loading ? (
         <PageSkeleton />

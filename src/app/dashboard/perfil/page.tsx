@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile, TeamPuntosRow } from "@/lib/database.types";
 import { computeStreak, currentMonthKey, fmtDate, longestStreakInWindow, monthLabel } from "@/lib/utils";
+import NivelEmblem from "@/components/nivel-emblem";
 import { nivelEstilo, nivelForPuntos } from "@/lib/niveles";
 import { fireConfetti } from "@/lib/confetti";
 import { celebrarRecordPersonal, logInsigniaEvento } from "@/lib/celebrations";
@@ -426,7 +427,7 @@ export default function PerfilPage() {
                     : undefined
                 }
               >
-                {nivelForPuntos(puntos).actual.icon} {nivelForPuntos(puntos).actual.nombre}
+                <NivelEmblem nombre={nivelForPuntos(puntos).actual.nombre} size={16} /> {nivelForPuntos(puntos).actual.nombre}
               </span>
               {mejorMes && (
                 <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-semibold text-ink-soft">
@@ -527,7 +528,7 @@ export default function PerfilPage() {
 
         <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-line bg-surface-2 p-3.5">
           <div className="flex items-center gap-2">
-            <span className="text-[22px]">{nivelForPuntos(puntos).actual.icon}</span>
+            <NivelEmblem nombre={nivelForPuntos(puntos).actual.nombre} size={34} />
             <div>
               <div className="text-[13px] font-semibold">{nivelForPuntos(puntos).actual.nombre}</div>
               <div className="text-[11px] text-ink-faint">{puntos.toLocaleString("es-AR")} puntos</div>
