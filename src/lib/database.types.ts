@@ -266,6 +266,24 @@ export type TeamMonthReportRow = {
   ingreso_ars: number;
 };
 
+export type MetaPuntual = {
+  id: string;
+  titulo: string;
+  emoji: string;
+  objetivo: number;
+  fecha_limite: string | null;
+  created_by: string;
+  created_at: string;
+};
+
+export type MetaPuntualAporte = {
+  id: string;
+  meta_id: string;
+  owner_id: string;
+  cantidad: number;
+  created_at: string;
+};
+
 export type InvitadoPresentacion = {
   id: string;
   owner_id: string;
@@ -435,6 +453,16 @@ export type Database = {
         MetaEquipo,
         Partial<MetaEquipo> & { mes: string; tipo: string; objetivo: number; created_by: string },
         Partial<MetaEquipo>
+      >;
+      metas_puntuales: TableDef<
+        MetaPuntual,
+        Partial<MetaPuntual> & { titulo: string; objetivo: number; created_by: string },
+        Partial<MetaPuntual>
+      >;
+      metas_puntuales_aportes: TableDef<
+        MetaPuntualAporte,
+        Partial<MetaPuntualAporte> & { meta_id: string; owner_id: string; cantidad: number },
+        Partial<MetaPuntualAporte>
       >;
       invitados_presentacion: TableDef<
         InvitadoPresentacion,

@@ -38,6 +38,7 @@ import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import { exportTeamMonthPdf } from "./export-team-pdf";
 import { Target, BarChart3, TrendingUp, Users } from "lucide-react";
+import MetasPuntuales from "@/components/metas-puntuales";
 import ProgressBar from "@/components/progress-bar";
 import { BADGE_ICONS } from "@/components/badges";
 import { nivelEquipoForPuntos, nivelEstilo, nivelForPuntos } from "@/lib/niveles";
@@ -503,6 +504,8 @@ export default function EquipoPage() {
               )}
             </div>
           </div>
+
+          {me && <MetasPuntuales me={me} miembros={todos} />}
 
           {todos.length > 0 && (
             <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
