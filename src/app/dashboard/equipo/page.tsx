@@ -166,6 +166,22 @@ export default function EquipoPage() {
     load();
   }
 
+  async function quitarMetaEquipo(m: MetaEquipo) {
+    if (!confirm(`¿Quitar la meta "${METAS_LABEL[m.tipo]}" de ${monthLabel(mk)}?`)) return;
+    const { error } = await supabase.from("metas_equipo").delete().eq("id", m.id);
+    if (error) {
+      notify("No se pudo quitar la meta", "error");
+      return;
+    }
+    notify("Meta quitada");
+    load();
+  }
+
+  function editarMetaEquipo(m: MetaEquipo) {
+    setMetaForm({ tipo: m.tipo, objetivo: String(m.objetivo) });
+    document.getElementById("meta-equipo-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
+  }
+
   async function agregarMisInvitados(e: React.FormEvent) {
     e.preventDefault();
     if (!me || !misInvitados || Number(misInvitados) <= 0) return;
@@ -386,7 +402,19 @@ export default function EquipoPage() {
                 <div className="mb-4 grid grid-cols-1 gap-3 sm:grid-cols-2">
                   {metasConProgreso.map((m) => (
                     <div key={m.id} className="rounded-lg border border-line p-3.5">
-                      <div className="mb-1.5 font-semibold">{METAS_LABEL[m.tipo]}</div>
+                      <div className="mb-1.5 flex items-center justify-between gap-2 font-semibold">
+                        <span>{METAS_LABEL[m.tipo]}</span>
+                        {me?.is_admin && (
+                          <span className="flex gap-1.5 text-[12px] font-medium">
+                            <button type="button" onClick={() => editarMetaEquipo(m)} className="text-accent hover:underline">
+                              Editar
+                            </button>
+                            <button type="button" onClick={() => quitarMetaEquipo(m)} className="text-danger hover:underline">
+                              Quitar
+                            </button>
+                          </span>
+                        )}
+                      </div>
                       <ProgressBar pct={m.pct} />
                       <div className="mt-1.5 flex items-center justify-between text-[12px]">
                         <span className="text-ink-soft">
@@ -445,7 +473,7 @@ export default function EquipoPage() {
                 </form>
               )}
               {me?.is_admin && (
-                <form onSubmit={guardarMetaEquipo} className="flex flex-wrap items-end gap-2 border-t border-line pt-3.5">
+                <form id="meta-equipo-form" onSubmit={guardarMetaEquipo} className="flex flex-wrap items-end gap-2 border-t border-line pt-3.5">
                   <div className="flex flex-col gap-1.5">
                     <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">Tipo</label>
                     <select
@@ -469,7 +497,7 @@ export default function EquipoPage() {
                     />
                   </div>
                   <button type="submit" className="btn-primary" disabled={guardandoMeta}>
-                    {guardandoMeta ? "Guardando…" : "Guardar meta"}
+                    {guardandoMeta ? "Guardando…" : metasEquipo.some((m) => m.tipo === metaForm.tipo) ? "Actualizar meta" : "Agregar meta"}
                   </button>
                 </form>
               )}
