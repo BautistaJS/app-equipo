@@ -59,13 +59,7 @@ export async function celebrarClienteNuevo(clienteNombre: string, ownerNombre: s
 }
 
 export async function celebrarClienteCalificado(clienteNombre: string, ownerNombre: string) {
-  try {
-    const { channel, readyPromise } = ensureSendChannel();
-    await readyPromise;
-    await channel.send({ type: "broadcast", event: "nuevo_calificado", payload: { clienteNombre, ownerNombre } });
-  } catch {
-    // El cliente ya quedó calificado igual.
-  }
+  sendCalificado(clienteNombre, ownerNombre);
   logEvento("cliente_calificado", "🏅 Nuevo calificado", `${ownerNombre} calificó a ${clienteNombre}`, ownerNombre);
   try {
     await fetch("/api/push/notify", {
@@ -79,6 +73,16 @@ export async function celebrarClienteCalificado(clienteNombre: string, ownerNomb
     });
   } catch {
     // idem.
+  }
+}
+
+async function sendCalificado(clienteNombre: string, ownerNombre: string) {
+  try {
+    const { channel, readyPromise } = ensureSendChannel();
+    await readyPromise;
+    await channel.send({ type: "broadcast", event: "nuevo_calificado", payload: { clienteNombre, ownerNombre } });
+  } catch {
+    // El cliente ya quedó calificado igual.
   }
 }
 

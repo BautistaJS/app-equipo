@@ -27,6 +27,7 @@ import {
   fmtDateTime,
   fmtMoney,
   monthKey,
+  monthLabel,
   monthLabelShort,
   pctChange,
   previousMonthKey,
@@ -168,6 +169,10 @@ export default function ResumenPage() {
   }, []);
 
   const mk = currentMonthKey();
+
+  const clientesNuevosMes = clientes
+    .filter((c) => monthKey(c.fecha ?? c.created_at) === mk)
+    .sort((a, b) => (b.fecha ?? b.created_at).localeCompare(a.fecha ?? a.created_at));
 
   const ingresoSpreadMes = ingresos
     .filter((i) => i.tipo === "spread" && i.mes === mk)
@@ -513,6 +518,41 @@ export default function ResumenPage() {
               value={sinCalificar}
               delta="Total, todos los meses"
             />
+          </div>
+
+          <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+            <div className="flex items-center justify-between gap-2 border-b border-line px-[18px] py-3">
+              <h3 className="text-[15px] font-semibold">
+                Nuevos clientes · {monthLabel(mk)}{" "}
+                <span className="num text-ink-soft">({clientesNuevosMes.length})</span>
+              </h3>
+              <Link href="/dashboard/clientes" className="text-[12.5px] font-semibold text-accent hover:underline">
+                Ver todos →
+              </Link>
+            </div>
+            {clientesNuevosMes.length === 0 ? (
+              <div className="px-[18px] py-4 text-[13px] text-ink-soft">Todavía no sumaste clientes este mes.</div>
+            ) : (
+              <div className="flex flex-col">
+                {clientesNuevosMes.map((c) => (
+                  <div key={c.id} className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0">
+                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{c.nombre}</span>
+                    <span className="flex-none text-[12px] text-ink-soft">{fmtDate(c.fecha ?? c.created_at)}</span>
+                    <span
+                      className={`flex-none rounded-full px-2 py-0.5 text-[11px] font-bold ${
+                        c.inactivo
+                          ? "bg-line text-ink-soft"
+                          : c.calificado
+                            ? "bg-accent-soft text-accent"
+                            : "bg-warn-soft text-warn"
+                      }`}
+                    >
+                      {c.inactivo ? "Inactivo" : c.calificado ? "Calificado" : "Pendiente"}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            )}
           </div>
 
           {rachas.some((r) => r.streak > 0) && (
