@@ -67,7 +67,7 @@ export default function DesafioRankings() {
     <section className="mb-5">
       <div className="mb-3">
         <h3 className="font-display text-[18px] font-semibold">Rankings de la semana</h3>
-        <div className="mt-0.5 text-[12.5px] text-ink-soft">
+        <div className="mt-0.5 text-[13px] text-ink-soft">
           Semana del {rangoLabel(lunes)} · arrancan de cero cada lunes
         </div>
       </div>
@@ -78,7 +78,7 @@ export default function DesafioRankings() {
           return (
             <div key={rk.titulo} className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[16px]">
-                <h4 className="text-[14px] font-semibold">
+                <h4 className="text-[15px] font-semibold">
                   {rk.medalla} {rk.titulo}
                 </h4>
               </div>
@@ -92,7 +92,7 @@ export default function DesafioRankings() {
                       <Avatar nombre={r.nombre} url={r.avatar_url} size={22} />
                       <span className="truncate text-[13px] font-semibold">{r.nombre}</span>
                     </ProfileLink>
-                    <span className="num flex-none text-[12.5px] text-ink-soft">
+                    <span className="num flex-none text-[13px] text-ink-soft">
                       {rk.valor(r)} {rk.unidad}
                     </span>
                   </div>
@@ -105,7 +105,7 @@ export default function DesafioRankings() {
 
       <div className="mb-2">
         <h4 className="text-[15px] font-semibold">Premios por conducta</h4>
-        <p className="mt-0.5 text-[12.5px] text-ink-soft">
+        <p className="mt-0.5 text-[13px] text-ink-soft">
           No todo es quién vendió más — cualquiera puede ganar uno, aunque recién esté arrancando.
         </p>
       </div>
@@ -114,24 +114,24 @@ export default function DesafioRankings() {
           const ganador = top(p.valor, 1)[0];
           return (
             <div key={p.titulo} className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
-              <div className="mb-2 text-[14px] font-semibold">
+              <div className="mb-2 text-[15px] font-semibold">
                 {p.emoji} {p.titulo}
               </div>
               {ganador ? (
                 <ProfileLink id={ganador.member_id} className="flex items-center gap-2">
                   <Avatar nombre={ganador.nombre} url={ganador.avatar_url} size={28} />
                   <span className="min-w-0">
-                    <span className="block truncate text-[13.5px] font-semibold">{ganador.nombre}</span>
+                    <span className="block truncate text-[13px] font-semibold">{ganador.nombre}</span>
                     <span className="num block text-[12px] text-ink-soft">
                       {p.valor(ganador)} {p.unidad}
                     </span>
                   </span>
                 </ProfileLink>
               ) : (
-                <p className="text-[12.5px] text-ink-faint">Todavía sin ganador — puede ser vos.</p>
+                <p className="text-[13px] text-ink-faint">Todavía sin ganador — puede ser vos.</p>
               )}
               {mio && (
-                <div className="mt-2.5 border-t border-line pt-2 text-[11.5px] text-ink-faint">
+                <div className="mt-2.5 border-t border-line pt-2 text-[12px] text-ink-faint">
                   Vos: {Math.max(0, p.valor(mio))} {p.unidad}
                 </div>
               )}

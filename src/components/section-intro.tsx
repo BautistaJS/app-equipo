@@ -44,8 +44,8 @@ export default function SectionIntro({ id, title, tips }: { id: string; title: s
       }}
     >
       <div className="modal-panel w-full max-w-[420px] rounded-2xl border border-line bg-surface p-5 shadow-[var(--shadow-lift)]">
-        <div className="mb-1 text-[12.5px] font-semibold text-accent">👋 Primera vez acá</div>
-        <h3 className="mb-3 font-display text-[17px] font-semibold">{title}</h3>
+        <div className="mb-1 text-[13px] font-semibold text-accent">👋 Primera vez acá</div>
+        <h3 className="mb-3 font-display text-[18px] font-semibold">{title}</h3>
         <ul className="mb-4 flex flex-col gap-2">
           {tips.map((t, i) => (
             <li key={i} className="flex items-start gap-2 text-[13px] text-ink-soft">

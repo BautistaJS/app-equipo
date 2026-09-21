@@ -109,7 +109,7 @@ export default function TradingLineChart({ data }: { data: Point[] }) {
 
         {active && hover != null && (
           <div
-            className="pointer-events-none absolute top-2 z-10 min-w-[130px] rounded-lg border border-line bg-surface px-2.5 py-2 text-[11.5px] shadow-[var(--shadow-lift)]"
+            className="pointer-events-none absolute top-2 z-10 min-w-[130px] rounded-lg border border-line bg-surface px-2.5 py-2 text-[12px] shadow-[var(--shadow-lift)]"
             style={{
               left: Math.min(Math.max(x(hover) - 65, 4), w - 138),
             }}
@@ -124,7 +124,7 @@ export default function TradingLineChart({ data }: { data: Point[] }) {
             </div>
             {variacion != null && (
               <div
-                className="mt-1 border-t border-line pt-1 text-[10.5px] font-semibold"
+                className="mt-1 border-t border-line pt-1 text-[11px] font-semibold"
                 style={{ color: variacion >= 0 ? "var(--success)" : "var(--danger)" }}
               >
                 {variacion >= 0 ? "↑" : "↓"} {Math.round(Math.abs(variacion))}% vs {prev!.label}

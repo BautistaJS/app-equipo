@@ -54,13 +54,13 @@ export default function LoginPage() {
             {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}
             <img src="/loading-mark.png" alt="" className="h-full w-full object-contain" />
           </div>
-          <h1 className="font-display text-xl font-semibold">NEXT LEVEL</h1>
-          <p className="text-sm text-ink-soft">
+          <h1 className="font-display text-[22px] font-semibold">NEXT LEVEL</h1>
+          <p className="text-[13px] text-ink-soft">
             {mode === "signin" ? "Entrá con tu cuenta." : "Creá tu cuenta para empezar."}
           </p>
         </div>
 
-        <div className="mb-5 flex rounded-lg bg-surface-2 p-1 text-sm font-semibold">
+        <div className="mb-5 flex rounded-lg bg-surface-2 p-1 text-[13px] font-semibold">
           <button
             type="button"
             onClick={() => setMode("signin")}
@@ -79,7 +79,7 @@ export default function LoginPage() {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="email" className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+            <label htmlFor="email" className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
               Email
             </label>
             <input
@@ -88,11 +88,11 @@ export default function LoginPage() {
               required
               value={email}
               onChange={(e) => setEmail(e.target.value)}
-              className="rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
+              className="rounded-lg border border-line bg-surface px-3 py-2 text-[13px] outline-none focus:border-accent"
             />
           </div>
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="password" className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+            <label htmlFor="password" className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
               Contraseña
             </label>
             <input
@@ -102,16 +102,16 @@ export default function LoginPage() {
               minLength={6}
               value={password}
               onChange={(e) => setPassword(e.target.value)}
-              className="rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
+              className="rounded-lg border border-line bg-surface px-3 py-2 text-[13px] outline-none focus:border-accent"
             />
           </div>
 
-          {error && <p className="text-sm text-danger">{error}</p>}
+          {error && <p className="text-[13px] text-danger">{error}</p>}
 
           <button
             type="submit"
             disabled={loading}
-            className="mt-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition hover:brightness-105 disabled:opacity-60"
+            className="mt-2 rounded-lg bg-accent px-4 py-2.5 text-[13px] font-semibold text-accent-ink transition hover:brightness-105 disabled:opacity-60"
           >
             {loading ? "Un momento…" : mode === "signin" ? "Entrar" : "Crear cuenta"}
           </button>

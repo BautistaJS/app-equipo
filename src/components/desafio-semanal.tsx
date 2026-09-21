@@ -158,7 +158,7 @@ export default function DesafioSemanal() {
             key={a.key}
             type="button"
             onClick={() => setForm({ ...form, tipo: a.key })}
-            className={`rounded-full border px-3 py-1.5 text-[12.5px] font-semibold ${
+            className={`rounded-full border px-3 py-1.5 text-[13px] font-semibold ${
               form.tipo === a.key ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-soft hover:bg-surface-2"
             }`}
           >
@@ -168,7 +168,7 @@ export default function DesafioSemanal() {
       </div>
       <div className="flex flex-wrap items-end gap-2.5">
         <div className="flex flex-col gap-1.5">
-          <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">Meta</label>
+          <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">Meta</label>
           <input
             type="number"
             min={1}
@@ -179,7 +179,7 @@ export default function DesafioSemanal() {
           />
         </div>
         <div className="flex flex-col gap-1.5">
-          <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">Empieza</label>
+          <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">Empieza</label>
           <input
             type="date"
             min={hoy}
@@ -193,7 +193,7 @@ export default function DesafioSemanal() {
           Agregar desafío
         </button>
       </div>
-      <p className="text-[11.5px] text-ink-faint">Cada desafío corre 7 días desde la fecha de inicio.</p>
+      <p className="text-[12px] text-ink-faint">Cada desafío corre 7 días desde la fecha de inicio.</p>
     </form>
   );
 
@@ -213,7 +213,7 @@ export default function DesafioSemanal() {
       {desafios.length === 0 ? (
         <div className="card-accent-top rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
           <div className="text-[15px] font-semibold">Todavía no armaste tus desafíos</div>
-          <p className="mb-3 mt-0.5 text-[12.5px] text-ink-soft">
+          <p className="mb-3 mt-0.5 text-[13px] text-ink-soft">
             Elegí una o más tareas y cuántas querés hacer en los próximos 7 días.
           </p>
           {formDesafio}
@@ -234,10 +234,10 @@ export default function DesafioSemanal() {
                 <div key={d.id} className="card-accent-top rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
                   <div className="mb-2 flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-[14.5px] font-semibold">
+                      <div className="text-[15px] font-semibold">
                         {info.emoji} {d.meta} {info.corto.toLowerCase()}
                       </div>
-                      <div className="text-[11.5px] text-ink-faint">
+                      <div className="text-[12px] text-ink-faint">
                         {futuro
                           ? `Empieza el ${fmtDate(d.semana)}`
                           : `Hasta el ${fmtDate(sumarDias(d.semana, 6))}`}
@@ -248,7 +248,7 @@ export default function DesafioSemanal() {
                     </button>
                   </div>
                   <ProgressBar pct={pct} />
-                  <div className="mt-1.5 flex items-center justify-between text-[12.5px]">
+                  <div className="mt-1.5 flex items-center justify-between text-[13px]">
                     <span className="num font-semibold">
                       {actual}/{d.meta}
                     </span>
@@ -282,7 +282,7 @@ export default function DesafioSemanal() {
             <div key={a.key} className="flex items-center gap-3 border-t border-line px-4 py-2 first:border-t-0">
               <span className="text-[16px]">{a.emoji}</span>
               <span className="flex-1 text-[13px] font-semibold">{a.label}</span>
-              <span className="num w-8 text-right text-[12.5px] text-ink-soft" title="Últimos 7 días">
+              <span className="num w-8 text-right text-[13px] text-ink-soft" title="Últimos 7 días">
                 {ultimos7[a.key] ?? 0}
               </span>
               <button onClick={() => sumar(a.key, 1)} className="btn-primary px-3 py-1 text-[12px]">
@@ -302,18 +302,18 @@ export default function DesafioSemanal() {
       </details>
 
       <Modal open={popup} title="Tus desafíos de la semana" onClose={posponer} align="top">
-        <p className="mb-3 text-[12.5px] text-ink-soft">
+        <p className="mb-3 text-[13px] text-ink-soft">
           Elegí una o más tareas y una meta. Podés empezar hoy o en otra fecha. Este aviso vuelve a los 7 días.
         </p>
         {agregados.length > 0 && (
-          <ul className="mb-3 flex flex-col gap-1 text-[12.5px] font-semibold text-success">
+          <ul className="mb-3 flex flex-col gap-1 text-[13px] font-semibold text-success">
             {agregados.map((a, i) => (
               <li key={i}>✓ {a}</li>
             ))}
           </ul>
         )}
         {formDesafio}
-        <button onClick={posponer} className="mt-3 w-full rounded-lg py-2 text-center text-[12.5px] font-semibold text-ink-soft hover:bg-surface-2">
+        <button onClick={posponer} className="mt-3 w-full rounded-lg py-2 text-center text-[13px] font-semibold text-ink-soft hover:bg-surface-2">
           {agregados.length > 0 ? "Listo" : "Ahora no"}
         </button>
       </Modal>

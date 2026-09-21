@@ -147,6 +147,18 @@ body {
   --accent-ink: #ffffff;
 }
 
+/* Movimiento: una sola familia de curvas y tiempos para toda la app. */
+:root {
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --dur-fast: 0.15s;
+  --dur-base: 0.25s;
+  --dur-slow: 0.4s;
+  --press: 0.96;
+}
+
+/* Escala tipográfica (px): 11 micro · 12 auxiliar · 13 texto · 15 sección · 16 destacado ·
+   18 título de tarjeta · 22 título de página · 26 dato grande · 32 hero. No usar otros tamaños. */
+
 .card-accent-top {
   border-top: 3px solid var(--accent);
 }
@@ -171,7 +183,7 @@ body {
 }
 
 .animate-slide-in-right {
-  animation: slide-in-right 0.28s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: slide-in-right var(--dur-base) var(--ease-out) both;
 }
 
 @media (prefers-reduced-motion: reduce) {
@@ -212,7 +224,7 @@ body {
 }
 
 .animate-in {
-  animation: fade-in-up 0.38s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: fade-in-up var(--dur-slow) var(--ease-out) both;
 }
 
 @keyframes draw-check {
@@ -344,11 +356,102 @@ body {
 }
 
 .modal-backdrop {
-  animation: fade-in 0.15s ease both;
+  animation: fade-in var(--dur-fast) ease both;
 }
 
 .modal-panel {
-  animation: scale-in 0.2s cubic-bezier(0.16, 1, 0.3, 1) both;
+  animation: scale-in var(--dur-base) var(--ease-out) both;
+}
+
+/* Salida: los paneles se cierran con el mismo lenguaje que entran (más rápido). */
+.modal-backdrop[data-closing] {
+  animation: fade-out var(--dur-fast) ease both;
+  pointer-events: none;
+}
+.modal-backdrop[data-closing] .modal-panel {
+  animation: scale-out var(--dur-fast) ease both;
+}
+@keyframes fade-out {
+  to {
+    opacity: 0;
+  }
+}
+@keyframes scale-out {
+  to {
+    opacity: 0;
+    transform: scale(0.97) translateY(-4px);
+  }
+}
+
+/* Las filas nuevas de las tablas entran suave en vez de aparecer de golpe. */
+@keyframes row-in {
+  from {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+tbody > tr {
+  animation: row-in var(--dur-base) var(--ease-out) both;
+}
+
+/* Feedback de guardado (lo maneja <SubmitFeedback />): spinner → tilde. */
+@keyframes spin {
+  to {
+    transform: rotate(360deg);
+  }
+}
+button[data-fb] {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+}
+button[data-fb="busy"] {
+  opacity: 0.85;
+  cursor: progress;
+}
+button[data-fb="busy"]::before {
+  content: "";
+  width: 0.85em;
+  height: 0.85em;
+  border: 2px solid currentColor;
+  border-right-color: transparent;
+  border-radius: 999px;
+  animation: spin 0.7s linear infinite;
+}
+button[data-fb="done"] {
+  background: var(--success) !important;
+}
+button[data-fb="done"]::before {
+  content: "✓";
+  font-weight: 700;
+  animation: scale-in var(--dur-fast) var(--ease-out) both;
+}
+
+/* Densidad de las tablas (interruptor Cómoda / Compacta). */
+html[data-density="compacta"] table td,
+html[data-density="compacta"] table th {
+  padding-top: 0.3rem !important;
+  padding-bottom: 0.3rem !important;
+}
+html[data-density="compacta"] table {
+  font-size: 12px;
+}
+
+/* Mobile: objetivos táctiles de 44px y 16px en los campos (evita el zoom de iOS al enfocar). */
+@media (max-width: 767px) {
+  .btn-primary,
+  .btn-ghost {
+    min-height: 44px;
+  }
+  .input {
+    min-height: 44px;
+    font-size: 16px;
+  }
+  .icon-btn {
+    height: 36px;
+    width: 36px;
+  }
 }
 
 tr,
@@ -368,10 +471,12 @@ button:not(:disabled) {
   transition: transform 0.12s ease;
 }
 button:not(:disabled):active {
-  transform: scale(0.95);
+  transform: scale(var(--press));
 }
 
 @media (prefers-reduced-motion: reduce) {
+  tbody > tr,
+  button[data-fb]::before,
   .animate-in,
   .modal-backdrop,
   .modal-panel {
@@ -428,7 +533,7 @@ button:not(:disabled):active {
     filter: brightness(1.06);
   }
   .btn-primary:active {
-    transform: scale(0.97);
+    transform: scale(var(--press));
   }
   .btn-ghost {
     border-radius: 0.5rem;
@@ -444,7 +549,7 @@ button:not(:disabled):active {
     color: var(--ink);
   }
   .btn-ghost:active {
-    transform: scale(0.97);
+    transform: scale(var(--press));
   }
   .icon-btn {
     display: inline-flex;
@@ -465,7 +570,7 @@ button:not(:disabled):active {
     color: var(--ink);
   }
   .icon-btn:active {
-    transform: scale(0.92);
+    transform: scale(var(--press));
   }
 }
 

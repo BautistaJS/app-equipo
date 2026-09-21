@@ -132,19 +132,19 @@ export default function MetasPuntuales({ me, miembros }: { me: Profile; miembros
         {me.is_admin && abierto && (
           <form onSubmit={guardar} className="mb-4 flex flex-wrap items-end gap-2 rounded-lg border border-line p-3">
             <div className="flex w-16 flex-col gap-1.5">
-              <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">Ícono</label>
+              <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">Ícono</label>
               <input className="input text-center" maxLength={4} value={form.emoji} onChange={(e) => setForm({ ...form, emoji: e.target.value })} />
             </div>
             <div className="flex min-w-[180px] flex-1 flex-col gap-1.5">
-              <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">Nombre</label>
+              <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">Nombre</label>
               <input className="input" placeholder="Ej: Invitados a la presentación del sábado" value={form.titulo} onChange={(e) => setForm({ ...form, titulo: e.target.value })} />
             </div>
             <div className="flex w-28 flex-col gap-1.5">
-              <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">Objetivo</label>
+              <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">Objetivo</label>
               <input type="number" min={1} className="input" placeholder="30" value={form.objetivo} onChange={(e) => setForm({ ...form, objetivo: e.target.value })} />
             </div>
             <div className="flex flex-col gap-1.5">
-              <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">Fecha límite (opcional)</label>
+              <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">Fecha límite (opcional)</label>
               <input type="date" className="input" value={form.fecha_limite} onChange={(e) => setForm({ ...form, fecha_limite: e.target.value })} />
             </div>
             <button type="submit" className="btn-primary">{editId ? "Guardar cambios" : "Crear meta"}</button>
@@ -170,7 +170,7 @@ export default function MetasPuntuales({ me, miembros }: { me: Profile; miembros
                     <div className="font-semibold">
                       {m.emoji} {m.titulo}
                       {m.fecha_limite && (
-                        <div className={`text-[11.5px] font-normal ${vencida ? "text-danger" : "text-ink-soft"}`}>
+                        <div className={`text-[12px] font-normal ${vencida ? "text-danger" : "text-ink-soft"}`}>
                           {vencida ? "Venció el " : "Hasta el "}
                           {fmtDate(m.fecha_limite)}
                         </div>

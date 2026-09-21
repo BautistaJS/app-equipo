@@ -51,7 +51,7 @@ export default function Badges({ badges, size = "sm" }: { badges: BadgeDef[]; si
           style={{ width: w }}
         >
           <span className={iconSize}>{b.icon}</span>
-          <span className="text-center text-[10px] font-semibold leading-tight text-ink-soft">{b.label}</span>
+          <span className="text-center text-[11px] font-semibold leading-tight text-ink-soft">{b.label}</span>
         </div>
       ))}
     </div>

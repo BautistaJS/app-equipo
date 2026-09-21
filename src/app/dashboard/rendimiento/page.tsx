@@ -257,7 +257,7 @@ export default function RendimientoAnualPage() {
             </div>
           </div>
 
-          <h3 className="mb-3 font-display text-[19px] font-semibold">Resultados {year}</h3>
+          <h3 className="mb-3 font-display text-[18px] font-semibold">Resultados {year}</h3>
 
           <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
             <KpiTile label={`Ingreso total ${year}`} value={"$" + fmtMoney(totalIngreso)} />
@@ -485,7 +485,7 @@ function Field({
 }) {
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">{label}</label>
+      <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">{label}</label>
       {children}
     </div>
   );

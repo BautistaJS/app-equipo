@@ -320,7 +320,7 @@ export default function AdminPage() {
         </div>
         <form onSubmit={sendPrivado} className="flex flex-col gap-2.5 p-[18px]">
           <div>
-            <label className="mb-1.5 block text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+            <label className="mb-1.5 block text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
               Destinatarios
             </label>
             <div className="flex flex-wrap gap-1.5">
@@ -432,7 +432,7 @@ export default function AdminPage() {
                   <span className="text-[13px] font-semibold">{b.titulo}</span>
                   <span className="flex-none text-[11px] text-ink-faint">{fmtDate(b.created_at.slice(0, 10))}</span>
                 </div>
-                <p className="text-[12.5px] text-ink-soft">{b.cuerpo}</p>
+                <p className="text-[13px] text-ink-soft">{b.cuerpo}</p>
                 <div className="mt-1.5 flex items-center justify-between gap-2">
                   <p className="text-[11px] text-ink-faint">Enviado por {b.from_nombre}</p>
                   <div className="flex items-center gap-1">
@@ -480,7 +480,7 @@ export default function AdminPage() {
                   <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
                   <span className="truncate text-[13px] font-semibold">{r.nombre}</span>
                 </ProfileLink>
-                <span className="flex-none text-[11.5px] text-ink-faint">
+                <span className="flex-none text-[12px] text-ink-faint">
                   {r.calificados_30d} calificado{r.calificados_30d === 1 ? "" : "s"} (30d)
                 </span>
                 <span
@@ -514,15 +514,15 @@ export default function AdminPage() {
             {nivelKeys.map((k) => (
               <div key={k} className="flex items-end gap-2.5">
                 <div className="w-[110px] flex-none">
-                  <div className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+                  <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
                     Nivel {k}
                   </div>
-                  <div className="mt-1.5 text-[11.5px] text-ink-faint">
+                  <div className="mt-1.5 text-[12px] text-ink-faint">
                     a {k} salto{k > 1 ? "s" : ""}
                   </div>
                 </div>
                 <div className="flex-1">
-                  <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+                  <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
                     Monto por calificado (USD)
                   </label>
                   <input
@@ -555,7 +555,7 @@ export default function AdminPage() {
           </div>
         </div>
         {adminError && (
-          <p className="border-b border-line bg-danger-soft px-[18px] py-2.5 text-[12.5px] text-danger">
+          <p className="border-b border-line bg-danger-soft px-[18px] py-2.5 text-[13px] text-danger">
             {adminError}
           </p>
         )}
@@ -567,10 +567,10 @@ export default function AdminPage() {
             >
               <ProfileLink id={m.id} className="min-w-0">
                 <div className="flex items-center gap-1.5">
-                  <span className="truncate text-[13.5px] font-semibold">{m.nombre}</span>
+                  <span className="truncate text-[13px] font-semibold">{m.nombre}</span>
                   {m.id === me?.id && <span className="flex-none text-[11px] text-ink-faint">(vos)</span>}
                 </div>
-                <div className="text-[11.5px] text-ink-faint">Se unió el {fmtDate(m.created_at.slice(0, 10))}</div>
+                <div className="text-[12px] text-ink-faint">Se unió el {fmtDate(m.created_at.slice(0, 10))}</div>
               </ProfileLink>
               <button
                 onClick={() => toggleAdmin(m)}

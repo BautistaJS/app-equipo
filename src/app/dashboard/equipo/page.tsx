@@ -466,7 +466,7 @@ export default function EquipoPage() {
                   className="mb-4 flex flex-wrap items-end gap-2 border-t border-line pt-3.5"
                 >
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+                    <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
                       <Users size={12} className="mr-1 inline" strokeWidth={2} />
                       Sumar mis invitados a presentación
                     </label>
@@ -487,7 +487,7 @@ export default function EquipoPage() {
               {me?.is_admin && (
                 <form id="meta-equipo-form" onSubmit={guardarMetaEquipo} className="flex flex-wrap items-end gap-2 border-t border-line pt-3.5">
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">Tipo</label>
+                    <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">Tipo</label>
                     <select
                       value={metaForm.tipo}
                       onChange={(e) => setMetaForm({ ...metaForm, tipo: e.target.value as typeof metaForm.tipo })}
@@ -499,7 +499,7 @@ export default function EquipoPage() {
                     </select>
                   </div>
                   <div className="flex flex-col gap-1.5">
-                    <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">Objetivo</label>
+                    <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">Objetivo</label>
                     <input
                       type="number"
                       value={metaForm.objetivo}
@@ -546,7 +546,7 @@ export default function EquipoPage() {
                             <span className="mt-0.5 flex items-center gap-1.5">
                               {rachaP > 0 && (
                                 <span
-                                  className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[10.5px] font-bold"
+                                  className="inline-flex items-center gap-0.5 rounded-full px-1.5 py-0.5 text-[11px] font-bold"
                                   style={{ background: "var(--accent-soft)", color: "var(--accent-ink)" }}
                                 >
                                   🔥 {rachaP}
@@ -561,7 +561,7 @@ export default function EquipoPage() {
                           )}
                         </span>
                       </ProfileLink>
-                      <span className={`flex-none text-[11.5px] ${isOnline ? "font-semibold text-success" : "text-ink-faint"}`}>
+                      <span className={`flex-none text-[12px] ${isOnline ? "font-semibold text-success" : "text-ink-faint"}`}>
                         {isOnline ? "En línea" : lastSeenLabel(p.last_seen)}
                       </span>
                     </div>
@@ -585,7 +585,7 @@ export default function EquipoPage() {
                       <span className="text-[22px]">{actual.icon}</span>
                       <div>
                         <div className="text-[15px] font-semibold">Nivel del equipo: {actual.nombre}</div>
-                        <div className="text-[11.5px] text-ink-faint">
+                        <div className="text-[12px] text-ink-faint">
                           Suma de los puntos de todos — {totalEquipo.toLocaleString("es-AR")} en total
                         </div>
                       </div>
@@ -613,7 +613,7 @@ export default function EquipoPage() {
                         : undefined;
                     })()}
                   >
-                    <span className="w-6 flex-none text-center text-[14px]">
+                    <span className="w-6 flex-none text-center text-[15px]">
                       {i === 0 ? "🥇" : i === 1 ? "🥈" : i === 2 ? "🥉" : i + 1}
                     </span>
                     <ProfileLink id={r.member_id} className="flex min-w-0 flex-1 items-center gap-2.5">
@@ -656,7 +656,7 @@ export default function EquipoPage() {
                         <span className="num flex-none text-[12px] font-semibold text-accent">{pct}%</span>
                       </div>
                       <ProgressBar pct={pct} />
-                      <div className="mt-1.5 text-[11.5px] text-ink-soft">
+                      <div className="mt-1.5 text-[12px] text-ink-soft">
                         {m.actual} de {m.objetivo} afiliaciones
                       </div>
                     </div>
@@ -698,7 +698,7 @@ export default function EquipoPage() {
                       <Avatar nombre={r.nombre} url={avatars[r.owner_id] ?? null} size={24} />
                       <span className="min-w-0 flex-1">
                         <span className="block truncate text-[13px] font-semibold">{r.nombre}</span>
-                        <span className="block text-[11.5px] text-ink-faint">
+                        <span className="block text-[12px] text-ink-faint">
                           {r.estaSemana} cliente{r.estaSemana === 1 ? "" : "s"} nuevo{r.estaSemana === 1 ? "" : "s"}{" "}
                           esta semana — venía cargando {r.promedioPrevio}/semana en promedio
                         </span>
@@ -712,7 +712,7 @@ export default function EquipoPage() {
                         {r.crecimiento >= 0 ? "+" : ""}
                         {r.crecimiento}
                       </span>
-                      <span className="block text-[10px] text-ink-faint">
+                      <span className="block text-[11px] text-ink-faint">
                         {r.crecimiento >= 0 ? "más que su promedio" : "menos que su promedio"}
                       </span>
                     </span>
@@ -735,7 +735,7 @@ export default function EquipoPage() {
               </div>
               {embudo.promedioEquipo != null && (
                 <div className="border-b border-line px-[18px] py-3">
-                  <span className="text-[12.5px] text-ink-soft">Promedio del equipo: </span>
+                  <span className="text-[13px] text-ink-soft">Promedio del equipo: </span>
                   <span className="num text-[15px] font-semibold text-accent">{embudo.promedioEquipo} días</span>
                 </div>
               )}
@@ -749,7 +749,7 @@ export default function EquipoPage() {
                       <Avatar nombre={p.nombre} url={avatars[p.owner_id] ?? null} size={24} />
                       <span className="text-[13px] font-semibold">{p.nombre}</span>
                     </ProfileLink>
-                    <span className="flex-none text-[11.5px] text-ink-faint">
+                    <span className="flex-none text-[12px] text-ink-faint">
                       {p.cantidad} cliente{p.cantidad === 1 ? "" : "s"}
                     </span>
                     <span className="num w-[64px] flex-none text-right text-[13px] font-semibold text-ink">
@@ -855,7 +855,7 @@ export default function EquipoPage() {
                   <button
                     key={v}
                     onClick={() => setEstadoFiltro(v)}
-                    className={`rounded-md px-3 py-1.5 text-[12.5px] font-semibold ${
+                    className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
                       estadoFiltro === v ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
                     }`}
                   >

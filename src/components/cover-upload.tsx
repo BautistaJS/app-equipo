@@ -83,7 +83,7 @@ export default function CoverUpload({
       </button>
       <input ref={fileInput} type="file" accept="image/*" onChange={handleFile} className="hidden" />
       {error && (
-        <p className="absolute inset-x-2 bottom-2 rounded bg-black/60 px-2 py-1 text-[10.5px] text-white">{error}</p>
+        <p className="absolute inset-x-2 bottom-2 rounded bg-black/60 px-2 py-1 text-[11px] text-white">{error}</p>
       )}
     </div>
   );

@@ -1,5 +1,6 @@
 "use client";
 
+import DensityToggle from "@/components/density-toggle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Finanza, Ingreso, Meta, TeamIncomeRow, UserSettings } from "@/lib/database.types";
@@ -415,7 +416,8 @@ export default function FinanzasPage() {
           <div className="mt-1 text-[13px] text-ink-soft">Ingresos, gastos, ahorros, inversiones y sueños</div>
         </div>
         {userId && (
-          <div className="flex flex-wrap gap-2">
+          <div className="flex flex-wrap items-center gap-2">
+            <DensityToggle />
             <ImportIngresos userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
             <ImportIngresosCaptura userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
             <ImportMovimientos userId={userId} onDone={load} />
@@ -513,7 +515,7 @@ export default function FinanzasPage() {
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-accent">
                   {spreadPct}% a ahorro (ARS)
                 </div>
-                <div className="num text-lg font-semibold text-accent">${fmtMoney(spreadAhorroPreview)}</div>
+                <div className="num text-[18px] font-semibold text-accent">${fmtMoney(spreadAhorroPreview)}</div>
               </div>
               <button type="submit" className="btn-primary">
                 Registrar ingreso
@@ -1000,7 +1002,7 @@ export default function FinanzasPage() {
                 <button
                   key={v}
                   onClick={() => setTipoFiltro(v)}
-                  className={`rounded-md px-3 py-1.5 text-[12.5px] font-semibold ${
+                  className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
                     tipoFiltro === v ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
                   }`}
                 >
@@ -1116,7 +1118,7 @@ export default function FinanzasPage() {
             <div className="flex flex-col gap-2.5">
               {gastosPorCategoria.map((c) => (
                 <div key={c.categoria}>
-                  <div className="mb-1 flex items-center justify-between text-[12.5px]">
+                  <div className="mb-1 flex items-center justify-between text-[13px]">
                     <span className="font-semibold">{c.categoria}</span>
                     <span className="num text-ink-soft">${fmtMoney(c.monto)}</span>
                   </div>
@@ -1214,7 +1216,7 @@ function Field({
 }) {
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">{label}</label>
+      <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">{label}</label>
       {children}
     </div>
   );

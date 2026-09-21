@@ -389,7 +389,7 @@ export default function PerfilPage() {
             <div className="flex items-center gap-1.5">
               <span className="truncate text-[16px] font-semibold">{profile.nombre}</span>
               {profile.is_admin && (
-                <span className="flex-none rounded-full bg-accent-soft px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent">
+                <span className="flex-none rounded-full bg-accent-soft px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent">
                   Admin
                 </span>
               )}
@@ -409,14 +409,14 @@ export default function PerfilPage() {
 
             <div className="mt-3 flex flex-wrap items-center gap-1.5">
               <span
-                className="num inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold"
+                className="num inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-bold"
                 style={{ background: "var(--gold-soft)", color: "var(--gold)" }}
                 title="Suma clientes calificados, días activos, invitados aportados e insignias — nunca baja"
               >
                 ⭐ {puntos.toLocaleString("es-AR")} puntos
               </span>
               <span
-                className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-soft"
+                className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-semibold text-ink-soft"
                 style={
                   nivelEstilo(nivelForPuntos(puntos).actual)
                     ? {
@@ -429,12 +429,12 @@ export default function PerfilPage() {
                 {nivelForPuntos(puntos).actual.icon} {nivelForPuntos(puntos).actual.nombre}
               </span>
               {mejorMes && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-soft">
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-semibold text-ink-soft">
                   🏆 Mejor mes: {mejorMes.label} ({mejorMes.count})
                 </span>
               )}
               {mejorRachaLifetime > 0 && (
-                <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-soft">
+                <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-semibold text-ink-soft">
                   🔥 Racha máxima: {mejorRachaLifetime} día{mejorRachaLifetime === 1 ? "" : "s"}
                 </span>
               )}
@@ -481,7 +481,7 @@ export default function PerfilPage() {
                 href={`https://instagram.com/${form.instagram.trim().replace(/^@/, "")}`}
                 target="_blank"
                 rel="noreferrer"
-                className="mt-1 inline-block text-[11.5px] font-semibold text-accent"
+                className="mt-1 inline-block text-[12px] font-semibold text-accent"
               >
                 Ver perfil →
               </a>
@@ -503,7 +503,7 @@ export default function PerfilPage() {
                 />
               ))}
               {profile.accent_color && (
-                <button type="button" onClick={() => elegirColor(null)} className="text-[11.5px] font-semibold text-ink-faint">
+                <button type="button" onClick={() => elegirColor(null)} className="text-[12px] font-semibold text-ink-faint">
                   Quitar
                 </button>
               )}
@@ -521,13 +521,13 @@ export default function PerfilPage() {
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">🎮 Puntos</h3>
-        <p className="mb-3.5 text-[12.5px] text-ink-soft">
+        <p className="mb-3.5 text-[13px] text-ink-soft">
           Cómo se ganan y de dónde sale tu número — nunca baja, solo suma.
         </p>
 
         <div className="mb-4 flex items-center justify-between gap-3 rounded-lg border border-line bg-surface-2 p-3.5">
           <div className="flex items-center gap-2">
-            <span className="text-[20px]">{nivelForPuntos(puntos).actual.icon}</span>
+            <span className="text-[22px]">{nivelForPuntos(puntos).actual.icon}</span>
             <div>
               <div className="text-[13px] font-semibold">{nivelForPuntos(puntos).actual.nombre}</div>
               <div className="text-[11px] text-ink-faint">{puntos.toLocaleString("es-AR")} puntos</div>
@@ -535,7 +535,7 @@ export default function PerfilPage() {
           </div>
           {nivelForPuntos(puntos).siguiente && (
             <div className="w-[130px] flex-none">
-              <div className="mb-1 text-right text-[10.5px] text-ink-faint">
+              <div className="mb-1 text-right text-[11px] text-ink-faint">
                 {puntos.toLocaleString("es-AR")}/{nivelForPuntos(puntos).siguiente!.min.toLocaleString("es-AR")} para{" "}
                 {nivelForPuntos(puntos).siguiente!.nombre}
               </div>
@@ -554,7 +554,7 @@ export default function PerfilPage() {
         </div>
 
         {puntosDetalle && (
-          <div className="mb-4 flex flex-col gap-1.5 text-[12.5px]">
+          <div className="mb-4 flex flex-col gap-1.5 text-[13px]">
             <div className="flex items-center justify-between">
               <span className="text-ink-soft">
                 Clientes calificados: <span className="num font-semibold text-ink">{puntosDetalle.calificados}</span> × 10
@@ -611,7 +611,7 @@ export default function PerfilPage() {
       {misiones.length > 0 && !misiones.every((m) => m.done) && (
         <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
           <h3 className="mb-1 text-[15px] font-semibold">🚀 Primeros pasos</h3>
-          <p className="mb-3.5 text-[12.5px] text-ink-soft">
+          <p className="mb-3.5 text-[13px] text-ink-soft">
             Completá esto y desbloqueás una insignia — {misiones.filter((m) => m.done).length}/{misiones.length}
           </p>
           <ProgressBar
@@ -636,11 +636,11 @@ export default function PerfilPage() {
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">Insignias</h3>
-        <p className="mb-3.5 text-[12.5px] text-ink-soft">Logros que vas desbloqueando — no se pierden si tu racha se corta.</p>
+        <p className="mb-3.5 text-[13px] text-ink-soft">Logros que vas desbloqueando — no se pierden si tu racha se corta.</p>
         <Badges badges={badges} />
         {proximaInsignia && (
           <div className="mt-4 border-t border-line pt-3.5">
-            <div className="mb-1.5 flex items-center justify-between text-[12.5px]">
+            <div className="mb-1.5 flex items-center justify-between text-[13px]">
               <span className="font-semibold">
                 {proximaInsignia.icon} Próxima: {proximaInsignia.label}
               </span>
@@ -655,13 +655,13 @@ export default function PerfilPage() {
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">🎯 Meta personal del mes</h3>
-        <p className="mb-3.5 text-[12.5px] text-ink-soft">
+        <p className="mb-3.5 text-[13px] text-ink-soft">
           Ponete un objetivo de afiliaciones (clientes nuevos cargados) este mes. Si lo hacés visible, el equipo lo
           ve en Equipo — presión social, en el buen sentido.
         </p>
         {metaPersonal.objetivo && (
           <div className="mb-3.5">
-            <div className="mb-1.5 flex items-center justify-between text-[12.5px]">
+            <div className="mb-1.5 flex items-center justify-between text-[13px]">
               <span className="font-semibold">
                 {metaPersonalActual} de {metaPersonal.objetivo} afiliaciones
               </span>
@@ -703,7 +703,7 @@ export default function PerfilPage() {
 
       <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">Notificaciones push</h3>
-        <p className="mb-3.5 text-[12.5px] text-ink-soft">
+        <p className="mb-3.5 text-[13px] text-ink-soft">
           Recibí avisos (clientes viejos, mensajes del equipo) aunque no tengas la app abierta.
         </p>
 
@@ -736,7 +736,7 @@ export default function PerfilPage() {
 
       <div className="mt-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">Sonido de notificaciones</h3>
-        <p className="mb-3.5 text-[12.5px] text-ink-soft">
+        <p className="mb-3.5 text-[13px] text-ink-soft">
           Un sonido corto cuando te llega un aviso mientras tenés la app abierta en este dispositivo.
         </p>
         <div className="flex items-center justify-between rounded-lg border border-line px-3.5 py-2.5">
@@ -755,7 +755,7 @@ export default function PerfilPage() {
 
       <div className="mt-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">🔥 Aviso de racha en riesgo</h3>
-        <p className="text-[12.5px] text-ink-soft">
+        <p className="text-[13px] text-ink-soft">
           Si tenías racha activa y a las 22hs todavía no cargaste nada hoy, te llega un push automático — no hace
           falta activar nada.
         </p>
@@ -767,7 +767,7 @@ export default function PerfilPage() {
 function Field({ label, children }: { label: string; children: React.ReactNode }) {
   return (
     <div className="flex flex-col gap-1.5">
-      <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">{label}</label>
+      <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">{label}</label>
       {children}
     </div>
   );

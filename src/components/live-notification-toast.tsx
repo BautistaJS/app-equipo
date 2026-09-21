@@ -61,7 +61,7 @@ export default function LiveNotificationToast({
         >
           <span className="mt-0.5 flex-none text-[15px]">🔔</span>
           <div className="min-w-0 flex-1">
-            <div className="text-[12.5px] font-semibold">{n.titulo}</div>
+            <div className="text-[13px] font-semibold">{n.titulo}</div>
             <p className="mt-0.5 line-clamp-3 text-[12px] text-ink-soft">{n.cuerpo}</p>
           </div>
           <button

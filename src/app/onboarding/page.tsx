@@ -116,10 +116,10 @@ export default function OnboardingPage() {
             {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}
             <img src="/loading-mark.png" alt="" className="h-full w-full object-contain" />
           </div>
-          <h1 className="font-display text-xl font-semibold">
+          <h1 className="font-display text-[22px] font-semibold">
             {hasMembers ? "Un último paso" : "Configurá tu perfil"}
           </h1>
-          <p className="text-sm text-ink-soft">
+          <p className="text-[13px] text-ink-soft">
             {hasMembers
               ? "Contanos tu nombre y quién te invitó al equipo."
               : "Sos la primera persona acá: quedás como líder del equipo."}
@@ -128,7 +128,7 @@ export default function OnboardingPage() {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <div className="flex flex-col gap-1.5">
-            <label htmlFor="nombre" className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+            <label htmlFor="nombre" className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
               Tu nombre
             </label>
             <input
@@ -138,13 +138,13 @@ export default function OnboardingPage() {
               value={nombre}
               onChange={(e) => setNombre(e.target.value)}
               placeholder="Nombre y apellido"
-              className="rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
+              className="rounded-lg border border-line bg-surface px-3 py-2 text-[13px] outline-none focus:border-accent"
             />
           </div>
 
           {hasMembers && (
             <div className="flex flex-col gap-1.5">
-              <label htmlFor="referredBy" className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+              <label htmlFor="referredBy" className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
                 ¿Quién te invitó?
               </label>
               <select
@@ -152,7 +152,7 @@ export default function OnboardingPage() {
                 required
                 value={referredBy}
                 onChange={(e) => setReferredBy(e.target.value)}
-                className="rounded-lg border border-line bg-surface px-3 py-2 text-sm outline-none focus:border-accent"
+                className="rounded-lg border border-line bg-surface px-3 py-2 text-[13px] outline-none focus:border-accent"
               >
                 <option value="" disabled>
                   Elegí una persona…
@@ -166,12 +166,12 @@ export default function OnboardingPage() {
             </div>
           )}
 
-          {error && <p className="text-sm text-danger">{error}</p>}
+          {error && <p className="text-[13px] text-danger">{error}</p>}
 
           <button
             type="submit"
             disabled={saving}
-            className="mt-2 rounded-lg bg-accent px-4 py-2.5 text-sm font-semibold text-accent-ink transition hover:brightness-105 disabled:opacity-60"
+            className="mt-2 rounded-lg bg-accent px-4 py-2.5 text-[13px] font-semibold text-accent-ink transition hover:brightness-105 disabled:opacity-60"
           >
             {saving ? "Guardando…" : "Empezar"}
           </button>

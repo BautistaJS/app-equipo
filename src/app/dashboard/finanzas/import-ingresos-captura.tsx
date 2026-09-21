@@ -156,7 +156,7 @@ export default function ImportIngresosCaptura({
             <div className="max-h-72 overflow-y-auto rounded-lg border border-line">
               <table className="w-full text-[12px]">
                 <thead>
-                  <tr className="bg-surface-2 text-[10.5px] uppercase tracking-wide text-ink-faint">
+                  <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
                     <th className="px-2.5 py-2 text-left font-semibold">Tipo</th>
                     <th className="px-2.5 py-2 text-left font-semibold">Mes</th>
                     <th className="px-2.5 py-2 text-left font-semibold">Moneda</th>

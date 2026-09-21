@@ -69,7 +69,7 @@ export default function TeamPolls({ meId, isAdmin }: { meId: string; isAdmin: bo
             <div key={e.id} className="border-t border-line p-[18px] first:border-t-0">
               <div className="mb-2.5 flex items-start justify-between gap-2">
                 <div>
-                  <p className="text-[13.5px] font-semibold">{e.pregunta}</p>
+                  <p className="text-[13px] font-semibold">{e.pregunta}</p>
                   <p className="text-[11px] text-ink-faint">
                     {e.created_by_nombre} · {total} voto{total === 1 ? "" : "s"}
                     {e.cerrada ? " · cerrada" : ""}
@@ -96,7 +96,7 @@ export default function TeamPolls({ meId, isAdmin }: { meId: string; isAdmin: bo
                       type="button"
                       onClick={() => votar(e.id, i)}
                       disabled={e.cerrada || votando === e.id}
-                      className="relative overflow-hidden rounded-lg border border-line px-3 py-2 text-left text-[12.5px] disabled:cursor-default"
+                      className="relative overflow-hidden rounded-lg border border-line px-3 py-2 text-left text-[13px] disabled:cursor-default"
                     >
                       <span
                         className="absolute inset-y-0 left-0 transition-[width]"

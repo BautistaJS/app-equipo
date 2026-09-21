@@ -54,7 +54,7 @@ export default function StreakCountdownBanner() {
   if (!ready || cargoHoy || streak === 0 || hora < HORA_DESDE) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[54] flex items-center justify-center gap-2 border-t border-line bg-warn-soft px-4 py-2 text-[12.5px] font-semibold text-warn">
+    <div className="fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-[54] md:bottom-0 flex items-center justify-center gap-2 border-t border-line bg-warn-soft px-4 py-2 text-[13px] font-semibold text-warn">
       <span>
         🔥 Te quedan {restante.h}h {restante.m}min para no perder tu racha de {streak} día{streak === 1 ? "" : "s"} — cargá
         algo hoy.

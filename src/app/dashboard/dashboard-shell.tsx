@@ -23,6 +23,8 @@ import BrandSplash from "@/components/brand-splash";
 import { NivelesProvider } from "@/components/niveles-context";
 import Tooltip from "@/components/tooltip";
 import RippleEffect from "@/components/ripple-effect";
+import BottomNav from "@/components/bottom-nav";
+import SubmitFeedback from "@/components/submit-feedback";
 import { primeNotifSound } from "@/lib/sound";
 import {
   LayoutDashboard,
@@ -34,8 +36,6 @@ import {
   UserCircle,
   ShieldCheck,
   Search,
-  Menu,
-  X,
 } from "lucide-react";
 
 const DIAS_CLIENTE_VIEJO = 45;
@@ -72,7 +72,7 @@ function NavLinks({
             key={item.href}
             href={item.href}
             onClick={onNavigate}
-            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13.5px] font-medium transition ${
+            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition ${
               active
                 ? "bg-accent-soft text-accent"
                 : item.destacado
@@ -201,6 +201,17 @@ export default function DashboardShell({
     };
   }, []);
 
+  useEffect(() => {
+    function alEnfocar(e: FocusEvent) {
+      const t = e.target;
+      if (!(t instanceof HTMLElement) || !["INPUT", "TEXTAREA", "SELECT"].includes(t.tagName)) return;
+      if (window.matchMedia("(min-width: 768px)").matches) return;
+      window.setTimeout(() => t.scrollIntoView({ block: "center", behavior: "smooth" }), 320);
+    }
+    document.addEventListener("focusin", alEnfocar);
+    return () => document.removeEventListener("focusin", alEnfocar);
+  }, []);
+
   async function markRead(id: string) {
     setNotifs((prev) => prev.map((n) => (n.id === id ? { ...n, leido: true } : n)));
     await supabase.from("notificaciones").update({ leido: true }).eq("id", id);
@@ -224,11 +235,11 @@ export default function DashboardShell({
       <AvatarUpload userId={userId} nombre={nombre} url={avatar} size={30} onUploaded={setAvatar} />
       <div className="min-w-0 flex-1">
         <div className="flex items-center gap-1.5">
-          <Link href="/dashboard/perfil" className="truncate text-[12.5px] font-semibold hover:underline">
+          <Link href="/dashboard/perfil" className="truncate text-[13px] font-semibold hover:underline">
             {nombre}
           </Link>
           {isAdmin && (
-            <span className="flex-none rounded-full bg-accent-soft px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent">
+            <span className="flex-none rounded-full bg-accent-soft px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent">
               Admin
             </span>
           )}
@@ -266,25 +277,17 @@ export default function DashboardShell({
           </Tooltip>
           <ThemeToggle />
           <NotificationBell userId={userId} notifs={notifs} onMarkRead={markRead} onMarkAllRead={markAllRead} />
-          <button
-            type="button"
-            onClick={() => setMenuOpen((v) => !v)}
-            className="icon-btn"
-            aria-label={menuOpen ? "Cerrar menú" : "Abrir menú"}
-          >
-            {menuOpen ? <X size={16} strokeWidth={2} /> : <Menu size={16} strokeWidth={2} />}
-          </button>
         </div>
       </div>
 
       {menuOpen && (
         <>
           <div
-            className="fixed inset-0 z-20 bg-black/40 md:hidden"
+            className="fixed inset-0 z-[38] bg-black/40 md:hidden"
             onClick={() => setMenuOpen(false)}
             aria-hidden="true"
           />
-          <div className="fixed inset-x-0 top-[57px] z-30 max-h-[calc(100vh-57px)] overflow-y-auto border-b border-line bg-surface p-4 shadow-[var(--shadow)] md:hidden">
+          <div className="modal-panel fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-[39] max-h-[70dvh] overflow-y-auto rounded-t-2xl border-t border-line bg-surface p-4 shadow-[var(--shadow-lift)] md:hidden">
             <OnlineStrip excludeId={userId} />
             <NavLinks pathname={pathname} isAdmin={isAdmin} onNavigate={() => setMenuOpen(false)} />
             <div className="mt-3.5 border-t border-line pt-3.5">{userBlock}</div>
@@ -312,7 +315,7 @@ export default function DashboardShell({
                 />
               </div>
             </div>
-            <h1 className="font-display text-[19px] font-semibold">NEXT LEVEL</h1>
+            <h1 className="font-display text-[18px] font-semibold">NEXT LEVEL</h1>
           </div>
 
           <OnlineStrip excludeId={userId} />
@@ -320,13 +323,13 @@ export default function DashboardShell({
           <button
             type="button"
             onClick={() => window.dispatchEvent(new Event("open-global-search"))}
-            className="mb-3 flex items-center justify-between rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[12.5px] text-ink-faint transition-colors hover:text-ink"
+            className="mb-3 flex items-center justify-between rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[13px] text-ink-faint transition-colors hover:text-ink"
           >
             <span className="flex items-center gap-1.5">
               <Search size={14} strokeWidth={2} />
               Buscar…
             </span>
-            <span className="rounded border border-line bg-surface px-1.5 py-0.5 text-[10.5px] font-semibold">
+            <span className="rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] font-semibold">
               ⌘K
             </span>
           </button>
@@ -336,13 +339,15 @@ export default function DashboardShell({
           <div className="mt-auto border-t border-line pt-3.5">{userBlock}</div>
         </aside>
 
-        <main className="min-w-0 flex-1 overflow-x-hidden px-4 py-6 md:px-10 md:py-8"><NivelesProvider>{children}</NivelesProvider></main>
+        <main className="min-w-0 flex-1 overflow-x-hidden px-4 pb-28 pt-6 md:px-10 md:py-8"><NivelesProvider>{children}</NivelesProvider></main>
       </div>
 
       <GlobalSearch />
       <OfflineBanner />
       <CelebrationToast />
       <StreakCountdownBanner />
+      <BottomNav pathname={pathname} menuOpen={menuOpen} onMore={() => setMenuOpen((v) => !v)} />
+      <SubmitFeedback />
       <QuickAddFab />
       <BrandSplash />
       <RippleEffect />
@@ -373,7 +378,7 @@ function OnlineStrip({ excludeId }: { excludeId: string }) {
           </span>
         ))}
       </div>
-      <span className="text-[11.5px] text-ink-soft">
+      <span className="text-[12px] text-ink-soft">
         {others.length === 1 ? `${others[0].nombre} en línea` : `${others.length} en línea`}
       </span>
     </div>

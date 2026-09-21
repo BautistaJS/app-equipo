@@ -277,7 +277,7 @@ export default function CalendarioPage() {
             />
           </Field>
           <div className="col-span-2 flex flex-wrap items-center justify-between gap-2">
-            <label className="flex items-center gap-2 text-[12.5px] font-medium text-ink-soft">
+            <label className="flex items-center gap-2 text-[13px] font-medium text-ink-soft">
               <input
                 type="checkbox"
                 checked={eventoForm.avisar}
@@ -311,8 +311,8 @@ export default function CalendarioPage() {
                 <div key={ev.id} className="border-t border-line px-[18px] py-3 first:border-t-0">
                   <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
-                      <div className="text-[13.5px] font-semibold">{ev.titulo}</div>
-                      <div className="text-[11.5px] text-ink-faint">
+                      <div className="text-[13px] font-semibold">{ev.titulo}</div>
+                      <div className="text-[12px] text-ink-faint">
                         {fmtDateTime(ev.fecha_hora)}
                         {ev.descripcion ? ` — ${ev.descripcion}` : ""}
                       </div>
@@ -336,7 +336,7 @@ export default function CalendarioPage() {
                     <div className="flex items-center gap-1.5">
                       <button
                         onClick={() => confirmarAsistencia(ev.id, true)}
-                        className={`rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors ${
+                        className={`rounded-full px-3 py-1 text-[12px] font-semibold transition-colors ${
                           miRespuesta?.confirmado
                             ? "bg-success-soft text-success"
                             : "border border-line text-ink-soft hover:bg-surface-2"
@@ -346,7 +346,7 @@ export default function CalendarioPage() {
                       </button>
                       <button
                         onClick={() => confirmarAsistencia(ev.id, false)}
-                        className={`rounded-full px-3 py-1 text-[11.5px] font-semibold transition-colors ${
+                        className={`rounded-full px-3 py-1 text-[12px] font-semibold transition-colors ${
                           miRespuesta && !miRespuesta.confirmado
                             ? "bg-danger-soft text-danger"
                             : "border border-line text-ink-soft hover:bg-surface-2"
@@ -365,7 +365,7 @@ export default function CalendarioPage() {
                           className="flex items-center gap-1.5 rounded-full border border-line bg-surface-2 py-1 pl-1 pr-2.5"
                         >
                           <Avatar nombre={a.owner_nombre} url={avatars[a.owner_id] ?? null} size={18} />
-                          <span className="text-[11.5px] font-semibold">{a.owner_nombre}</span>
+                          <span className="text-[12px] font-semibold">{a.owner_nombre}</span>
                         </ProfileLink>
                       ))}
                     </div>
@@ -413,7 +413,7 @@ export default function CalendarioPage() {
                 key={t}
                 type="button"
                 onClick={() => setSolicitudForm({ ...solicitudForm, tipo: t })}
-                className={`rounded-md px-3 py-1.5 text-[12.5px] font-semibold ${
+                className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
                   solicitudForm.tipo === t ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
                 }`}
               >
@@ -483,7 +483,7 @@ export default function CalendarioPage() {
                   </div>
                   <EstadoBadge estado={s.estado} />
                 </div>
-                <p className="mt-1 text-[12.5px] text-ink-soft">{s.motivo}</p>
+                <p className="mt-1 text-[13px] text-ink-soft">{s.motivo}</p>
                 {s.estado === "agendada" && s.fecha_hora && (
                   <p className="mt-1 text-[12px] font-semibold text-success">📅 {fmtDateTime(s.fecha_hora)}</p>
                 )}
@@ -568,7 +568,7 @@ function Field({
 }) {
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">{label}</label>
+      <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">{label}</label>
       {children}
     </div>
   );

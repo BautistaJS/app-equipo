@@ -143,7 +143,7 @@ export default function PerfilPublicoPage() {
           <div className="flex items-center gap-1.5">
             <span className="truncate text-[16px] font-semibold">{profile.nombre}</span>
             {profile.is_admin && (
-              <span className="flex-none rounded-full bg-accent-soft px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide text-accent">
+              <span className="flex-none rounded-full bg-accent-soft px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent">
                 Admin
               </span>
             )}
@@ -177,13 +177,13 @@ export default function PerfilPublicoPage() {
 
           <div className="mt-3 flex flex-wrap items-center gap-1.5">
             <span
-              className="num inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[11.5px] font-bold"
+              className="num inline-flex items-center gap-1 rounded-full px-2 py-0.5 text-[12px] font-bold"
               style={{ background: "var(--gold-soft)", color: "var(--gold)" }}
             >
               ⭐ {puntos.toLocaleString("es-AR")} puntos
             </span>
             <span
-              className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold"
+              className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-semibold"
               style={
                 nivelEstilo(nivelForPuntos(puntos).actual)
                   ? {
@@ -195,17 +195,17 @@ export default function PerfilPublicoPage() {
               {nivelForPuntos(puntos).actual.icon} {nivelForPuntos(puntos).actual.nombre}
             </span>
             {mejorMes && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-soft">
+              <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-semibold text-ink-soft">
                 🏆 Mejor mes: {mejorMes.label} ({mejorMes.count})
               </span>
             )}
             {mejorRacha > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-soft">
+              <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-semibold text-ink-soft">
                 🔥 Racha máxima: {mejorRacha} día{mejorRacha === 1 ? "" : "s"}
               </span>
             )}
             {streak > 0 && (
-              <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[11.5px] font-semibold text-ink-soft">
+              <span className="inline-flex items-center gap-1 rounded-full bg-surface-2 px-2 py-0.5 text-[12px] font-semibold text-ink-soft">
                 Racha actual: {streak} día{streak === 1 ? "" : "s"}
               </span>
             )}
@@ -216,7 +216,7 @@ export default function PerfilPublicoPage() {
       <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">Insignias</h3>
         {badges.length === 0 ? (
-          <p className="text-[12.5px] text-ink-faint">Todavía no desbloqueó ninguna insignia.</p>
+          <p className="text-[13px] text-ink-faint">Todavía no desbloqueó ninguna insignia.</p>
         ) : (
           <Badges badges={badges} size="lg" />
         )}

@@ -351,7 +351,7 @@ export default function ImportTodo({ userId, onDone }: { userId: string; onDone:
                 <Stat label="Ingresos CPA" value={cpa} />
               </div>
 
-              <div className="mb-3 rounded-lg border border-line bg-surface-2 p-2.5 text-[11.5px]">
+              <div className="mb-3 rounded-lg border border-line bg-surface-2 p-2.5 text-[12px]">
                 <div className="font-semibold text-ink-soft">Hojas reconocidas:</div>
                 <div className="text-ink-faint">{resultado.hojasReconocidas.join(" · ") || "ninguna"}</div>
                 {resultado.hojasIgnoradas.length > 0 && (
@@ -388,8 +388,8 @@ export default function ImportTodo({ userId, onDone }: { userId: string; onDone:
 function Stat({ label, value }: { label: string; value: number }) {
   return (
     <div className="rounded-lg border border-line bg-surface p-2.5">
-      <div className="text-[10.5px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
-      <div className="num text-lg font-semibold">{value}</div>
+      <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
+      <div className="num text-[18px] font-semibold">{value}</div>
     </div>
   );
 }

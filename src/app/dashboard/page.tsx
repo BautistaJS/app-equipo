@@ -27,7 +27,6 @@ import {
   fmtDateTime,
   fmtMoney,
   monthKey,
-  monthLabel,
   monthLabelShort,
   pctChange,
   previousMonthKey,
@@ -170,9 +169,9 @@ export default function ResumenPage() {
 
   const mk = currentMonthKey();
 
-  const clientesNuevosMes = clientes
-    .filter((c) => monthKey(c.fecha ?? c.created_at) === mk)
-    .sort((a, b) => (b.fecha ?? b.created_at).localeCompare(a.fecha ?? a.created_at));
+  const clientesNuevosMes = clientes.filter((c) => monthKey(c.fecha ?? c.created_at) === mk).length;
+  const clientesNuevosAnterior = clientes.filter((c) => monthKey(c.fecha ?? c.created_at) === mkAnterior).length;
+  const trendClientesNuevos = pctChange(clientesNuevosMes, clientesNuevosAnterior);
 
   const ingresoSpreadMes = ingresos
     .filter((i) => i.tipo === "spread" && i.mes === mk)
@@ -433,8 +432,8 @@ export default function ResumenPage() {
               })}
           </div>
           <div className="mt-2.5 inline-flex max-w-[520px] items-start gap-2 rounded-lg border border-accent/25 bg-accent-soft px-3 py-2">
-            <span className="flex-none text-[12.5px]">✨</span>
-            <p className="text-[12.5px] italic text-accent">&ldquo;{frase}&rdquo;</p>
+            <span className="flex-none text-[13px]">✨</span>
+            <p className="text-[13px] italic text-accent">&ldquo;{frase}&rdquo;</p>
           </div>
         </div>
         <div className="flex flex-wrap gap-2">
@@ -467,7 +466,7 @@ export default function ResumenPage() {
                     </ProfileLink>
                   ))}
               </div>
-              <span className="text-[12.5px] text-ink-soft">
+              <span className="text-[13px] text-ink-soft">
                 {online.filter((u) => u.id !== userId).length === 1
                   ? `${online.filter((u) => u.id !== userId)[0].nombre} está en línea`
                   : `${online.filter((u) => u.id !== userId).length} personas en línea`}
@@ -514,45 +513,16 @@ export default function ResumenPage() {
               trend={trendAhorro == null ? undefined : { pct: trendAhorro, goodDirection: "up" }}
             />
             <KpiTile
+              label="Nuevos clientes del mes"
+              value={clientesNuevosMes}
+              delta={`${monthLabelShort(mkAnterior)}: ${clientesNuevosAnterior}`}
+              trend={trendClientesNuevos == null ? undefined : { pct: trendClientesNuevos, goodDirection: "up" }}
+            />
+            <KpiTile
               label="Clientes sin calificar"
               value={sinCalificar}
               delta="Total, todos los meses"
             />
-          </div>
-
-          <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
-            <div className="flex items-center justify-between gap-2 border-b border-line px-[18px] py-3">
-              <h3 className="text-[15px] font-semibold">
-                Nuevos clientes · {monthLabel(mk)}{" "}
-                <span className="num text-ink-soft">({clientesNuevosMes.length})</span>
-              </h3>
-              <Link href="/dashboard/clientes" className="text-[12.5px] font-semibold text-accent hover:underline">
-                Ver todos →
-              </Link>
-            </div>
-            {clientesNuevosMes.length === 0 ? (
-              <div className="px-[18px] py-4 text-[13px] text-ink-soft">Todavía no sumaste clientes este mes.</div>
-            ) : (
-              <div className="flex flex-col">
-                {clientesNuevosMes.map((c) => (
-                  <div key={c.id} className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0">
-                    <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{c.nombre}</span>
-                    <span className="flex-none text-[12px] text-ink-soft">{fmtDate(c.fecha ?? c.created_at)}</span>
-                    <span
-                      className={`flex-none rounded-full px-2 py-0.5 text-[11px] font-bold ${
-                        c.inactivo
-                          ? "bg-line text-ink-soft"
-                          : c.calificado
-                            ? "bg-accent-soft text-accent"
-                            : "bg-warn-soft text-warn"
-                      }`}
-                    >
-                      {c.inactivo ? "Inactivo" : c.calificado ? "Calificado" : "Pendiente"}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
           </div>
 
           {rachas.some((r) => r.streak > 0) && (
@@ -572,7 +542,7 @@ export default function ResumenPage() {
                     >
                       <Avatar nombre={r.nombre} url={avatarsMap[r.member_id] ?? null} size={20} />
                       <span className="text-[12px] font-semibold">{r.nombre.split(" ")[0]}</span>
-                      <span className="num text-[11.5px] font-bold text-accent">
+                      <span className="num text-[12px] font-bold text-accent">
                         {streakBadge(r.streak)}
                         {r.streak}
                       </span>
@@ -580,7 +550,7 @@ export default function ResumenPage() {
                   ))}
               </div>
               {inactivos.length > 0 && (
-                <p className="mt-2 flex items-center gap-1.5 text-[11.5px] text-warn">
+                <p className="mt-2 flex items-center gap-1.5 text-[12px] text-warn">
                   <AlertTriangle size={12} strokeWidth={2} className="flex-none" />
                   {inactivos.length === 1 ? "1 persona lleva" : `${inactivos.length} personas llevan`} 7 días o más sin
                   cargar nada.
@@ -599,7 +569,7 @@ export default function ResumenPage() {
                   <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
                     Próxima llamada grupal · {cuentaRegresiva}
                   </div>
-                  <div className="truncate text-[14.5px] font-semibold">{proxEvento.titulo}</div>
+                  <div className="truncate text-[15px] font-semibold">{proxEvento.titulo}</div>
                   <div className="text-[12px] text-ink-soft">
                     {fmtDateTime(proxEvento.fecha_hora)} ·{" "}
                     {asistenciasProx.filter((a) => a.confirmado).length} confirmados
@@ -653,7 +623,7 @@ export default function ResumenPage() {
               ) : (
                 <Link
                   href="/dashboard/perfil"
-                  className="flex items-center justify-between rounded-lg border border-dashed border-line p-3.5 text-[12.5px] text-ink-soft hover:bg-surface-2"
+                  className="flex items-center justify-between rounded-lg border border-dashed border-line p-3.5 text-[13px] text-ink-soft hover:bg-surface-2"
                 >
                   <span>Todavía no te pusiste una meta este mes</span>
                   <span className="font-semibold text-accent">Definirla →</span>
@@ -685,7 +655,7 @@ export default function ResumenPage() {
               <SemanaStat label="Ingresos" actual={semana.ingresos[0]} prev={semana.ingresos[1]} fmt={(n) => "$" + fmtMoney(n)} good="up" />
               <SemanaStat label="Gastos" actual={semana.gastos[0]} prev={semana.gastos[1]} fmt={(n) => "$" + fmtMoney(n)} good="down" />
             </div>
-            <p className="mt-2.5 text-[11.5px] text-ink-faint">Últimos 7 días contra los 7 anteriores.</p>
+            <p className="mt-2.5 text-[12px] text-ink-faint">Últimos 7 días contra los 7 anteriores.</p>
           </div>
 
           <div className="card-accent-top mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
@@ -698,7 +668,7 @@ export default function ResumenPage() {
             <p className="mb-3 -mt-2 text-[12px] text-ink-soft">Los gastos se ven en Finanzas.</p>
             <TradingLineChart data={chartData} />
             {proyeccion.mesesRestantes > 0 && proyeccion.proyectado > 0 && (
-              <p className="mt-3 border-t border-line pt-3 text-[12.5px] text-ink-soft">
+              <p className="mt-3 border-t border-line pt-3 text-[13px] text-ink-soft">
                 📈 A este ritmo (promedio de los últimos 3 meses), en diciembre de {proyeccion.year} vas a llegar a{" "}
                 <span className="font-semibold text-accent">${fmtMoney(proyeccion.proyectado)}</span>.
               </p>
@@ -741,7 +711,7 @@ export default function ResumenPage() {
               <div className="flex flex-col">
                 {ultimosClientes.length === 0 ? (
                   <EmptyState variant="sprout" title="Todavía no cargaste clientes">
-                    <Link href="/dashboard/clientes" className="mt-1 text-[12.5px] font-semibold text-accent">
+                    <Link href="/dashboard/clientes" className="mt-1 text-[13px] font-semibold text-accent">
                       Cargar el primero →
                     </Link>
                   </EmptyState>
@@ -752,8 +722,8 @@ export default function ResumenPage() {
                       className="flex items-center justify-between border-t border-line px-[18px] py-2.5 first:border-t-0"
                     >
                       <div>
-                        <div className="text-[13.5px] font-semibold">{c.nombre}</div>
-                        <div className="text-[11.5px] text-ink-faint">{fmtDate(c.fecha)}</div>
+                        <div className="text-[13px] font-semibold">{c.nombre}</div>
+                        <div className="text-[12px] text-ink-faint">{fmtDate(c.fecha)}</div>
                       </div>
                       {c.calificado ? (
                         <span className="rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
@@ -793,8 +763,8 @@ export default function ResumenPage() {
                     >
                       <Avatar nombre={r.nombre} url={r.avatar_url} size={26} />
                       <div>
-                        <div className="text-[13.5px] font-semibold">{r.nombre}</div>
-                        <div className="text-[11.5px] text-ink-faint">
+                        <div className="text-[13px] font-semibold">{r.nombre}</div>
+                        <div className="text-[12px] text-ink-faint">
                           Se unió el {fmtDate(r.created_at.slice(0, 10))}
                         </div>
                       </div>
@@ -830,16 +800,16 @@ function SemanaStat({
   const bien = flat ? true : good === "up" ? up : !up;
   return (
     <div className="rounded-lg border border-line p-3.5">
-      <div className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
+      <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
       <div className="num mt-1 flex items-baseline gap-2">
-        <span className="text-[20px] font-bold">{fmt(actual)}</span>
+        <span className="text-[22px] font-bold">{fmt(actual)}</span>
         {!flat && pct != null && (
-          <span className="text-[11.5px] font-bold" style={{ color: bien ? "var(--success)" : "var(--danger)" }}>
+          <span className="text-[12px] font-bold" style={{ color: bien ? "var(--success)" : "var(--danger)" }}>
             {up ? "↑" : "↓"} {Math.abs(Math.round(pct))}%
           </span>
         )}
       </div>
-      <div className="mt-0.5 text-[11.5px] text-ink-soft">Semana anterior: {fmt(prev)}</div>
+      <div className="mt-0.5 text-[12px] text-ink-soft">Semana anterior: {fmt(prev)}</div>
     </div>
   );
 }

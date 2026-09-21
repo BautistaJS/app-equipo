@@ -10,7 +10,7 @@ export default function LoadingSpinner({ size = 34, label = "Cargando…" }: { s
         className="animate-spin"
         style={{ width: size, height: size, animationDuration: "0.9s" }}
       />
-      {label && <p className="text-[12.5px] text-ink-faint">{label}</p>}
+      {label && <p className="text-[13px] text-ink-faint">{label}</p>}
     </div>
   );
 }

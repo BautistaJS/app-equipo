@@ -129,7 +129,7 @@ export default function QuickAddFab() {
 
   return (
     <>
-      <div className="fixed bottom-20 right-4 z-[58] flex flex-col items-end gap-2 md:bottom-6 md:right-6">
+      <div className="fixed bottom-[calc(72px+env(safe-area-inset-bottom))] right-4 z-[58] flex flex-col items-end gap-2 md:bottom-6 md:right-6">
         {menuOpen && (
           <div className="flex flex-col items-end gap-2">
             <button
@@ -137,7 +137,7 @@ export default function QuickAddFab() {
                 setTab("ingreso");
                 setMenuOpen(false);
               }}
-              className="flex items-center gap-2 rounded-full border border-line bg-surface py-2 pl-3.5 pr-2.5 text-[12.5px] font-semibold shadow-[var(--shadow-lift)]"
+              className="flex items-center gap-2 rounded-full border border-line bg-surface py-2 pl-3.5 pr-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)]"
             >
               Ingreso
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -149,7 +149,7 @@ export default function QuickAddFab() {
                 setTab("gasto");
                 setMenuOpen(false);
               }}
-              className="flex items-center gap-2 rounded-full border border-line bg-surface py-2 pl-3.5 pr-2.5 text-[12.5px] font-semibold shadow-[var(--shadow-lift)]"
+              className="flex items-center gap-2 rounded-full border border-line bg-surface py-2 pl-3.5 pr-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)]"
             >
               Gasto
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -161,7 +161,7 @@ export default function QuickAddFab() {
                 setTab("cliente");
                 setMenuOpen(false);
               }}
-              className="flex items-center gap-2 rounded-full border border-line bg-surface py-2 pl-3.5 pr-2.5 text-[12.5px] font-semibold shadow-[var(--shadow-lift)]"
+              className="flex items-center gap-2 rounded-full border border-line bg-surface py-2 pl-3.5 pr-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)]"
             >
               Cliente
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -202,7 +202,7 @@ export default function QuickAddFab() {
             placeholder="Fondeo (opcional) — ej: $600"
             className="input"
           />
-          <p className="text-[11.5px] text-ink-faint">Lo demás (teléfono, cuenta, calificación…) lo completás después en Clientes.</p>
+          <p className="text-[12px] text-ink-faint">Lo demás (teléfono, cuenta, calificación…) lo completás después en Clientes.</p>
           <button type="submit" className="btn-primary" disabled={saving}>
             {saving ? "Guardando…" : "Guardar cliente"}
           </button>
@@ -275,7 +275,7 @@ export default function QuickAddFab() {
             className="input"
           />
           {ingreso.tipo === "spread" && (
-            <p className="text-[11.5px] text-ink-faint">
+            <p className="text-[12px] text-ink-faint">
               Se separa automático {settings.ahorro_pct_default}% a ahorro, como en Finanzas.
             </p>
           )}

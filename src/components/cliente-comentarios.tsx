@@ -73,9 +73,9 @@ export default function ClienteComentarios({ clienteId, userId }: { clienteId: s
                 <div className="min-w-0 flex-1">
                   <div className="flex items-baseline gap-1.5">
                     <span className="text-[12px] font-semibold">{c.profiles?.nombre ?? "Alguien"}</span>
-                    <span className="text-[10.5px] text-ink-faint">{fmtHora(c.created_at)}</span>
+                    <span className="text-[11px] text-ink-faint">{fmtHora(c.created_at)}</span>
                   </div>
-                  <p className="break-words text-[12.5px] text-ink-soft">{c.mensaje}</p>
+                  <p className="break-words text-[13px] text-ink-soft">{c.mensaje}</p>
                 </div>
                 {c.owner_id === userId && (
                   <button

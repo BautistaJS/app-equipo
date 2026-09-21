@@ -32,8 +32,8 @@ function TreeNode({ node, avatars }: { node: Node; avatars: Record<string, strin
       >
         <Avatar nombre={node.nombre} url={avatars[node.member_id] ?? null} size={22} />
         <div>
-          <div className="text-[12.5px] font-semibold leading-tight">{node.nombre}</div>
-          <div className="text-[10.5px] leading-tight text-ink-faint">
+          <div className="text-[13px] font-semibold leading-tight">{node.nombre}</div>
+          <div className="text-[11px] leading-tight text-ink-faint">
             Nivel {node.depth} · {node.qualified_count} calif. · US${fmtMoney(node.monto)}
           </div>
         </div>

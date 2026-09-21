@@ -19,6 +19,7 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
   const [items, setItems] = useState<ToastItem[]>([]);
 
   const notify = useCallback((message: string, type: ToastType = "success") => {
+    window.dispatchEvent(new CustomEvent("app-toast", { detail: type }));
     const id = nextId++;
     setItems((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {

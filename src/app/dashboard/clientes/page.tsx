@@ -18,6 +18,7 @@ import EmptyState from "@/components/empty-state";
 import { TableRowsSkeleton } from "@/components/skeleton";
 import Tooltip from "@/components/tooltip";
 import { enqueue, getQueue, removeFromQueue } from "@/lib/offline-queue";
+import DensityToggle from "@/components/density-toggle";
 import { celebrarClienteCalificado, celebrarClienteNuevo } from "@/lib/celebrations";
 import DrawCheck from "@/components/draw-check";
 import ImportExcel from "./import-excel";
@@ -366,11 +367,14 @@ export default function ClientesPage() {
           <h2 className="font-display text-[26px] font-semibold text-accent">Clientes</h2>
           <div className="mt-1 text-[13px] text-ink-soft">Pipeline de referidos: nuevos → calificados</div>
         </div>
-        {userId && <ImportExcel userId={userId} onDone={refreshAll} />}
+        <div className="flex flex-wrap items-center gap-2">
+          <DensityToggle />
+          {userId && <ImportExcel userId={userId} onDone={refreshAll} />}
+        </div>
       </div>
 
       {queuedCount > 0 && (
-        <div className="mb-5 flex items-center gap-2 rounded-xl border border-line bg-warn-soft px-4 py-2.5 text-[12.5px] text-warn">
+        <div className="mb-5 flex items-center gap-2 rounded-xl border border-line bg-warn-soft px-4 py-2.5 text-[13px] text-warn">
           <span>
             ⏳ {queuedCount} cliente{queuedCount === 1 ? "" : "s"} guardado{queuedCount === 1 ? "" : "s"} en este
             dispositivo, pendiente{queuedCount === 1 ? "" : "s"} de subir en cuanto vuelva la conexión.
@@ -441,7 +445,7 @@ export default function ClientesPage() {
             onChange={(e) => setForm({ ...form, calificado: e.target.checked })}
             className="h-4 w-4 accent-accent"
           />
-          <label htmlFor="calificado" className="text-[12.5px] font-medium text-ink-soft">
+          <label htmlFor="calificado" className="text-[13px] font-medium text-ink-soft">
             Ya calificó
           </label>
         </div>
@@ -474,7 +478,7 @@ export default function ClientesPage() {
               <button
                 key={v}
                 onClick={() => setEstado(v)}
-                className={`rounded-md px-3 py-1.5 text-[12.5px] font-semibold ${
+                className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
                   estado === v ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
                 }`}
               >
@@ -663,7 +667,7 @@ export default function ClientesPage() {
         </div>
 
         {totalCount > 0 && (
-          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-[18px] py-3 text-[12.5px] text-ink-soft">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-[18px] py-3 text-[13px] text-ink-soft">
             <span>
               {(page - 1) * PAGE_SIZE + 1}–{Math.min(page * PAGE_SIZE, totalCount)} de {totalCount}
             </span>
@@ -707,11 +711,11 @@ export default function ClientesPage() {
                   className="input"
                 />
                 {qualifyMes === currentMonthKey() ? (
-                  <p className="mt-1 text-[11.5px] text-ink-faint">
+                  <p className="mt-1 text-[12px] text-ink-faint">
                     Es el mes actual — la comisión cuenta normalmente para vos y para tu equipo.
                   </p>
                 ) : (
-                  <p className="mt-1 text-[11.5px]" style={{ color: "var(--warn)" }}>
+                  <p className="mt-1 text-[12px]" style={{ color: "var(--warn)" }}>
                     Calificó en un mes anterior: queda marcado como calificado (ya no cuenta como
                     pendiente), pero esa comisión no se acredita a nadie — solo se acreditan
                     calificaciones del mes en curso.
@@ -731,7 +735,7 @@ export default function ClientesPage() {
               <button onClick={() => setQualifyTarget(null)} className="btn-ghost">
                 Cancelar
               </button>
-              <button onClick={confirmQualify} className="btn-primary">
+              <button onClick={confirmQualify} data-feedback className="btn-primary">
                 Confirmar
               </button>
             </div>
@@ -804,7 +808,7 @@ export default function ClientesPage() {
                   onChange={(e) => setEditTarget({ ...editTarget, mes_calificacion: e.target.value || null })}
                   className="input"
                 />
-                <p className="mt-1 text-[11.5px] text-ink-faint">
+                <p className="mt-1 text-[12px] text-ink-faint">
                   Corregí esto solo si se cargó mal — cambia en qué mes se contó la comisión.
                 </p>
               </Field>
@@ -821,7 +825,7 @@ export default function ClientesPage() {
         )}
         {editTarget && (
           <div className="mt-4 border-t border-line pt-3.5">
-            <label className="mb-1.5 block text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+            <label className="mb-1.5 block text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
               Comentarios del equipo
             </label>
             <ClienteComentarios clienteId={editTarget.id} userId={userId} />
@@ -845,7 +849,7 @@ function Field({
 }) {
   return (
     <div className={`flex flex-col gap-1.5 ${className}`}>
-      <label className="text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">{label}</label>
+      <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">{label}</label>
       {children}
     </div>
   );

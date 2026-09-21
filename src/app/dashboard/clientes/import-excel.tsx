@@ -368,7 +368,7 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
           <div>
             {sheetNames.length > 1 && (
               <div className="mb-3">
-                <label className="mb-1 block text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+                <label className="mb-1 block text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
                   Hoja del archivo
                 </label>
                 <select
@@ -401,7 +401,7 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
 
             {sheetNames.length > 1 && (
               <div className="mb-3">
-                <label className="mb-1 block text-[11.5px] font-semibold uppercase tracking-wide text-ink-soft">
+                <label className="mb-1 block text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
                   Hoja del archivo
                 </label>
                 <select
@@ -415,7 +415,7 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
                     </option>
                   ))}
                 </select>
-                <p className="mt-1 text-[11.5px] text-ink-faint">
+                <p className="mt-1 text-[12px] text-ink-faint">
                   Este archivo tiene {sheetNames.length} hojas — elegí cuál importar. Si tenés clientes
                   repartidos en varias (por mes, por ejemplo), importá una, después volvé a abrir el mismo
                   archivo y elegí la siguiente.
@@ -423,7 +423,7 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
               </div>
             )}
 
-            <div className="mb-3 rounded-lg border border-line bg-surface-2 p-2.5 text-[11.5px]">
+            <div className="mb-3 rounded-lg border border-line bg-surface-2 p-2.5 text-[12px]">
               <div className="mb-1 font-semibold text-ink-soft">Columnas que reconocí:</div>
               <div className="flex flex-wrap gap-x-3 gap-y-1">
                 {Object.entries(detected).map(([field, header]) => (
@@ -450,7 +450,7 @@ export default function ImportExcel({ userId, onDone }: { userId: string; onDone
             <div className="max-h-64 overflow-y-auto rounded-lg border border-line">
               <table className="w-full text-[12px]">
                 <thead>
-                  <tr className="bg-surface-2 text-[10.5px] uppercase tracking-wide text-ink-faint">
+                  <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
                     <th className="px-2.5 py-2 text-left font-semibold">Nombre</th>
                     <th className="px-2.5 py-2 text-left font-semibold">Teléfono</th>
                     <th className="px-2.5 py-2 text-left font-semibold">Email</th>

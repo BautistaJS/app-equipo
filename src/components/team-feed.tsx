@@ -86,7 +86,7 @@ export default function TeamFeed({ meId }: { meId: string }) {
                   <span className="text-[13px] font-semibold">{ev.titulo}</span>
                   <span className="flex-none text-[11px] text-ink-faint">{tiempoRelativo(ev.created_at)}</span>
                 </div>
-                <p className="text-[12.5px] text-ink-soft">{ev.cuerpo}</p>
+                <p className="text-[13px] text-ink-soft">{ev.cuerpo}</p>
                 <div className="mt-1.5 flex items-center gap-1">
                   {REACCION_EMOJIS.map((emoji) => {
                     const delEvento = reacciones.filter((r) => r.evento_id === ev.id && r.emoji === emoji);

@@ -146,11 +146,11 @@ export default function GlobalSearch() {
           }}
           onKeyDown={onKeyDownInput}
           placeholder="Buscar cliente, sección o miembro del equipo…"
-          className="w-full border-b border-line bg-transparent px-4 py-3.5 text-[14px] outline-none"
+          className="w-full border-b border-line bg-transparent px-4 py-3.5 text-[15px] outline-none"
         />
         <div className="max-h-[340px] overflow-y-auto p-1.5">
           {results.length === 0 ? (
-            <p className="p-4 text-center text-[12.5px] text-ink-faint">Sin resultados.</p>
+            <p className="p-4 text-center text-[13px] text-ink-faint">Sin resultados.</p>
           ) : (
             results.map((item, i) => (
               <button
@@ -168,7 +168,7 @@ export default function GlobalSearch() {
                 )}
                 <span className="min-w-0 flex-1">
                   <span className="block truncate font-semibold">{item.label}</span>
-                  {item.sub && <span className="block truncate text-[11.5px] text-ink-faint">{item.sub}</span>}
+                  {item.sub && <span className="block truncate text-[12px] text-ink-faint">{item.sub}</span>}
                 </span>
               </button>
             ))

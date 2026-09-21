@@ -24,7 +24,7 @@ export default function OfflineBanner() {
   if (online) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-[55] flex items-center justify-center gap-2 border-t border-line bg-warn-soft px-4 py-2 text-[12.5px] font-semibold text-warn">
+    <div className="fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-[55] md:bottom-0 flex items-center justify-center gap-2 border-t border-line bg-warn-soft px-4 py-2 text-[13px] font-semibold text-warn">
       <span>📶 Sin conexión — lo que cargues se guarda en este dispositivo y se sincroniza solo al volver.</span>
     </div>
   );

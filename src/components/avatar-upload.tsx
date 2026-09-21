@@ -75,12 +75,12 @@ export default function AvatarUpload({
         style={{ width: size, height: size }}
       >
         <Avatar nombre={nombre} url={url} size={size} userId={userId} />
-        <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-[10px] font-semibold text-white opacity-0 transition group-hover:opacity-100">
+        <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-[11px] font-semibold text-white opacity-0 transition group-hover:opacity-100">
           {uploading ? "…" : <Pencil size={Math.max(10, size * 0.35)} strokeWidth={2} />}
         </span>
       </button>
       <input ref={fileInput} type="file" accept="image/*" onChange={handleFile} className="hidden" />
-      {error && <p className="text-[10.5px] text-danger">{error}</p>}
+      {error && <p className="text-[11px] text-danger">{error}</p>}
     </div>
   );
 }
