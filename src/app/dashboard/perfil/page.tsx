@@ -1,5 +1,6 @@
 "use client";
 
+import DatosExcel from "@/components/datos-excel";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile, TeamPuntosRow } from "@/lib/database.types";
@@ -762,6 +763,8 @@ export default function PerfilPage() {
           falta activar nada.
         </p>
       </div>
+
+      {profile && <DatosExcel userId={profile.id} />}
     </section>
   );
 }

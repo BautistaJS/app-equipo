@@ -48,8 +48,6 @@ import SectionCover from "@/components/section-cover";
 import PrimerosPasos from "@/components/primeros-pasos";
 import DesafioSemanal from "@/components/desafio-semanal";
 import DesafioRankings from "@/components/desafio-rankings";
-import ImportTodo from "./import-todo";
-import ExportTodo from "./export-todo";
 
 const DIAS_CLIENTE_VIEJO = 45;
 
@@ -469,12 +467,6 @@ export default function ResumenPage() {
             month: "long",
             year: "numeric",
           })
-        }
-        actions={
-          <>
-            <ExportTodo clientes={clientes} finanzas={finanzas} ingresos={ingresos} />
-            {userId && <ImportTodo userId={userId} onDone={load} />}
-          </>
         }
         footer={
           <div className="inline-flex max-w-[520px] items-start gap-2 rounded-lg bg-white/15 px-3 py-2">
