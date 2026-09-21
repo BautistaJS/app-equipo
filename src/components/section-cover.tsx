@@ -1,38 +1,68 @@
+"use client";
+
+import { useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
 
 /**
  * Portada de sección: franja con el color de la sección (var(--accent)) y un ícono
- * grande, para que cada pantalla se reconozca de un vistazo.
+ * grande. Al bajar en la pantalla se reemplaza por una barra fina con el título,
+ * para no ocupar espacio en listas largas.
  */
 export default function SectionCover({
   Icon,
   title,
+  miniTitle,
   subtitle,
   actions,
   footer,
 }: {
   Icon: LucideIcon;
   title: React.ReactNode;
+  miniTitle?: string;
   subtitle?: React.ReactNode;
   actions?: React.ReactNode;
   footer?: React.ReactNode;
 }) {
+  const ref = useRef<HTMLDivElement>(null);
+  const [compacta, setCompacta] = useState(false);
+
+  useEffect(() => {
+    const el = ref.current;
+    if (!el) return;
+    const obs = new IntersectionObserver(
+      ([e]) => setCompacta(!e.isIntersecting && e.boundingClientRect.top < 0),
+      { rootMargin: "-64px 0px 0px 0px" },
+    );
+    obs.observe(el);
+    return () => obs.disconnect();
+  }, []);
+
+  const textoMini = miniTitle ?? (typeof title === "string" ? title : "");
+
   return (
-    <div className="section-cover mb-6">
-      <Icon aria-hidden="true" className="section-cover-watermark" strokeWidth={1.5} />
-      <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
-        <div className="flex min-w-0 items-center gap-3.5">
-          <span className="section-cover-badge">
-            <Icon size={26} strokeWidth={2} />
-          </span>
-          <div className="min-w-0">
-            <h2 className="font-display text-[26px] font-semibold leading-tight">{title}</h2>
-            {subtitle && <div className="mt-0.5 text-[13px] opacity-85">{subtitle}</div>}
-          </div>
+    <>
+      <div className="section-mini-wrap" aria-hidden={!compacta}>
+        <div className={`section-mini ${compacta ? "is-on" : ""}`}>
+          <Icon size={16} strokeWidth={2.2} />
+          <span className="truncate">{textoMini}</span>
         </div>
-        {actions && <div className="section-cover-actions flex flex-wrap items-center gap-2">{actions}</div>}
       </div>
-      {footer && <div className="relative mt-3.5">{footer}</div>}
-    </div>
+      <div ref={ref} className="section-cover mb-6">
+        <Icon aria-hidden="true" className="section-cover-watermark" strokeWidth={1.5} />
+        <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
+          <div className="flex min-w-0 items-center gap-3.5">
+            <span className="section-cover-badge">
+              <Icon size={26} strokeWidth={2} />
+            </span>
+            <div className="min-w-0">
+              <h2 className="font-display text-[26px] font-semibold leading-tight">{title}</h2>
+              {subtitle && <div className="mt-0.5 text-[13px] opacity-85">{subtitle}</div>}
+            </div>
+          </div>
+          {actions && <div className="section-cover-actions flex flex-wrap items-center gap-2">{actions}</div>}
+        </div>
+        {footer && <div className="relative mt-3.5">{footer}</div>}
+      </div>
+    </>
   );
 }

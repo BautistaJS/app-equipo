@@ -742,3 +742,64 @@ button:not(:disabled):active {
     font-size: 22px;
   }
 }
+
+/* Fundido al cambiar de sección (solo opacidad: no crea contexto que rompa position: fixed). */
+.page-fade {
+  animation: fade-in var(--dur-base) ease both;
+}
+
+/* Barra compacta que reemplaza a la portada al hacer scroll. */
+.section-mini-wrap {
+  position: sticky;
+  top: 57px;
+  z-index: 22;
+  height: 0;
+}
+@media (min-width: 768px) {
+  .section-mini-wrap {
+    top: 0;
+  }
+}
+.section-mini {
+  position: absolute;
+  inset: 0 0 auto 0;
+  display: flex;
+  height: 2.5rem;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0 1rem;
+  border-radius: 0 0 0.75rem 0.75rem;
+  color: #fff;
+  font-size: 13px;
+  font-weight: 600;
+  background: linear-gradient(120deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 62%, #000) 100%);
+  box-shadow: var(--shadow-lift);
+  opacity: 0;
+  transform: translateY(-110%);
+  pointer-events: none;
+  transition:
+    transform var(--dur-base) var(--ease-out),
+    opacity var(--dur-fast) ease;
+}
+.section-mini.is-on {
+  opacity: 1;
+  transform: none;
+}
+
+/* Filas de Clientes con gesto de deslizar (solo en el área del nombre, para no chocar con el scroll horizontal). */
+@media (pointer: coarse) {
+  tr[data-cid] td[data-swipe] {
+    touch-action: pan-y;
+  }
+  html {
+    overscroll-behavior-y: contain;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-fade {
+    animation: none;
+  }
+  .section-mini {
+    transition: none;
+  }
+}

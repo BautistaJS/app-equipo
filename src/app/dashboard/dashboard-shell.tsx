@@ -23,6 +23,8 @@ import BrandSplash from "@/components/brand-splash";
 import { NivelesProvider } from "@/components/niveles-context";
 import Tooltip from "@/components/tooltip";
 import RippleEffect from "@/components/ripple-effect";
+import PullToRefresh from "@/components/pull-to-refresh";
+import NivelUpWatcher from "@/components/nivel-up-watcher";
 import NavProgress from "@/components/nav-progress";
 import BottomNav from "@/components/bottom-nav";
 import SubmitFeedback from "@/components/submit-feedback";
@@ -344,7 +346,7 @@ export default function DashboardShell({
           <div className="mt-auto border-t border-line pt-3.5">{userBlock}</div>
         </aside>
 
-        <main className="min-w-0 flex-1 overflow-x-hidden px-4 pb-28 pt-6 md:px-10 md:py-8"><NivelesProvider>{children}</NivelesProvider></main>
+        <main className="min-w-0 flex-1 overflow-x-clip px-4 pb-28 pt-6 md:px-10 md:py-8"><NivelesProvider>{children}</NivelesProvider></main>
       </div>
 
       <GlobalSearch />
@@ -352,6 +354,8 @@ export default function DashboardShell({
       <CelebrationToast />
       <StreakCountdownBanner />
       <NavProgress />
+      <PullToRefresh />
+      <NivelUpWatcher userId={userId} />
       <BottomNav pathname={activePath} menuOpen={menuOpen} onMore={() => setMenuOpen((v) => !v)} onNavigate={setPending} />
       <SubmitFeedback />
       <QuickAddFab />

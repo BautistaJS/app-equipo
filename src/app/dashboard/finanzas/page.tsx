@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshEvent } from "@/lib/use-refresh-event";
 import SectionCover from "@/components/section-cover";
 import DensityToggle from "@/components/density-toggle";
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -55,6 +56,7 @@ const TIPO_MONTO_COLOR: Record<string, string> = {
 
 export default function FinanzasPage() {
   const supabase = createClient();
+  useRefreshEvent(load);
   const [finanzas, setFinanzas] = useState<Finanza[]>([]);
   const [ingresos, setIngresos] = useState<Ingreso[]>([]);
   const [userSettings, setUserSettings] = useState<UserSettings>({

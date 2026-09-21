@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshEvent } from "@/lib/use-refresh-event";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Finanza, HistoricoMensual, Ingreso } from "@/lib/database.types";
@@ -41,6 +42,7 @@ const emptyForm = {
 
 export default function RendimientoAnualPage() {
   const supabase = createClient();
+  useRefreshEvent(load);
   const [userId, setUserId] = useState<string | null>(null);
   const [ingresos, setIngresos] = useState<Ingreso[]>([]);
   const [finanzas, setFinanzas] = useState<Finanza[]>([]);

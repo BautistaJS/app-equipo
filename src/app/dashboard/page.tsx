@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshEvent } from "@/lib/use-refresh-event";
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
@@ -65,6 +66,7 @@ function lastNMonthKeys(n: number) {
 
 export default function ResumenPage() {
   const supabase = createClient();
+  useRefreshEvent(load);
   const [userId, setUserId] = useState<string | null>(null);
   const [miNombre, setMiNombre] = useState<string | null>(null);
   const [miNombreCompleto, setMiNombreCompleto] = useState<string | null>(null);
@@ -452,6 +454,7 @@ export default function ResumenPage() {
       />
       <SectionCover
         Icon={LayoutDashboard}
+        miniTitle="Resumen"
         title={
           <>
             {saludo.base}

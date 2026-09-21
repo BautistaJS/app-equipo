@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshEvent } from "@/lib/use-refresh-event";
 import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type {
@@ -143,6 +144,11 @@ export default function EquipoPage() {
     setTeamClientes(data ?? []);
     setClientesLoading(false);
   }
+
+  useRefreshEvent(() => {
+    load();
+    loadTeamClientes();
+  });
 
   async function loadActivity() {
     const { data } = await supabase.rpc("team_activity_summary");

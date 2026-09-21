@@ -1,5 +1,6 @@
 "use client";
 
+import { useRefreshEvent } from "@/lib/use-refresh-event";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { EventoAsistencia, EventoCalendario, Profile, SolicitudLlamada } from "@/lib/database.types";
@@ -19,6 +20,7 @@ const emptySolicitudForm = { tipo: "grupal" as "grupal" | "individual", adminId:
 
 export default function CalendarioPage() {
   const supabase = createClient();
+  useRefreshEvent(load);
   const notify = useToast();
 
   const [me, setMe] = useState<Profile | null>(null);

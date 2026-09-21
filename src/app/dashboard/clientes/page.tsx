@@ -1,6 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useRefreshEvent } from "@/lib/use-refresh-event";
+import { vibrar } from "@/lib/haptics";
+import { playNotifSound } from "@/lib/sound";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Cliente } from "@/lib/database.types";
@@ -30,6 +33,7 @@ const PAGE_SIZE = 50;
 
 export default function ClientesPage() {
   const supabase = createClient();
+  useRefreshEvent(refreshAll);
   const searchParams = useSearchParams();
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [totalCount, setTotalCount] = useState(0);
@@ -259,6 +263,8 @@ export default function ClientesPage() {
     setJustQualified(idCalificado);
     setTimeout(() => setJustQualified((cur) => (cur === idCalificado ? null : cur)), 1400);
     notify(`${nombre} quedó calificado 🎉`);
+    vibrar("exito");
+    playNotifSound();
     celebrarClienteCalificado(nombre, meNombre ?? "Alguien del equipo");
     refreshAll();
   }
@@ -268,7 +274,58 @@ export default function ClientesPage() {
     refreshAll();
   }
 
+  const swipe = useRef<{ id: string; x: number; y: number; tr: HTMLElement; dx: number; lock: boolean | null; pasado: boolean } | null>(null);
+
+  function swipeStart(e: React.TouchEvent) {
+    const tr = (e.target as HTMLElement).closest("td[data-swipe]")?.closest<HTMLElement>("tr[data-cid]");
+    if (!tr) return;
+    tr.style.transition = "none";
+    swipe.current = { id: tr.dataset.cid!, x: e.touches[0].clientX, y: e.touches[0].clientY, tr, dx: 0, lock: null, pasado: false };
+  }
+
+  function swipeMove(e: React.TouchEvent) {
+    const s = swipe.current;
+    if (!s) return;
+    const dx = e.touches[0].clientX - s.x;
+    const dy = e.touches[0].clientY - s.y;
+    if (s.lock === null) {
+      if (Math.abs(dx) < 8 && Math.abs(dy) < 8) return;
+      s.lock = Math.abs(dx) > Math.abs(dy);
+    }
+    if (!s.lock) {
+      s.tr.style.transform = "";
+      swipe.current = null;
+      return;
+    }
+    s.dx = Math.max(-120, Math.min(120, dx));
+    const fuerza = Math.min(38, Math.abs(s.dx) / 2.5);
+    s.tr.style.transform = `translateX(${s.dx}px)`;
+    s.tr.style.background = `color-mix(in srgb, var(${s.dx > 0 ? "--success" : "--warn"}) ${fuerza}%, var(--surface))`;
+    const pasa = Math.abs(s.dx) >= 84;
+    if (pasa && !s.pasado) vibrar("toque");
+    s.pasado = pasa;
+  }
+
+  function swipeEnd() {
+    const s = swipe.current;
+    swipe.current = null;
+    if (!s) return;
+    s.tr.style.transition = "transform 0.2s ease, background 0.2s ease";
+    s.tr.style.transform = "";
+    s.tr.style.background = "";
+    if (!s.pasado) return;
+    const c = clientes.find((x) => x.id === s.id);
+    if (!c) return;
+    if (s.dx > 0) {
+      if (c.calificado) notify(`${c.nombre} ya está calificado`, "info");
+      else openQualify(c);
+    } else {
+      toggleInactivo(c);
+    }
+  }
+
   async function toggleInactivo(c: Cliente) {
+    vibrar("toque");
     await supabase.from("clientes").update({ inactivo: !c.inactivo }).eq("id", c.id);
     notify(c.inactivo ? `${c.nombre} reactivado` : `${c.nombre} marcado como inactivo`);
     refreshAll();
@@ -524,6 +581,9 @@ export default function ClientesPage() {
           )}
         </div>
 
+        <p className="border-t border-line px-4 py-2 text-[12px] text-ink-faint md:hidden">
+          Deslizá un nombre a la derecha para calificar, o a la izquierda para pasarlo a inactivo.
+        </p>
         <div className="overflow-x-auto border-t border-line">
           <table className="w-full text-[13px]">
             <thead>
@@ -551,7 +611,12 @@ export default function ClientesPage() {
                 <Th></Th>
               </tr>
             </thead>
-            <tbody>
+            <tbody
+              onTouchStart={swipeStart}
+              onTouchMove={swipeMove}
+              onTouchEnd={swipeEnd}
+              onTouchCancel={swipeEnd}
+            >
               {loading ? (
                 <TableRowsSkeleton cols={11} />
               ) : clientes.length === 0 && !hayFiltros && stats.total === 0 ? (
@@ -572,7 +637,7 @@ export default function ClientesPage() {
                 </tr>
               ) : (
                 clientes.map((c) => (
-                  <tr key={c.id} className="border-t border-line hover:bg-surface-2">
+                  <tr key={c.id} data-cid={c.id} className="border-t border-line hover:bg-surface-2">
                     <Td>
                       <input
                         type="checkbox"
@@ -581,7 +646,7 @@ export default function ClientesPage() {
                         className="h-4 w-4 accent-accent"
                       />
                     </Td>
-                    <Td className="font-semibold">{c.nombre}</Td>
+                    <Td swipe className="font-semibold">{c.nombre}</Td>
                     <Td>{c.telefono || "—"}</Td>
                     <Td>{c.email || "—"}</Td>
                     <Td>{fmtDate(c.fecha)}</Td>
@@ -861,6 +926,10 @@ function Th({ children }: { children?: React.ReactNode }) {
   return <th className="whitespace-nowrap px-3.5 py-2.5 text-left font-semibold">{children}</th>;
 }
 
-function Td({ children, className = "" }: { children: React.ReactNode; className?: string }) {
-  return <td className={`whitespace-nowrap px-3.5 py-2.5 align-middle ${className}`}>{children}</td>;
+function Td({ children, className = "", swipe }: { children: React.ReactNode; className?: string; swipe?: boolean }) {
+  return (
+    <td data-swipe={swipe || undefined} className={`whitespace-nowrap px-3.5 py-2.5 align-middle ${className}`}>
+      {children}
+    </td>
+  );
 }
