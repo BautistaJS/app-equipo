@@ -11,6 +11,8 @@ export function destinoNotificacion(n: Pick<Notificacion, "tipo" | "cliente_id">
     case "celebracion":
     case "aplauso":
       return { href: "/dashboard/equipo", etiqueta: "Ver en Equipo" };
+    case "pulso_diario":
+      return { href: "/dashboard", etiqueta: "Responder" };
     default:
       return { href: "/dashboard", etiqueta: "Ir al Resumen" };
   }

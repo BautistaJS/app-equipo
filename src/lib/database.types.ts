@@ -125,12 +125,20 @@ export type TeamClienteRow = {
 export type Notificacion = {
   id: string;
   owner_id: string;
-  tipo: "cliente_viejo" | "admin" | "inactividad" | "celebracion" | "racha_riesgo" | "seguimiento_cliente" | "resumen_diario" | "aplauso";
+  tipo: "cliente_viejo" | "admin" | "inactividad" | "celebracion" | "racha_riesgo" | "seguimiento_cliente" | "resumen_diario" | "aplauso" | "pulso_diario";
   titulo: string;
   cuerpo: string;
   cliente_id: string | null;
   from_nombre: string | null;
   leido: boolean;
+  created_at: string;
+};
+
+export type PulsoDiario = {
+  id: string;
+  owner_id: string;
+  fecha: string;
+  emoji: "🔥" | "😅" | "😴";
   created_at: string;
 };
 
@@ -455,6 +463,11 @@ export type Database = {
         Partial<MetaEquipo> & { mes: string; tipo: string; objetivo: number; created_by: string },
         Partial<MetaEquipo>
       >;
+      pulso_diario: TableDef<
+        PulsoDiario,
+        Partial<PulsoDiario> & { owner_id: string; fecha: string; emoji: string },
+        Partial<PulsoDiario>
+      >;
       metas_puntuales: TableDef<
         MetaPuntual,
         Partial<MetaPuntual> & { titulo: string; objetivo: number; created_by: string },
@@ -599,6 +612,14 @@ export type Database = {
       aplaudir: {
         Args: { p_destino: string; p_emoji: string; p_contexto: string };
         Returns: string | null;
+      };
+      scan_aniversarios_cron: {
+        Args: { p_secret: string };
+        Returns: { owner_id: string; titulo: string; cuerpo: string }[];
+      };
+      scan_pulso_diario_cron: {
+        Args: { p_secret: string };
+        Returns: { owner_id: string; titulo: string; cuerpo: string }[];
       };
       get_push_subscriptions_de: {
         Args: { p_destino: string };

@@ -48,6 +48,7 @@ import SectionCover from "@/components/section-cover";
 import PrimerosPasos from "@/components/primeros-pasos";
 import { loadCache, saveCache } from "@/lib/local-cache";
 import DesafioSemanal from "@/components/desafio-semanal";
+import PulsoDiario from "@/components/pulso-diario";
 import DesafioRankings from "@/components/desafio-rankings";
 
 const DIAS_CLIENTE_VIEJO = 45;
@@ -554,6 +555,8 @@ export default function ResumenPage() {
       ) : (
         <>
           {userId && <PrimerosPasos userId={userId} tieneClientes={clientes.length > 0} />}
+
+          {userId && <PulsoDiario userId={userId} />}
 
           <DesafioSemanal />
 

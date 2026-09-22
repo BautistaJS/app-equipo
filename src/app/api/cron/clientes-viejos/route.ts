@@ -136,22 +136,30 @@ export async function GET(req: Request) {
     { data: inactivos, error: e2 },
     { data: seguimiento, error: e3 },
     { data: resumenDiario, error: e4 },
+    { data: aniversarios, error: e5 },
+    { data: pulsoDiario, error: e6 },
   ] = await Promise.all([
     supabase.rpc("scan_clientes_viejos_cron", { p_secret: secret }),
     supabase.rpc("scan_inactivos_cron", { p_secret: secret }),
     supabase.rpc("scan_seguimiento_cliente_cron", { p_secret: secret }),
     supabase.rpc("scan_resumen_diario_cron", { p_secret: secret }),
+    supabase.rpc("scan_aniversarios_cron", { p_secret: secret }),
+    supabase.rpc("scan_pulso_diario_cron", { p_secret: secret }),
   ]);
   if (e1) return NextResponse.json({ error: e1.message }, { status: 500 });
   if (e2) return NextResponse.json({ error: e2.message }, { status: 500 });
   if (e3) return NextResponse.json({ error: e3.message }, { status: 500 });
   if (e4) return NextResponse.json({ error: e4.message }, { status: 500 });
+  if (e5) return NextResponse.json({ error: e5.message }, { status: 500 });
+  if (e6) return NextResponse.json({ error: e6.message }, { status: 500 });
 
-  const [enviadosViejos, enviadosInactivos, enviadosSeguimiento, enviadosResumen] = await Promise.all([
+  const [enviadosViejos, enviadosInactivos, enviadosSeguimiento, enviadosResumen, enviadosAniversarios, enviadosPulso] = await Promise.all([
     sendPush(supabase, secret, clientesViejos ?? [], "/dashboard/clientes"),
     sendPush(supabase, secret, inactivos ?? []),
     sendPush(supabase, secret, seguimiento ?? [], "/dashboard/clientes"),
     sendPush(supabase, secret, resumenDiario ?? []),
+    sendPush(supabase, secret, aniversarios ?? [], "/dashboard/equipo"),
+    sendPush(supabase, secret, pulsoDiario ?? []),
   ]);
 
   let exness: Record<string, unknown>;
@@ -166,6 +174,8 @@ export async function GET(req: Request) {
     inactivos: { avisos: inactivos?.length ?? 0, enviados: enviadosInactivos },
     seguimiento: { avisos: seguimiento?.length ?? 0, enviados: enviadosSeguimiento },
     resumen_diario: { avisos: resumenDiario?.length ?? 0, enviados: enviadosResumen },
+    aniversarios: { avisos: aniversarios?.length ?? 0, enviados: enviadosAniversarios },
+    pulso_diario: { avisos: pulsoDiario?.length ?? 0, enviados: enviadosPulso },
     exness,
   });
 }
