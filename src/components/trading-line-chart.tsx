@@ -2,6 +2,7 @@
 
 import { useId, useRef, useState } from "react";
 import { fmtCompact, fmtMoney } from "@/lib/utils";
+import ScrollFade from "@/components/scroll-fade";
 
 type Point = { label: string; ingreso: number };
 type XY = { x: number; y: number };
@@ -87,7 +88,7 @@ export default function TradingLineChart({ data }: { data: Point[] }) {
   const variacion = active && prev && prev.ingreso !== 0 ? ((active.ingreso - prev.ingreso) / Math.abs(prev.ingreso)) * 100 : null;
 
   return (
-    <div className="overflow-x-auto">
+    <ScrollFade>
       <div className="relative inline-block">
         <svg
           ref={svgRef}
@@ -234,6 +235,6 @@ export default function TradingLineChart({ data }: { data: Point[] }) {
           </div>
         )}
       </div>
-    </div>
+    </ScrollFade>
   );
 }

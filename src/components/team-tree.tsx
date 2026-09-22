@@ -2,6 +2,7 @@ import type { TeamCommissionRow } from "@/lib/database.types";
 import Avatar from "@/components/avatar";
 import ProfileLink from "@/components/profile-link";
 import EmptyState from "@/components/empty-state";
+import ScrollFade from "@/components/scroll-fade";
 import { fmtMoney } from "@/lib/utils";
 
 type Node = TeamCommissionRow & { children: Node[] };
@@ -71,7 +72,7 @@ function TreeMap({ tree, avatars, rootNombre, rootAvatar }: { tree: Node[]; avat
   const cy = (y: number) => PAD_TOP + y * ROW_H;
 
   return (
-    <div className="overflow-x-auto">
+    <ScrollFade>
       <div className="relative" style={{ width, height }}>
         <svg width={width} height={height} className="absolute inset-0" aria-hidden="true">
           {posiciones.map((p) => {
@@ -112,7 +113,7 @@ function TreeMap({ tree, avatars, rootNombre, rootAvatar }: { tree: Node[]; avat
           </ProfileLink>
         ))}
       </div>
-    </div>
+    </ScrollFade>
   );
 }
 

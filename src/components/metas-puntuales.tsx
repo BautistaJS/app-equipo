@@ -9,6 +9,7 @@ import Avatar from "@/components/avatar";
 import ProfileLink from "@/components/profile-link";
 import { fmtDate } from "@/lib/utils";
 import { fireConfetti } from "@/lib/confetti";
+import { celebrarAporteMeta } from "@/lib/celebrations";
 
 type Miembro = Pick<Profile, "id" | "nombre" | "avatar_url">;
 
@@ -89,12 +90,14 @@ export default function MetasPuntuales({ me, miembros }: { me: Profile; miembros
       return;
     }
     setCantidades({ ...cantidades, [m.id]: "" });
-    if (antes < m.objetivo && antes + cantidad >= m.objetivo) {
+    const completada = antes < m.objetivo && antes + cantidad >= m.objetivo;
+    if (completada) {
       fireConfetti();
       notify(`¡Meta cumplida: ${m.titulo}! 🎉`);
     } else {
       notify(`Sumaste ${cantidad} a ${m.titulo}`);
     }
+    celebrarAporteMeta(me.nombre, cantidad, m.titulo, m.emoji, completada);
     cargar();
   }
 

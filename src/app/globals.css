@@ -706,6 +706,103 @@ button:not(:disabled):active {
   }
 }
 
+/* Degradé en los bordes de contenedores con scroll horizontal (tablas, tiras). */
+.scroll-fade-wrap {
+  position: relative;
+}
+.scroll-fade-edge {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  width: 28px;
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity 0.2s ease;
+  z-index: 2;
+}
+.scroll-fade-left {
+  left: 0;
+  background: linear-gradient(to right, var(--surface), transparent);
+}
+.scroll-fade-right {
+  right: 0;
+  background: linear-gradient(to left, var(--surface), transparent);
+}
+.scroll-fade-edge.is-on {
+  opacity: 1;
+}
+
+/* Tira de KPIs: grilla en escritorio, carrusel con snap + puntitos en mobile. */
+.kpi-carousel {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
+  gap: 0.75rem;
+}
+.kpi-carousel-dots {
+  display: none;
+}
+@media (max-width: 639px) {
+  .kpi-carousel {
+    display: flex;
+    overflow-x: auto;
+    scroll-snap-type: x mandatory;
+    margin: 0 -1rem;
+    padding: 0 1rem 0.25rem;
+  }
+  .kpi-carousel-item {
+    flex: none;
+    width: 178px;
+    scroll-snap-align: center;
+  }
+  .kpi-carousel-dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 0.6rem;
+  }
+}
+.kpi-carousel-dot {
+  height: 6px;
+  width: 6px;
+  border-radius: 999px;
+  background: var(--line);
+  transition: background 0.15s ease, width 0.15s ease;
+}
+.kpi-carousel-dot.is-on {
+  width: 16px;
+  background: var(--accent);
+}
+
+/* Selector de mes deslizable con snap (tira de chips). */
+.month-strip {
+  display: flex;
+  gap: 6px;
+  overflow-x: auto;
+  scroll-snap-type: x proximity;
+  padding: 2px 1px;
+  max-width: 100%;
+}
+.month-strip-chip {
+  flex: none;
+  scroll-snap-align: center;
+  padding: 0.4rem 0.85rem;
+  border-radius: 999px;
+  font-size: 12.5px;
+  font-weight: 600;
+  text-transform: capitalize;
+  color: var(--ink-soft);
+  background: var(--surface-2);
+  border: 1px solid transparent;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+.month-strip-chip.is-active {
+  background: var(--accent);
+  color: #fff;
+}
+.month-strip-chip:hover:not(.is-active) {
+  background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
+}
+
 /* Portada de sección (usa el --accent de cada .theme-*). */
 .section-cover {
   position: relative;

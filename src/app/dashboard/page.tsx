@@ -34,6 +34,7 @@ import {
   streakBadge,
 } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
+import KpiCarousel from "@/components/kpi-carousel";
 import TradingLineChart from "@/components/trading-line-chart";
 import Avatar from "@/components/avatar";
 import { PageSkeleton } from "@/components/skeleton";
@@ -394,7 +395,7 @@ export default function ResumenPage() {
       return {
         emoji: "⚠️",
         texto: `${clientesViejos.length} cliente${clientesViejos.length === 1 ? "" : "s"} lleva${clientesViejos.length === 1 ? "" : "n"} más de ${DIAS_CLIENTE_VIEJO} días sin calificar. Un mensaje hoy puede destrabarlos.`,
-        href: "/dashboard/clientes",
+        href: "/dashboard/clientes?viejos=1",
         cta: "Ver",
       };
     }
@@ -599,7 +600,7 @@ export default function ResumenPage() {
             </div>
           )}
 
-          <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
+          <KpiCarousel className="mb-5">
             <KpiTile
               label="Ingresos del mes"
               value={"$" + fmtMoney(ingresoTotalMes)}
@@ -639,7 +640,7 @@ export default function ResumenPage() {
               value={sinCalificar}
               delta="Total, todos los meses"
             />
-          </div>
+          </KpiCarousel>
 
           {rachas.some((r) => r.streak > 0) && (
             <div className="mb-5 rounded-xl border border-line bg-surface px-4 py-3 shadow-[var(--shadow)]">

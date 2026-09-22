@@ -12,6 +12,7 @@ import { commissionForFondeo, currentMonthKey, fmtDate, fmtMoney, monthKey, mont
 import { Users, Pencil, RotateCcw, CheckCircle2, Trash2, PauseCircle, PlayCircle } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
+import KpiCarousel from "@/components/kpi-carousel";
 import Modal from "@/components/modal";
 import UndoToast from "@/components/undo-toast";
 import { useToast } from "@/components/toast-provider";
@@ -28,6 +29,7 @@ import { celebrarClienteCalificado, celebrarClienteNuevo } from "@/lib/celebrati
 import { loadCache, saveCache } from "@/lib/local-cache";
 import DrawCheck from "@/components/draw-check";
 import SelloCalificado from "@/components/sello-calificado";
+import ScrollFade from "@/components/scroll-fade";
 import ImportExcel from "./import-excel";
 
 type EstadoFiltro = "todos" | "nuevo" | "calificado";
@@ -54,7 +56,8 @@ export default function ClientesPage() {
   const [stats, setStats] = useState<ClientesStats>(() => cacheInicial?.stats ?? { total: 0, nuevos: 0, calificados: 0, comisionMes: 0 });
   const [fechas, setFechas] = useState<(string | null)[]>(() => cacheInicial?.fechas ?? []);
 
-  const [estado, setEstado] = useState<EstadoFiltro>("todos");
+  const [estado, setEstado] = useState<EstadoFiltro>(searchParams.get("viejos") === "1" ? "nuevo" : "todos");
+  const [soloViejos, setSoloViejos] = useState(searchParams.get("viejos") === "1");
   const [mesFiltro, setMesFiltro] = useState("todos");
   const [busquedaInput, setBusquedaInput] = useState(searchParams.get("q") ?? "");
   const [busqueda, setBusqueda] = useState(searchParams.get("q") ?? "");
@@ -95,6 +98,10 @@ export default function ClientesPage() {
       const start = `${mesFiltro}-01`;
       const end = new Date(fy, fm, 1).toISOString().slice(0, 10);
       query = query.gte("fecha", start).lt("fecha", end);
+    }
+    if (soloViejos) {
+      const umbral = new Date(Date.now() - 45 * 24 * 60 * 60 * 1000).toISOString().slice(0, 10);
+      query = query.eq("inactivo", false).lt("fecha", umbral);
     }
     const q = busqueda.trim().replace(/[%,]/g, "");
     if (q) query = query.or(`nombre.ilike.%${q}%,cuenta.ilike.%${q}%,email.ilike.%${q}%`);
@@ -473,7 +480,12 @@ export default function ClientesPage() {
   const mk = currentMonthKey();
   const totalPages = Math.max(1, Math.ceil(totalCount / PAGE_SIZE));
   const tasa = stats.total ? Math.round((stats.calificados / stats.total) * 100) : 0;
-  const hayFiltros = estado !== "todos" || mesFiltro !== "todos" || busqueda.trim() !== "";
+  const hayFiltros = estado !== "todos" || mesFiltro !== "todos" || busqueda.trim() !== "" || soloViejos;
+
+  function quitarFiltroViejos() {
+    setSoloViejos(false);
+    setEstado("todos");
+  }
 
   return (
     <section className="animate-in theme-clientes">
@@ -497,6 +509,15 @@ export default function ClientesPage() {
           </>
         }
       />
+
+      {soloViejos && (
+        <div className="mb-5 flex items-center gap-2 rounded-xl border border-line bg-warn-soft px-4 py-2.5 text-[13px] text-warn">
+          <span>⚠️ Mostrando solo clientes con más de 45 días sin calificar.</span>
+          <button onClick={quitarFiltroViejos} className="flex-none font-semibold underline">
+            Quitar filtro
+          </button>
+        </div>
+      )}
 
       {queuedCount > 0 && (
         <div className="mb-5 flex items-center gap-2 rounded-xl border border-line bg-warn-soft px-4 py-2.5 text-[13px] text-warn">
@@ -581,13 +602,13 @@ export default function ClientesPage() {
         </div>
       </form>
 
-      <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
+      <KpiCarousel className="mb-5">
         <KpiTile label="Total clientes" value={stats.total} />
         <KpiTile label="Sin calificar" value={stats.nuevos} />
         <KpiTile label="Calificados" value={stats.calificados} />
         <KpiTile label="Tasa de calificación" value={tasa + "%"} />
         <KpiTile label="Comisión del mes" value={"US$" + fmtMoney(stats.comisionMes)} delta={monthLabel(mk)} />
-      </div>
+      </KpiCarousel>
 
       {fechas.length > 0 && (
         <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
@@ -602,7 +623,10 @@ export default function ClientesPage() {
             {(["todos", "nuevo", "calificado"] as EstadoFiltro[]).map((v) => (
               <button
                 key={v}
-                onClick={() => setEstado(v)}
+                onClick={() => {
+                  setEstado(v);
+                  setSoloViejos(false);
+                }}
                 className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
                   estado === v ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
                 }`}
@@ -613,7 +637,10 @@ export default function ClientesPage() {
           </div>
           <select
             value={mesFiltro}
-            onChange={(e) => setMesFiltro(e.target.value)}
+            onChange={(e) => {
+              setMesFiltro(e.target.value);
+              setSoloViejos(false);
+            }}
             disabled={estado === "nuevo"}
             title={estado === "nuevo" ? "Sin calificar se muestra siempre para todos los meses" : ""}
             className="input w-auto disabled:opacity-45"
@@ -636,7 +663,10 @@ export default function ClientesPage() {
           </select>
           <input
             value={busquedaInput}
-            onChange={(e) => setBusquedaInput(e.target.value)}
+            onChange={(e) => {
+              setBusquedaInput(e.target.value);
+              setSoloViejos(false);
+            }}
             placeholder="Buscar nombre, cuenta o email…"
             className="input min-w-[180px] flex-1"
           />
@@ -650,7 +680,7 @@ export default function ClientesPage() {
         <p className="border-t border-line px-4 py-2 text-[12px] text-ink-faint md:hidden">
           Deslizá un nombre a la derecha para calificar, o a la izquierda para pasarlo a inactivo.
         </p>
-        <div className="overflow-x-auto border-t border-line">
+        <ScrollFade innerClassName="border-t border-line">
           <table className="zebra w-full text-[13px]">
             <thead>
               <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
@@ -798,7 +828,7 @@ export default function ClientesPage() {
               )}
             </tbody>
           </table>
-        </div>
+        </ScrollFade>
 
         {totalCount > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-[18px] py-3 text-[13px] text-ink-soft">

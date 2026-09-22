@@ -25,6 +25,7 @@ import {
   monthLabel,
 } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
+import KpiCarousel from "@/components/kpi-carousel";
 import LoadingSpinner from "@/components/loading-spinner";
 import { PageSkeleton } from "@/components/skeleton";
 import TeamTree from "@/components/team-tree";
@@ -46,6 +47,7 @@ import { BADGE_ICONS } from "@/components/badges";
 import Podio from "@/components/podio";
 import NivelEmblem from "@/components/nivel-emblem";
 import { nivelEquipoForPuntos, nivelEstilo, nivelForPuntos } from "@/lib/niveles";
+import ScrollFade from "@/components/scroll-fade";
 
 export default function EquipoPage() {
   const supabase = createClient();
@@ -392,7 +394,7 @@ export default function EquipoPage() {
         <PageSkeleton />
       ) : (
         <>
-          <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
+          <KpiCarousel className="mb-5">
             <KpiTile
               label="Comisión indirecta (mes)"
               value={"US$" + fmtMoney(totalIndirecto)}
@@ -403,7 +405,7 @@ export default function EquipoPage() {
               label="Calificados de tu red (mes)"
               value={rows.reduce((s, r) => s + r.qualified_count, 0)}
             />
-          </div>
+          </KpiCarousel>
 
           {!me?.is_admin && metasConProgreso.length === 0 ? (
             <div className="mb-5 flex justify-end">
@@ -799,7 +801,7 @@ export default function EquipoPage() {
                 invitó
               </div>
             </div>
-            <div className="overflow-x-auto border-t border-line">
+            <ScrollFade innerClassName="border-t border-line">
               <table className="w-full text-[13px]">
                 <thead>
                   <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
@@ -838,7 +840,7 @@ export default function EquipoPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollFade>
           </div>
 
           <div className="mt-4 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
@@ -880,7 +882,7 @@ export default function EquipoPage() {
               </p>
             ) : (
               <>
-                <div className="hidden overflow-x-auto border-t border-line sm:block">
+                <ScrollFade className="hidden sm:block" innerClassName="border-t border-line">
                   <table className="w-full text-[13px]">
                     <thead>
                       <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
@@ -921,7 +923,7 @@ export default function EquipoPage() {
                       ))}
                     </tbody>
                   </table>
-                </div>
+                </ScrollFade>
 
                 <div className="flex flex-col gap-2 border-t border-line p-[18px] sm:hidden">
                   {teamClientesVisibles.map((c) => (

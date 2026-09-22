@@ -6,12 +6,14 @@ import { createClient } from "@/lib/supabase/client";
 import type { Finanza, HistoricoMensual, Ingreso } from "@/lib/database.types";
 import { fmtMoney, fmtMoneySigned, monthKey, monthLabelShort } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
+import KpiCarousel from "@/components/kpi-carousel";
 import Modal from "@/components/modal";
 import { PageSkeleton } from "@/components/skeleton";
 import Tooltip from "@/components/tooltip";
 import TradingLineChart from "@/components/trading-line-chart";
 import SectionIntro from "@/components/section-intro";
 import SectionCover from "@/components/section-cover";
+import ScrollFade from "@/components/scroll-fade";
 import { Pencil, TrendingUp } from "lucide-react";
 import ImportRendimiento from "./import-excel";
 import ExportPdf from "./export-pdf";
@@ -247,7 +249,7 @@ export default function RendimientoAnualPage() {
             <h3 className="mb-3 text-[15px] font-semibold">
               Resultados generales <span className="font-normal text-ink-faint">— todos los años</span>
             </h3>
-            <div className="grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
+            <KpiCarousel>
               <KpiTile label="Ingreso total" value={"$" + fmtMoney(totalIngresoGeneral)} />
               <KpiTile label="Gastos" value={"$" + fmtMoney(totalGastosGeneral)} />
               <KpiTile label="Ahorro" value={"$" + fmtMoney(totalAhorrosGeneral)} />
@@ -256,12 +258,12 @@ export default function RendimientoAnualPage() {
                 value={fmtMoneySigned(saldoGeneral)}
                 delta={saldoGeneral >= 0 ? "Positivo" : "Negativo"}
               />
-            </div>
+            </KpiCarousel>
           </div>
 
           <h3 className="mb-3 font-display text-[18px] font-semibold">Resultados {year}</h3>
 
-          <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
+          <KpiCarousel className="mb-5">
             <KpiTile label={`Ingreso total ${year}`} value={"$" + fmtMoney(totalIngreso)} />
             <KpiTile label={`Gastos ${year}`} value={"$" + fmtMoney(totalGastos)} />
             <KpiTile label={`Ahorro ${year}`} value={"$" + fmtMoney(totalAhorros)} />
@@ -270,7 +272,7 @@ export default function RendimientoAnualPage() {
               value={fmtMoneySigned(saldo)}
               delta={saldo >= 0 ? "Positivo" : "Negativo"}
             />
-          </div>
+          </KpiCarousel>
 
           <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
             <h3 className="mb-3 text-[15px] font-semibold">Progreso del ingreso por mes</h3>
@@ -286,7 +288,7 @@ export default function RendimientoAnualPage() {
                 importado acá para completar el histórico.
               </div>
             </div>
-            <div className="hidden overflow-x-auto border-t border-line sm:block">
+            <ScrollFade className="hidden sm:block" innerClassName="border-t border-line">
               <table className="w-full text-[13px]">
                 <thead>
                   <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
@@ -331,7 +333,7 @@ export default function RendimientoAnualPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollFade>
 
             <div className="flex flex-col gap-2 border-t border-line p-[18px] sm:hidden">
               {filas.map((f) => (

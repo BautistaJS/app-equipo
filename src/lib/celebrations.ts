@@ -208,6 +208,32 @@ export async function celebrarSubidaNivel(ownerNombre: string, nivelNombre: stri
   }
 }
 
+/** Push al sumar puntos a una meta puntual — felicita mencionando la meta y lo aportado. */
+export async function celebrarAporteMeta(
+  personaNombre: string,
+  cantidad: number,
+  metaTitulo: string,
+  metaEmoji: string,
+  completada: boolean,
+) {
+  try {
+    await fetch("/api/push/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scope: "celebracion",
+        titulo: completada ? `${metaEmoji} ¡Meta cumplida!` : `${metaEmoji} ¡Felicidades ${personaNombre}!`,
+        cuerpo: completada
+          ? `${personaNombre} llegó a la meta "${metaTitulo}" — ¡a festejar! 🎉`
+          : `${personaNombre} sumó ${cantidad} a "${metaTitulo}"!! Se viene lo mejor 🚀`,
+        url: "/dashboard",
+      }),
+    });
+  } catch {
+    // Si falla el push, el aporte ya quedó guardado igual.
+  }
+}
+
 export function onNivelCelebration(
   cb: (payload: { ownerNombre: string; nivelNombre: string; nivelIcon: string; ownerId: string | null }) => void,
 ) {

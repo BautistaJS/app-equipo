@@ -2,6 +2,7 @@
 
 import { useMemo, useState } from "react";
 import { fmtDate } from "@/lib/utils";
+import ScrollFade from "@/components/scroll-fade";
 
 const DIA_MS = 24 * 60 * 60 * 1000;
 
@@ -54,7 +55,7 @@ export default function ActivityHeatmap({ dates, weeks = 14 }: { dates: (string 
 
   return (
     <div className="relative">
-      <div className="flex gap-[3px] overflow-x-auto pb-1">
+      <ScrollFade innerClassName="flex gap-[3px] pb-1">
         {cols.map((col, i) => (
           <div key={i} className="flex flex-col gap-[3px]">
             {col.map((c) => (
@@ -68,7 +69,7 @@ export default function ActivityHeatmap({ dates, weeks = 14 }: { dates: (string 
             ))}
           </div>
         ))}
-      </div>
+      </ScrollFade>
       <div className="mt-2 flex items-center justify-between text-[11px] text-ink-faint">
         <span>
           {hoverCell

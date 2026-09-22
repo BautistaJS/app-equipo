@@ -3,6 +3,8 @@
 import { loadCache, saveCache } from "@/lib/local-cache";
 import { useRefreshEvent } from "@/lib/use-refresh-event";
 import SectionCover from "@/components/section-cover";
+import ScrollFade from "@/components/scroll-fade";
+import MonthStrip from "@/components/month-strip";
 import DensityToggle from "@/components/density-toggle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
@@ -11,6 +13,7 @@ import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLa
 import { Wallet, Trash2, Pencil, GripVertical } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
+import KpiCarousel from "@/components/kpi-carousel";
 import Modal from "@/components/modal";
 import Tooltip from "@/components/tooltip";
 import EmptyState from "@/components/empty-state";
@@ -544,7 +547,7 @@ export default function FinanzasPage() {
               </button>
             </div>
           </form>
-          <div className="overflow-x-auto border-t border-line">
+          <ScrollFade innerClassName="border-t border-line">
             <table className="zebra w-full text-[13px]">
               <thead>
                 <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
@@ -588,7 +591,7 @@ export default function FinanzasPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </ScrollFade>
         </div>
 
         <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
@@ -633,7 +636,7 @@ export default function FinanzasPage() {
               </button>
             </div>
           </form>
-          <div className="overflow-x-auto border-t border-line">
+          <ScrollFade innerClassName="border-t border-line">
             <table className="zebra w-full text-[13px]">
               <thead>
                 <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
@@ -671,7 +674,7 @@ export default function FinanzasPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </ScrollFade>
         </div>
       </div>
 
@@ -683,12 +686,7 @@ export default function FinanzasPage() {
               Todo el equipo, por nombre de cuenta. Solo se comparte ingreso (spread + CPA), no gastos.
             </div>
           </div>
-          <input
-            type="month"
-            value={equipoMes}
-            onChange={(e) => setEquipoMes(e.target.value)}
-            className="input w-auto"
-          />
+          <MonthStrip value={equipoMes} onChange={setEquipoMes} className="w-full sm:w-auto sm:max-w-[280px]" />
         </div>
 
         {equipoRanking.length === 0 ? (
@@ -697,7 +695,7 @@ export default function FinanzasPage() {
           </p>
         ) : (
           <>
-            <div className="hidden overflow-x-auto border-t border-line sm:block">
+            <ScrollFade className="hidden sm:block" innerClassName="border-t border-line">
               <table className="zebra w-full text-[13px]">
                 <thead>
                   <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
@@ -726,7 +724,7 @@ export default function FinanzasPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollFade>
 
             <div className="flex flex-col gap-2 border-t border-line p-[18px] sm:hidden">
               {equipoRanking.map((r, idx) => (
@@ -766,7 +764,7 @@ export default function FinanzasPage() {
           </div>
         ) : (
           <>
-            <div className="hidden overflow-x-auto border-t border-line sm:block">
+            <ScrollFade className="hidden sm:block" innerClassName="border-t border-line">
               <table className="zebra w-full text-[13px]">
                 <thead>
                   <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
@@ -797,7 +795,7 @@ export default function FinanzasPage() {
                   ))}
                 </tbody>
               </table>
-            </div>
+            </ScrollFade>
 
             <div className="flex flex-col gap-2 border-t border-line p-[18px] sm:hidden">
               {ranking.map((r, idx) => (
@@ -895,12 +893,12 @@ export default function FinanzasPage() {
         </div>
       </form>
 
-      <div className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(178px,1fr))] gap-3">
+      <KpiCarousel className="mb-5">
         <KpiTile label="Total gastos" value={"$" + fmtMoney(totalPorTipo("gasto"))} />
         <KpiTile label="Total ahorros" value={"$" + fmtMoney(totalPorTipo("ahorro"))} />
         <KpiTile label="Total inversión" value={"$" + fmtMoney(totalPorTipo("inversion"))} />
         <KpiTile label="Total sueños" value={"$" + fmtMoney(totalPorTipo("sueno"))} />
-      </div>
+      </KpiCarousel>
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">Metas de ahorro</h3>
@@ -1069,7 +1067,7 @@ export default function FinanzasPage() {
               </button>
             </div>
           )}
-          <div className="overflow-x-auto border-t border-line">
+          <ScrollFade innerClassName="border-t border-line">
             <table className="zebra w-full text-[13px]">
               <thead>
                 <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
@@ -1129,7 +1127,7 @@ export default function FinanzasPage() {
                 )}
               </tbody>
             </table>
-          </div>
+          </ScrollFade>
         </div>
 
         <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">

@@ -24,6 +24,7 @@ export default function SectionCover({
   footer?: React.ReactNode;
 }) {
   const ref = useRef<HTMLDivElement>(null);
+  const watermarkRef = useRef<SVGSVGElement>(null);
   const [compacta, setCompacta] = useState(false);
 
   useEffect(() => {
@@ -37,6 +38,21 @@ export default function SectionCover({
     return () => obs.disconnect();
   }, []);
 
+  // Profundidad sutil: el ícono de fondo se mueve más lento que el resto al scrollear.
+  useEffect(() => {
+    const el = ref.current;
+    const wm = watermarkRef.current;
+    if (!el || !wm) return;
+    function update() {
+      if (!el || !wm) return;
+      const top = el.getBoundingClientRect().top;
+      wm.style.transform = `translateY(${top * -0.06}px)`;
+    }
+    update();
+    window.addEventListener("scroll", update, { passive: true });
+    return () => window.removeEventListener("scroll", update);
+  }, []);
+
   const textoMini = miniTitle ?? (typeof title === "string" ? title : "");
 
   return (
@@ -48,7 +64,7 @@ export default function SectionCover({
         </div>
       </div>
       <div ref={ref} className="section-cover firma borde-trazo mb-6">
-        <Icon aria-hidden="true" className="section-cover-watermark" strokeWidth={1.5} />
+        <Icon ref={watermarkRef} aria-hidden="true" className="section-cover-watermark" strokeWidth={1.5} />
         <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex min-w-0 items-center gap-3.5">
             <span className="section-cover-badge">
