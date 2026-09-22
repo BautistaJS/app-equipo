@@ -77,13 +77,19 @@ export function playNotifSound() {
   ]);
 }
 
-/** Cliente calificado: dos "plinks" rápidos y un remate brillante, como una caja registradora suave. */
+/** Cliente calificado: caja registradora — golpe metálico ("cha"), timbre brillante que sostiene ("ching") y monedas — en la misma familia (La mayor) que el resto de los sonidos de marca. */
 export function playCalificado() {
   tocar([
-    { f: 1318.5, t: 0, d: 0.12, v: 0.13 },
-    { f: 1760, t: 0.08, d: 0.14, v: 0.13 },
-    { f: 2217.5, t: 0.17, d: 0.5, v: 0.12 },
-    { f: 4435, t: 0.17, d: 0.32, v: 0.03 },
+    // "cha": golpe metálico — dos frecuencias muy cercanas laten como una campana
+    { f: 1760, t: 0, d: 0.14, v: 0.15, tipo: "triangle" },
+    { f: 1774, t: 0, d: 0.14, v: 0.1, tipo: "triangle" },
+    // "ching": el timbre brillante que sostiene
+    { f: 2637, t: 0.1, d: 0.55, v: 0.14, tipo: "triangle" },
+    { f: 2652, t: 0.1, d: 0.55, v: 0.09, tipo: "triangle" },
+    // monedas: tintineo agudo ascendente
+    { f: 3520, t: 0.18, d: 0.06, v: 0.05, tipo: "square" },
+    { f: 4435, t: 0.24, d: 0.06, v: 0.045, tipo: "square" },
+    { f: 5274, t: 0.3, d: 0.09, v: 0.035, tipo: "square" },
   ]);
 }
 

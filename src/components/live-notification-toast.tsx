@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Notificacion } from "@/lib/database.types";
-import { playNotifSound } from "@/lib/sound";
+import { playCalificado, playNotifSound } from "@/lib/sound";
 import { destinoNotificacion } from "@/lib/notif-destino";
 
 const AUTO_DISMISS_MS = 7000;
@@ -34,7 +34,8 @@ export default function LiveNotificationToast({
         (payload) => {
           const n = payload.new as Notificacion;
           onNew(n);
-          playNotifSound();
+          if (n.titulo.includes("CALIFICADO")) playCalificado();
+          else playNotifSound();
           setQueue((prev) => [...prev, n]);
           setTimeout(() => {
             setQueue((prev) => prev.filter((q) => q.id !== n.id));
