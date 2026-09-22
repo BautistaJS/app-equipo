@@ -46,6 +46,7 @@ import ProfileLink from "@/components/profile-link";
 import ProgressBar from "@/components/progress-bar";
 import SectionCover from "@/components/section-cover";
 import PrimerosPasos from "@/components/primeros-pasos";
+import { loadCache, saveCache } from "@/lib/local-cache";
 import DesafioSemanal from "@/components/desafio-semanal";
 import DesafioRankings from "@/components/desafio-rankings";
 
@@ -88,6 +89,47 @@ export default function ResumenPage() {
   const online = useOnlinePresence();
   const frase = useMemo(() => quoteOfTheDay(), []);
 
+  type ResumenCache = {
+    clientes: Cliente[];
+    finanzas: Finanza[];
+    ingresos: Ingreso[];
+    historico: HistoricoMensual[];
+    metas: Meta[];
+    equipo: TeamCommissionRow[];
+    referidos: Profile[];
+    activity: TeamActivityRow[];
+    avatarsMap: Record<string, string | null>;
+    miNombre: string | null;
+    miNombreCompleto: string | null;
+    proxEvento: EventoCalendario | null;
+    asistenciasProx: EventoAsistencia[];
+    metaPersonal: MetaPersonal | null;
+    metasEquipo: MetaEquipo[];
+    reporteMes: TeamMonthReportRow[];
+    invitadosMes: TeamInvitadosRow[];
+  };
+
+  function aplicarCacheResumen(c: ResumenCache) {
+    setClientes(c.clientes);
+    setFinanzas(c.finanzas);
+    setIngresos(c.ingresos);
+    setHistorico(c.historico);
+    setMetas(c.metas);
+    setEquipo(c.equipo);
+    setReferidos(c.referidos);
+    setActivity(c.activity);
+    setAvatarsMap(c.avatarsMap);
+    setMiNombre(c.miNombre);
+    setMiNombreCompleto(c.miNombreCompleto);
+    setProxEvento(c.proxEvento);
+    setAsistenciasProx(c.asistenciasProx);
+    setMetaPersonal(c.metaPersonal);
+    setMetasEquipo(c.metasEquipo);
+    setReporteMes(c.reporteMes);
+    setInvitadosMes(c.invitadosMes);
+    setLoading(false);
+  }
+
   async function load() {
     const {
       data: { user },
@@ -95,6 +137,11 @@ export default function ResumenPage() {
     if (!user) return;
     setUserId(user.id);
     setUmbralClienteViejo(Date.now() - DIAS_CLIENTE_VIEJO * 24 * 60 * 60 * 1000);
+
+    const cacheKey = `resumen_v1_${user.id}`;
+    const cacheInicial = loadCache<ResumenCache>(cacheKey);
+    if (cacheInicial) aplicarCacheResumen(cacheInicial);
+
     const mk = currentMonthKey();
     const [
       { data: c },
@@ -139,12 +186,12 @@ export default function ResumenPage() {
     ]);
     const prox = eventosProx?.[0] ?? null;
     setProxEvento(prox);
+    let asistProx: EventoAsistencia[] = [];
     if (prox) {
       const { data: asist } = await supabase.from("evento_asistencia").select("*").eq("evento_id", prox.id);
-      setAsistenciasProx(asist ?? []);
-    } else {
-      setAsistenciasProx([]);
+      asistProx = asist ?? [];
     }
+    setAsistenciasProx(asistProx);
     setMetaPersonal(metaPersonalData ?? null);
     setMetasEquipo(metasEquipoData ?? []);
     setReporteMes(reporteData ?? []);
@@ -157,11 +204,34 @@ export default function ResumenPage() {
     setEquipo(team ?? []);
     setReferidos(refs ?? []);
     setActivity(activityData ?? []);
-    setAvatarsMap(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
+    const avatarsMapObj = Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url]));
+    setAvatarsMap(avatarsMapObj);
     const yo = (avatarRows ?? []).find((p) => p.id === user.id);
-    setMiNombre(yo?.nombre?.split(" ")[0] ?? null);
-    setMiNombreCompleto(yo?.nombre ?? null);
+    const miNombreVal = yo?.nombre?.split(" ")[0] ?? null;
+    const miNombreCompletoVal = yo?.nombre ?? null;
+    setMiNombre(miNombreVal);
+    setMiNombreCompleto(miNombreCompletoVal);
     setLoading(false);
+
+    saveCache(cacheKey, {
+      clientes: c ?? [],
+      finanzas: f ?? [],
+      ingresos: i ?? [],
+      historico: h ?? [],
+      metas: metasData ?? [],
+      equipo: team ?? [],
+      referidos: refs ?? [],
+      activity: activityData ?? [],
+      avatarsMap: avatarsMapObj,
+      miNombre: miNombreVal,
+      miNombreCompleto: miNombreCompletoVal,
+      proxEvento: prox,
+      asistenciasProx: asistProx,
+      metaPersonal: metaPersonalData ?? null,
+      metasEquipo: metasEquipoData ?? [],
+      reporteMes: reporteData ?? [],
+      invitadosMes: invitadosData ?? [],
+    } satisfies ResumenCache);
   }
 
   useEffect(() => {

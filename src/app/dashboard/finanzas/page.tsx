@@ -1,5 +1,6 @@
 "use client";
 
+import { loadCache, saveCache } from "@/lib/local-cache";
 import { useRefreshEvent } from "@/lib/use-refresh-event";
 import SectionCover from "@/components/section-cover";
 import DensityToggle from "@/components/density-toggle";
@@ -111,12 +112,24 @@ export default function FinanzasPage() {
     moneda: "ARS" as "ARS" | "USD",
   });
 
+  type FinanzasCache = { finanzas: Finanza[]; ingresos: Ingreso[]; metas: Meta[]; userSettings: UserSettings };
+
   async function load() {
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return;
     setUserId(user.id);
+
+    const cacheKey = `finanzas_v1_${user.id}`;
+    const cacheInicial = loadCache<FinanzasCache>(cacheKey);
+    if (cacheInicial) {
+      setFinanzas(cacheInicial.finanzas);
+      setIngresos(cacheInicial.ingresos);
+      setMetas(cacheInicial.metas);
+      setUserSettings(cacheInicial.userSettings);
+      setLoading(false);
+    }
 
     const [{ data: fin }, { data: ing }, { data: settings }, { data: metasData }] = await Promise.all([
       supabase.from("finanzas").select("*").order("fecha", { ascending: false }),
@@ -125,15 +138,14 @@ export default function FinanzasPage() {
       supabase.from("metas").select("*").order("orden", { ascending: true }),
     ]);
 
+    const settingsObj: UserSettings = settings ?? { owner_id: user.id, usd_rate: 1570, ahorro_pct_default: 20 };
     setFinanzas(fin ?? []);
     setIngresos(ing ?? []);
     setMetas(metasData ?? []);
-    if (settings) {
-      setUserSettings(settings);
-    } else {
-      setUserSettings({ owner_id: user.id, usd_rate: 1570, ahorro_pct_default: 20 });
-    }
+    setUserSettings(settingsObj);
     setLoading(false);
+
+    saveCache(cacheKey, { finanzas: fin ?? [], ingresos: ing ?? [], metas: metasData ?? [], userSettings: settingsObj });
   }
 
   useEffect(() => {
@@ -142,8 +154,14 @@ export default function FinanzasPage() {
   }, []);
 
   async function loadEquipoRanking(mes: string) {
+    const cacheKey = `finanzas_ranking_v1_${mes}`;
+    const cacheInicial = loadCache<TeamIncomeRow[]>(cacheKey);
+    if (cacheInicial) setEquipoRanking(cacheInicial);
+
     const { data } = await supabase.rpc("team_income_ranking", { target_month: mes });
-    setEquipoRanking(data ?? []);
+    const rows = data ?? [];
+    setEquipoRanking(rows);
+    saveCache(cacheKey, rows);
   }
 
   useEffect(() => {

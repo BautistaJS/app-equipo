@@ -41,6 +41,7 @@ import { exportTeamMonthPdf } from "./export-team-pdf";
 import { Target, BarChart3, TrendingUp, Users, UsersRound } from "lucide-react";
 import SectionCover from "@/components/section-cover";
 import MetasPuntuales from "@/components/metas-puntuales";
+import { loadCache, saveCache } from "@/lib/local-cache";
 import ProgressBar from "@/components/progress-bar";
 import { BADGE_ICONS } from "@/components/badges";
 import Podio from "@/components/podio";
@@ -57,8 +58,10 @@ export default function EquipoPage() {
   const [loading, setLoading] = useState(true);
   const [misPropios, setMisPropios] = useState({ qualified: 0, commission: 0, pendientes: 0 });
 
-  const [teamClientes, setTeamClientes] = useState<TeamClienteRow[]>([]);
-  const [clientesLoading, setClientesLoading] = useState(true);
+  const [teamClientes, setTeamClientes] = useState<TeamClienteRow[]>(
+    () => loadCache<TeamClienteRow[]>("equipo_clientes_v1") ?? [],
+  );
+  const [clientesLoading, setClientesLoading] = useState(() => !loadCache<TeamClienteRow[]>("equipo_clientes_v1"));
   const [estadoFiltro, setEstadoFiltro] = useState<"todos" | "nuevo" | "calificado">("todos");
   const [busqueda, setBusqueda] = useState("");
   const [visibleCount, setVisibleCount] = useState(25);
@@ -81,11 +84,44 @@ export default function EquipoPage() {
 
   const mk = currentMonthKey();
 
+  type EquipoCache = {
+    me: Profile | null;
+    rows: TeamCommissionRow[];
+    metasEquipo: MetaEquipo[];
+    monthReport: TeamMonthReportRow[];
+    invitadosSummary: TeamInvitadosRow[];
+    puntosEquipo: TeamPuntosRow[];
+    metasPersonales: TeamMetaPersonalRow[];
+    todos: Pick<Profile, "id" | "nombre" | "avatar_url" | "last_seen" | "badges_unlocked">[];
+    avatars: Record<string, string | null>;
+    niveles: Record<string, number>;
+    misPropios: { qualified: number; commission: number; pendientes: number };
+  };
+
+  function aplicarCache(c: EquipoCache) {
+    setMe(c.me);
+    setRows(c.rows);
+    setMetasEquipo(c.metasEquipo);
+    setMonthReport(c.monthReport);
+    setInvitadosSummary(c.invitadosSummary);
+    setPuntosEquipo(c.puntosEquipo);
+    setMetasPersonales(c.metasPersonales);
+    setTodos(c.todos);
+    setAvatars(c.avatars);
+    setNiveles(c.niveles);
+    setMisPropios(c.misPropios);
+    setLoading(false);
+  }
+
   async function load() {
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return;
+
+    const cacheKey = `equipo_v1_${user.id}`;
+    const cacheInicial = loadCache<EquipoCache>(cacheKey);
+    if (cacheInicial) aplicarCache(cacheInicial);
 
     const [
       { data: profile },
@@ -132,18 +168,35 @@ export default function EquipoPage() {
     setTodos(avatarRows ?? []);
     setAvatars(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
     setNiveles((settings?.comision_indirecta as Record<string, number>) ?? {});
-    setMisPropios({
+    const misPropiosObj = {
       qualified: misClientes?.length ?? 0,
       commission: (misClientes ?? []).reduce((s, c) => s + Number(c.comision || 0), 0),
       pendientes: misPendientes ?? 0,
-    });
+    };
+    setMisPropios(misPropiosObj);
     setLoading(false);
+
+    saveCache(cacheKey, {
+      me: profile ?? null,
+      rows: team ?? [],
+      metasEquipo: metasEquipoData ?? [],
+      monthReport: monthReportData ?? [],
+      invitadosSummary: invitadosData ?? [],
+      puntosEquipo: puntosData ?? [],
+      metasPersonales: metasPersonalesData ?? [],
+      todos: avatarRows ?? [],
+      avatars: Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])),
+      niveles: (settings?.comision_indirecta as Record<string, number>) ?? {},
+      misPropios: misPropiosObj,
+    } satisfies EquipoCache);
   }
 
   async function loadTeamClientes() {
     const { data } = await supabase.rpc("team_clientes");
-    setTeamClientes(data ?? []);
+    const rows = data ?? [];
+    setTeamClientes(rows);
     setClientesLoading(false);
+    saveCache("equipo_clientes_v1", rows);
   }
 
   useRefreshEvent(() => {

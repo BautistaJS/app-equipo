@@ -25,10 +25,15 @@ import { enqueue, getQueue, removeFromQueue } from "@/lib/offline-queue";
 import SectionCover from "@/components/section-cover";
 import DensityToggle from "@/components/density-toggle";
 import { celebrarClienteCalificado, celebrarClienteNuevo } from "@/lib/celebrations";
+import { loadCache, saveCache } from "@/lib/local-cache";
 import DrawCheck from "@/components/draw-check";
 import ImportExcel from "./import-excel";
 
 type EstadoFiltro = "todos" | "nuevo" | "calificado";
+
+const CLIENTES_CACHE_KEY = "clientes_list_v1";
+type ClientesStats = { total: number; nuevos: number; calificados: number; comisionMes: number };
+type ClientesCache = { clientes: Cliente[]; totalCount: number; stats: ClientesStats; fechas: (string | null)[] };
 
 const PAGE_SIZE = 50;
 
@@ -36,14 +41,17 @@ export default function ClientesPage() {
   const supabase = createClient();
   useRefreshEvent(refreshAll);
   const searchParams = useSearchParams();
-  const [clientes, setClientes] = useState<Cliente[]>([]);
-  const [totalCount, setTotalCount] = useState(0);
-  const [loading, setLoading] = useState(true);
+  const [cacheInicial] = useState<ClientesCache | null>(() =>
+    searchParams.get("q") || searchParams.get("cliente") ? null : loadCache<ClientesCache>(CLIENTES_CACHE_KEY),
+  );
+  const [clientes, setClientes] = useState<Cliente[]>(() => cacheInicial?.clientes ?? []);
+  const [totalCount, setTotalCount] = useState(() => cacheInicial?.totalCount ?? 0);
+  const [loading, setLoading] = useState(() => !cacheInicial);
   const [userId, setUserId] = useState<string | null>(null);
   const [meNombre, setMeNombre] = useState<string | null>(null);
 
-  const [stats, setStats] = useState({ total: 0, nuevos: 0, calificados: 0, comisionMes: 0 });
-  const [fechas, setFechas] = useState<(string | null)[]>([]);
+  const [stats, setStats] = useState<ClientesStats>(() => cacheInicial?.stats ?? { total: 0, nuevos: 0, calificados: 0, comisionMes: 0 });
+  const [fechas, setFechas] = useState<(string | null)[]>(() => cacheInicial?.fechas ?? []);
 
   const [estado, setEstado] = useState<EstadoFiltro>("todos");
   const [mesFiltro, setMesFiltro] = useState("todos");
@@ -100,20 +108,38 @@ export default function ClientesPage() {
     return query;
   }
 
+  function esVistaPorDefecto() {
+    return estado === "todos" && mesFiltro === "todos" && busqueda.trim() === "" && orden === "reciente" && page === 1;
+  }
+
+  /** Si la vista es la que se ve al abrir la pantalla (sin filtros), guarda esta porción en la
+   * caché local — así la próxima vez que se abra (con o sin conexión) parte de lo último visto. */
+  function guardarCacheParcial(patch: Partial<ClientesCache>) {
+    if (!esVistaPorDefecto()) return;
+    const actual =
+      loadCache<ClientesCache>(CLIENTES_CACHE_KEY) ??
+      ({ clientes: [], totalCount: 0, stats: { total: 0, nuevos: 0, calificados: 0, comisionMes: 0 }, fechas: [] } as ClientesCache);
+    saveCache(CLIENTES_CACHE_KEY, { ...actual, ...patch });
+  }
+
   async function loadPage() {
     setLoading(true);
     const from = (page - 1) * PAGE_SIZE;
     const { data, count } = await buildFilteredQuery().range(from, from + PAGE_SIZE - 1);
-    setClientes(data ?? []);
+    const rows = data ?? [];
+    setClientes(rows);
     setTotalCount(count ?? 0);
     setSelected(new Set());
     setLoading(false);
+    guardarCacheParcial({ clientes: rows, totalCount: count ?? 0 });
   }
 
   /** Liviano — solo la columna fecha, de todos los clientes, para el heatmap y el filtro de meses. */
   async function loadFechas() {
     const { data } = await supabase.from("clientes").select("fecha").not("fecha", "is", null);
-    setFechas((data ?? []).map((r) => r.fecha));
+    const rows = (data ?? []).map((r) => r.fecha);
+    setFechas(rows);
+    guardarCacheParcial({ fechas: rows });
   }
 
   async function loadStats() {
@@ -124,12 +150,14 @@ export default function ClientesPage() {
       supabase.from("clientes").select("*", { count: "exact", head: true }).eq("calificado", true),
       supabase.from("clientes").select("comision").eq("calificado", true).eq("mes_calificacion", mk),
     ]);
-    setStats({
+    const statsObj: ClientesStats = {
       total: total ?? 0,
       nuevos: nuevos ?? 0,
       calificados: calificados ?? 0,
       comisionMes: (calificadosMes ?? []).reduce((s, c) => s + Number(c.comision || 0), 0),
-    });
+    };
+    setStats(statsObj);
+    guardarCacheParcial({ stats: statsObj });
   }
 
   async function refreshAll() {
