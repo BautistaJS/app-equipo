@@ -63,6 +63,8 @@ export default function PerfilPage() {
 
   const ACCENT_PRESETS = ["#0c8558", "#3b6fc4", "#b6812e", "#7c5cc4", "#c2703a", "#c14f74", "#2f9e8f"];
 
+  const [tab, setTab] = useState<"publico" | "stats" | "ajustes">("publico");
+
   const [soundOn, setSoundOn] = useState(true);
   useEffect(() => {
     setSoundOn(notifSoundEnabled());
@@ -351,11 +353,34 @@ export default function PerfilPage() {
           "Acá también vas a ver tu racha de días consecutivos de actividad.",
         ]}
       />
-      <div className="mb-6">
+      <div className="mb-5">
         <h2 className="font-display text-[26px] font-semibold">Perfil</h2>
         <div className="mt-1 text-[13px] text-ink-soft">Tus datos, visibles para el resto del equipo</div>
       </div>
 
+      <div className="mb-5 flex gap-1 rounded-xl border border-line bg-surface p-1 shadow-[var(--shadow)]">
+        {(
+          [
+            ["publico", "Perfil público"],
+            ["stats", "Estadísticas"],
+            ["ajustes", "Ajustes"],
+          ] as const
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            aria-pressed={tab === id}
+            className={`flex-1 rounded-lg px-3 py-2 text-[13px] font-semibold transition-colors ${
+              tab === id ? "bg-accent-soft text-accent" : "text-ink-soft hover:bg-surface-2"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "publico" && (
       <div
         className="firma mb-5 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]"
         style={{
@@ -528,7 +553,10 @@ export default function PerfilPage() {
           </form>
         </div>
       </div>
+      )}
 
+      {tab === "stats" && (
+      <>
       <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">🎮 Puntos</h3>
         <p className="mb-3.5 text-[13px] text-ink-soft">
@@ -710,7 +738,11 @@ export default function PerfilPage() {
           </div>
         </form>
       </div>
+      </>
+      )}
 
+      {tab === "ajustes" && (
+      <>
       <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">Notificaciones push</h3>
         <p className="mb-3.5 text-[13px] text-ink-soft">
@@ -772,6 +804,8 @@ export default function PerfilPage() {
       </div>
 
       {profile && <DatosExcel userId={profile.id} />}
+      </>
+      )}
     </section>
   );
 }
