@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { computeStreak, todayLocalISO } from "@/lib/utils";
+import RelojArena from "@/components/reloj-arena";
 
 const HORA_DESDE = 19; // a partir de esta hora local, si no cargaste nada, se muestra el aviso
 
@@ -14,6 +15,18 @@ function horasYMinRestantes() {
   const h = Math.floor(diffMs / (1000 * 60 * 60));
   const m = Math.floor((diffMs % (1000 * 60 * 60)) / (1000 * 60));
   return { h, m };
+}
+
+/** % transcurrido de la ventana de aviso (desde HORA_DESDE hasta medianoche) — 0 recién empieza, 1 sin tiempo. */
+function pctTranscurrido() {
+  const ahora = new Date();
+  const inicio = new Date(ahora);
+  inicio.setHours(HORA_DESDE, 0, 0, 0);
+  const medianoche = new Date(ahora);
+  medianoche.setHours(24, 0, 0, 0);
+  const total = medianoche.getTime() - inicio.getTime();
+  const pasado = ahora.getTime() - inicio.getTime();
+  return total > 0 ? pasado / total : 1;
 }
 
 /** Aviso persistente (no push) cuando faltan pocas horas y todavía no cargaste actividad hoy. */
@@ -54,9 +67,10 @@ export default function StreakCountdownBanner() {
   if (!ready || cargoHoy || streak === 0 || hora < HORA_DESDE) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-[54] md:bottom-0 flex items-center justify-center gap-2 border-t border-line bg-warn-soft px-4 py-2 text-[13px] font-semibold text-warn">
+    <div className="fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-[54] md:bottom-0 flex items-center justify-center gap-2.5 border-t border-line bg-warn-soft px-4 py-2 text-[13px] font-semibold text-warn">
+      <RelojArena pct={pctTranscurrido()} />
       <span>
-        🔥 Te quedan {restante.h}h {restante.m}min para no perder tu racha de {streak} día{streak === 1 ? "" : "s"} — cargá
+        Te quedan {restante.h}h {restante.m}min para no perder tu racha de {streak} día{streak === 1 ? "" : "s"} — cargá
         algo hoy.
       </span>
     </div>

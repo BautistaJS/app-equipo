@@ -1292,3 +1292,58 @@ button:not(:disabled):active {
   mask: radial-gradient(farthest-side, transparent calc(100% - 2.5px), #000 calc(100% - 2.5px));
   transition: background var(--dur-fast) ease;
 }
+
+/* Sello de tampón al calificar un cliente (ver <SelloCalificado />). */
+.sello-calificado {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  z-index: 5;
+  pointer-events: none;
+  animation: sello-vida 1.6s cubic-bezier(0.2, 1.6, 0.4, 1) both;
+}
+.sello-calificado-anillo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 86px;
+  height: 86px;
+  border-radius: 999px;
+  border: 3px solid var(--success);
+  filter: url(#trazo-rugoso);
+}
+.sello-calificado-texto {
+  font-family: var(--font-mono), monospace;
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.06em;
+  color: var(--success);
+  text-align: center;
+  line-height: 1.15;
+}
+@keyframes sello-vida {
+  0% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-9deg) scale(2.2);
+  }
+  35% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-9deg) scale(0.94);
+  }
+  48% {
+    transform: translate(-50%, -50%) rotate(-9deg) scale(1);
+  }
+  80% {
+    opacity: 1;
+    transform: translate(-50%, -50%) rotate(-9deg) scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: translate(-50%, -50%) rotate(-9deg) scale(1);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .sello-calificado {
+    animation: sello-vida 0.5s ease both;
+  }
+}

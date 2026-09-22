@@ -7,15 +7,17 @@ import { NivelIdCtx } from "@/components/niveles-context";
 export default function ProfileLink({
   id,
   className,
+  style,
   children,
 }: {
   id: string;
   className?: string;
+  style?: React.CSSProperties;
   children: React.ReactNode;
 }) {
   return (
     <NivelIdCtx.Provider value={id}>
-      <Link href={`/dashboard/perfil/${id}`} className={`transition hover:opacity-70 ${className ?? ""}`}>
+      <Link href={`/dashboard/perfil/${id}`} className={`transition hover:opacity-70 ${className ?? ""}`} style={style}>
         {children}
       </Link>
     </NivelIdCtx.Provider>

@@ -27,6 +27,7 @@ import DensityToggle from "@/components/density-toggle";
 import { celebrarClienteCalificado, celebrarClienteNuevo } from "@/lib/celebrations";
 import { loadCache, saveCache } from "@/lib/local-cache";
 import DrawCheck from "@/components/draw-check";
+import SelloCalificado from "@/components/sello-calificado";
 import ImportExcel from "./import-excel";
 
 type EstadoFiltro = "todos" | "nuevo" | "calificado";
@@ -737,7 +738,8 @@ export default function ClientesPage() {
                       {c.exness_ultima_operacion ? fmtDate(c.exness_ultima_operacion) : "—"}
                     </Td>
                     <Td className="text-ink-faint">{c.calificado ? monthLabel(c.mes_calificacion) : "—"}</Td>
-                    <Td>
+                    <Td className="relative">
+                      {justQualified === c.id && <SelloCalificado />}
                       {c.calificado ? (
                         <span className="flex items-center gap-1 rounded-full bg-success-soft px-2.5 py-0.5 text-[11px] font-semibold text-success">
                           {justQualified === c.id && <DrawCheck size={12} />}
