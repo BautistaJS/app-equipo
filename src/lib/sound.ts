@@ -44,7 +44,21 @@ function tocar(notas: Nota[]) {
     const AudioCtxClass = getAudioCtxClass();
     if (!AudioCtxClass) return;
     const ctx = sharedCtx ?? new AudioCtxClass();
-    if (ctx.state === "suspended") ctx.resume();
+    if (ctx.state === "suspended") {
+      // resume() es async — si no se espera, las notas programadas contra un
+      // contexto todavía suspendido pueden quedar mudas (el navegador las
+      // descarta en vez de esperar a que arranque). Reintentamos una vez resuelto.
+      ctx.resume().then(() => sonar(ctx, notas));
+      return;
+    }
+    sonar(ctx, notas);
+  } catch {
+    // Silencioso si el navegador bloquea audio sin interacción previa del usuario.
+  }
+}
+
+function sonar(ctx: AudioContext, notas: Nota[]) {
+  try {
     const now = ctx.currentTime;
     let fin = 0;
     for (const n of notas) {
