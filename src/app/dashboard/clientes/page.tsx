@@ -268,26 +268,33 @@ export default function ClientesPage() {
     setQualifyComision(String(c.comision ?? auto ?? ""));
   }
 
-  async function confirmQualify() {
+  function confirmQualify() {
     if (!qualifyTarget) return;
-    await supabase
-      .from("clientes")
-      .update({
-        calificado: true,
-        mes_calificacion: qualifyMes,
-        comision: qualifyComision ? Number(qualifyComision) : null,
-      })
-      .eq("id", qualifyTarget.id);
+    const id = qualifyTarget.id;
     const nombre = qualifyTarget.nombre;
-    const idCalificado = qualifyTarget.id;
+    const previo = qualifyTarget;
+    const patch = {
+      calificado: true,
+      mes_calificacion: qualifyMes,
+      comision: qualifyComision ? Number(qualifyComision) : null,
+    };
+    setClientes((prev) => prev.map((c) => (c.id === id ? { ...c, ...patch } : c)));
     setQualifyTarget(null);
-    setJustQualified(idCalificado);
-    setTimeout(() => setJustQualified((cur) => (cur === idCalificado ? null : cur)), 1400);
-    notify(`${nombre} quedó calificado 🎉`);
+    setJustQualified(id);
+    setTimeout(() => setJustQualified((cur) => (cur === id ? null : cur)), 1400);
     vibrar("exito");
     playCalificado();
-    celebrarClienteCalificado(nombre, meNombre ?? "Alguien del equipo");
-    refreshAll();
+    scheduleDelete(
+      `${nombre} quedó calificado 🎉`,
+      async () => {
+        await supabase.from("clientes").update(patch).eq("id", id);
+        celebrarClienteCalificado(nombre, meNombre ?? "Alguien del equipo");
+        refreshAll();
+      },
+      () => {
+        setClientes((prev) => prev.map((c) => (c.id === id ? previo : c)));
+      },
+    );
   }
 
   async function unqualify(c: Cliente) {
@@ -345,11 +352,20 @@ export default function ClientesPage() {
     }
   }
 
-  async function toggleInactivo(c: Cliente) {
+  function toggleInactivo(c: Cliente) {
+    const next = !c.inactivo;
+    setClientes((prev) => prev.map((x) => (x.id === c.id ? { ...x, inactivo: next } : x)));
     vibrar("toque");
-    await supabase.from("clientes").update({ inactivo: !c.inactivo }).eq("id", c.id);
-    notify(c.inactivo ? `${c.nombre} reactivado` : `${c.nombre} marcado como inactivo`);
-    refreshAll();
+    scheduleDelete(
+      next ? `${c.nombre} marcado como inactivo` : `${c.nombre} reactivado`,
+      async () => {
+        await supabase.from("clientes").update({ inactivo: next }).eq("id", c.id);
+        refreshAll();
+      },
+      () => {
+        setClientes((prev) => prev.map((x) => (x.id === c.id ? { ...x, inactivo: !next } : x)));
+      },
+    );
   }
 
   async function saveEdit(e: React.FormEvent) {

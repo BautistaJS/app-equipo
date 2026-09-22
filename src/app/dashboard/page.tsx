@@ -200,6 +200,9 @@ export default function ResumenPage() {
   const clientesNuevosMes = clientes.filter((c) => monthKey(c.fecha ?? c.created_at) === mk).length;
   const clientesNuevosAnterior = clientes.filter((c) => monthKey(c.fecha ?? c.created_at) === mkAnterior).length;
   const trendClientesNuevos = pctChange(clientesNuevosMes, clientesNuevosAnterior);
+  const calificadosMesCount = clientes.filter((c) => c.mes_calificacion === mk).length;
+  const calificadosAnteriorCount = clientes.filter((c) => c.mes_calificacion === mkAnterior).length;
+  const trendCalificadosMes = pctChange(calificadosMesCount, calificadosAnteriorCount);
   const ingresoMesAnteriorTotal = ingresos
     .filter((i) => i.mes === mkAnterior)
     .reduce((s, i) => s + Number(i.monto_ars || 0), 0);
@@ -551,6 +554,12 @@ export default function ResumenPage() {
               value={clientesNuevosMes}
               delta={`${monthLabelShort(mkAnterior)}: ${clientesNuevosAnterior}`}
               trend={trendClientesNuevos == null ? undefined : { pct: trendClientesNuevos, goodDirection: "up" }}
+            />
+            <KpiTile
+              label="Calificados del mes"
+              value={calificadosMesCount}
+              delta={`${monthLabelShort(mkAnterior)}: ${calificadosAnteriorCount}`}
+              trend={trendCalificadosMes == null ? undefined : { pct: trendCalificadosMes, goodDirection: "up" }}
             />
             <KpiTile
               label="Clientes sin calificar"

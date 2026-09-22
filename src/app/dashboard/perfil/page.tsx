@@ -114,6 +114,7 @@ export default function PerfilPage() {
       { data: metas },
       { data: suenos },
       { data: metaPersonalData },
+      { data: ingresosBadge },
       { count: cargadosEsteMes },
       { data: puntosTodos },
     ] = await Promise.all([
@@ -129,6 +130,7 @@ export default function PerfilPage() {
       supabase.from("metas").select("titulo, monto_objetivo").eq("owner_id", user.id),
       supabase.from("finanzas").select("categoria, monto").eq("owner_id", user.id).eq("tipo", "sueno"),
       supabase.from("metas_personales").select("*").eq("owner_id", user.id).eq("mes", mk).maybeSingle(),
+      supabase.from("ingresos").select("monto_ars").eq("owner_id", user.id).gte("mes", BADGE_CLIENTES_DESDE),
       supabase
         .from("clientes")
         .select("id", { count: "exact", head: true })
@@ -183,12 +185,15 @@ export default function PerfilPage() {
     setMisiones(misionesList);
     const misionesCumplidas = misionesList.every((m) => m.done);
 
+    const totalIngresoArsBadge = (ingresosBadge ?? []).reduce((s, i) => s + Number(i.monto_ars || 0), 0);
+
     const nuevasBadges = buildBadges({
       totalClientes: totalClientes ?? 0,
       calificados: calificadosN,
       bestStreak,
       metaCumplida,
       misionesCumplidas,
+      totalIngresoArs: totalIngresoArsBadge,
     });
     setBadges(nuevasBadges);
 
@@ -208,6 +213,8 @@ export default function PerfilPage() {
 
     const candidatas = [
       { id: "diez_clientes", actual: calificadosN, objetivo: 10 },
+      { id: "veinticinco_clientes", actual: calificadosN, objetivo: 25 },
+      { id: "primer_millon", actual: totalIngresoArsBadge, objetivo: 1_000_000 },
       { id: "racha_7", actual: bestStreak, objetivo: 7 },
       { id: "racha_30", actual: bestStreak, objetivo: 30 },
     ].filter((c) => c.actual < c.objetivo);

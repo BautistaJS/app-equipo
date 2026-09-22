@@ -7,6 +7,8 @@ export const BADGE_ICONS: Record<string, string> = {
   racha_7: "🔥",
   racha_30: "🏆",
   meta_cumplida: "🎯",
+  veinticinco_clientes: "🎖️",
+  primer_millon: "💰",
 };
 
 export const BADGE_LABELS: Record<string, string> = {
@@ -16,6 +18,8 @@ export const BADGE_LABELS: Record<string, string> = {
   racha_7: "Racha de 7 días",
   racha_30: "Racha de 30 días",
   meta_cumplida: "Meta cumplida",
+  veinticinco_clientes: "25 clientes calificados",
+  primer_millon: "Tu primer millón facturado",
 };
 
 export function buildBadges(opts: {
@@ -24,11 +28,14 @@ export function buildBadges(opts: {
   bestStreak: number;
   metaCumplida: boolean;
   misionesCumplidas: boolean;
+  totalIngresoArs?: number;
 }): BadgeDef[] {
   return [
     { id: "primeros_pasos", icon: BADGE_ICONS.primeros_pasos, label: BADGE_LABELS.primeros_pasos, unlocked: opts.misionesCumplidas },
     { id: "primer_cliente", icon: BADGE_ICONS.primer_cliente, label: BADGE_LABELS.primer_cliente, unlocked: opts.totalClientes >= 1 },
     { id: "diez_clientes", icon: BADGE_ICONS.diez_clientes, label: BADGE_LABELS.diez_clientes, unlocked: opts.calificados >= 10 },
+    { id: "veinticinco_clientes", icon: BADGE_ICONS.veinticinco_clientes, label: BADGE_LABELS.veinticinco_clientes, unlocked: opts.calificados >= 25 },
+    { id: "primer_millon", icon: BADGE_ICONS.primer_millon, label: BADGE_LABELS.primer_millon, unlocked: (opts.totalIngresoArs ?? 0) >= 1_000_000 },
     { id: "racha_7", icon: BADGE_ICONS.racha_7, label: BADGE_LABELS.racha_7, unlocked: opts.bestStreak >= 7 },
     { id: "racha_30", icon: BADGE_ICONS.racha_30, label: BADGE_LABELS.racha_30, unlocked: opts.bestStreak >= 30 },
     { id: "meta_cumplida", icon: BADGE_ICONS.meta_cumplida, label: BADGE_LABELS.meta_cumplida, unlocked: opts.metaCumplida },
