@@ -545,7 +545,7 @@ export default function FinanzasPage() {
             </div>
           </form>
           <div className="overflow-x-auto border-t border-line">
-            <table className="w-full text-[13px]">
+            <table className="zebra w-full text-[13px]">
               <thead>
                 <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
                   <Th>Fecha</Th>
@@ -634,7 +634,7 @@ export default function FinanzasPage() {
             </div>
           </form>
           <div className="overflow-x-auto border-t border-line">
-            <table className="w-full text-[13px]">
+            <table className="zebra w-full text-[13px]">
               <thead>
                 <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
                   <Th>Mes</Th>
@@ -698,7 +698,7 @@ export default function FinanzasPage() {
         ) : (
           <>
             <div className="hidden overflow-x-auto border-t border-line sm:block">
-              <table className="w-full text-[13px]">
+              <table className="zebra w-full text-[13px]">
                 <thead>
                   <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
                     <Th>#</Th>
@@ -767,7 +767,7 @@ export default function FinanzasPage() {
         ) : (
           <>
             <div className="hidden overflow-x-auto border-t border-line sm:block">
-              <table className="w-full text-[13px]">
+              <table className="zebra w-full text-[13px]">
                 <thead>
                   <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
                     <Th>#</Th>
@@ -1070,7 +1070,7 @@ export default function FinanzasPage() {
             </div>
           )}
           <div className="overflow-x-auto border-t border-line">
-            <table className="w-full text-[13px]">
+            <table className="zebra w-full text-[13px]">
               <thead>
                 <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
                   <Th>Fecha</Th>

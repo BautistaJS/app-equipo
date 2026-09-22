@@ -820,7 +820,7 @@ export default function ResumenPage() {
             <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="flex items-center justify-between border-b border-line p-[18px]">
                 <h3 className="text-[15px] font-semibold">Últimos clientes</h3>
-                <Link href="/dashboard/clientes" className="text-[12px] font-semibold text-accent">
+                <Link href="/dashboard/clientes" className="link-draw text-[12px] font-semibold text-accent">
                   Ver todos →
                 </Link>
               </div>

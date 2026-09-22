@@ -145,7 +145,7 @@ export default function PerfilPublicoPage() {
           <div className="flex items-center gap-1.5">
             <span className="truncate text-[16px] font-semibold">{profile.nombre}</span>
             {profile.is_admin && (
-              <span className="flex-none rounded-full bg-accent-soft px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent">
+              <span className="etiqueta-cinta flex-none bg-accent-soft py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent">
                 Admin
               </span>
             )}

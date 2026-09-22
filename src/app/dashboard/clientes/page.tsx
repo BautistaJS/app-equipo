@@ -650,7 +650,7 @@ export default function ClientesPage() {
           Deslizá un nombre a la derecha para calificar, o a la izquierda para pasarlo a inactivo.
         </p>
         <div className="overflow-x-auto border-t border-line">
-          <table className="w-full text-[13px]">
+          <table className="zebra w-full text-[13px]">
             <thead>
               <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
                 <Th>

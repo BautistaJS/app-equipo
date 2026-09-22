@@ -272,7 +272,7 @@ export default function DashboardShell({
             {nombre}
           </Link>
           {isAdmin && (
-            <span className="flex-none rounded-full bg-accent-soft px-1.5 py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent">
+            <span className="etiqueta-cinta flex-none bg-accent-soft py-0.5 text-[11px] font-bold uppercase tracking-wide text-accent">
               Admin
             </span>
           )}
