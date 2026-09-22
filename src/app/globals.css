@@ -148,6 +148,37 @@ body {
   --accent-ink: #ffffff;
 }
 
+/* Textura de fondo por sección — mismo espíritu que el punteado de body,
+   pero un motivo distinto para que cada área se sienta un poco propia. */
+.theme-finanzas {
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(
+    -35deg,
+    color-mix(in srgb, var(--ink) 5%, transparent) 0 1px,
+    transparent 1px 22px
+  );
+}
+.theme-equipo {
+  background-color: var(--bg);
+  background-image: radial-gradient(color-mix(in srgb, var(--ink) 6%, transparent) 1px, transparent 1.4px);
+  background-size: 30px 30px;
+  background-position: 0 0, 15px 15px;
+}
+.theme-rendimiento {
+  background-color: var(--bg);
+  background-image: repeating-linear-gradient(
+    64deg,
+    color-mix(in srgb, var(--ink) 5%, transparent) 0 1px,
+    transparent 1px 26px
+  );
+}
+.theme-calendario {
+  background-color: var(--bg);
+  background-image:
+    repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 5%, transparent) 0 1px, transparent 1px 28px),
+    repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 5%, transparent) 0 1px, transparent 1px 28px);
+}
+
 /* Movimiento: una sola familia de curvas y tiempos para toda la app. */
 :root {
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
@@ -945,5 +976,52 @@ button:not(:disabled):active {
   .chart-pulse {
     animation: none;
     opacity: 0;
+  }
+}
+
+/* Números tipo odómetro (KpiTile): cada dígito gira en su propio rodillo. */
+.odometer-digit {
+  display: inline-block;
+  position: relative;
+  height: 1em;
+  width: 0.62em;
+  overflow: hidden;
+  vertical-align: top;
+}
+.odometer-strip {
+  display: flex;
+  flex-direction: column;
+  transition: transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1);
+}
+.odometer-cell {
+  display: flex;
+  height: 1em;
+  align-items: center;
+  justify-content: center;
+}
+@media (prefers-reduced-motion: reduce) {
+  .odometer-strip {
+    transition: none;
+  }
+}
+
+/* Borde con textura de trazo (pincel/tiza) en vez de una línea CSS perfecta.
+   El filtro va en un pseudo-elemento vacío para no distorsionar el contenido. */
+.borde-trazo {
+  position: relative;
+}
+.borde-trazo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border: 2px solid currentColor;
+  border-radius: inherit;
+  pointer-events: none;
+  filter: url(#trazo-rugoso);
+  opacity: 0.6;
+}
+@media (prefers-reduced-motion: reduce) {
+  .borde-trazo::after {
+    filter: none;
   }
 }

@@ -288,6 +288,13 @@ export default function DashboardShell({
     <ToastProvider>
     <OnlinePresenceProvider userId={userId} nombre={nombre} avatarUrl={avatar}>
     <div className="min-h-screen">
+      {/* Filtro de rugosidad para .borde-trazo (bordes con textura de pincel) — se define una sola vez acá. */}
+      <svg width="0" height="0" className="absolute" aria-hidden="true">
+        <filter id="trazo-rugoso">
+          <feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" seed="7" result="noise" />
+          <feDisplacementMap in="SourceGraphic" in2="noise" scale="2.4" xChannelSelector="R" yChannelSelector="G" />
+        </filter>
+      </svg>
       {/* Barra superior — solo mobile/tablet */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface/75 px-4 py-3 backdrop-blur-xl backdrop-saturate-150 md:hidden">
         <div className="flex items-center gap-2.5">

@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { ActividadLog, DesafioSemanal as Desafio } from "@/lib/database.types";
 import { ACTIVIDADES, actividadInfo, sumarDias } from "@/lib/actividades";
+import ActividadIcon from "@/components/actividad-icon";
 import { fmtDate, todayLocalISO } from "@/lib/utils";
 import { fireConfetti } from "@/lib/confetti";
 import ProgressBar from "@/components/progress-bar";
@@ -162,7 +163,7 @@ export default function DesafioSemanal() {
               form.tipo === a.key ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-soft hover:bg-surface-2"
             }`}
           >
-            {a.emoji} {a.label}
+            <ActividadIcon tipo={a.key} size={14} /> {a.label}
           </button>
         ))}
       </div>
@@ -234,8 +235,8 @@ export default function DesafioSemanal() {
                 <div key={d.id} className="card-accent-top rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
                   <div className="mb-2 flex items-start justify-between gap-2">
                     <div className="min-w-0">
-                      <div className="text-[15px] font-semibold">
-                        {info.emoji} {d.meta} {info.corto.toLowerCase()}
+                      <div className="flex items-center gap-1.5 text-[15px] font-semibold">
+                        <ActividadIcon tipo={d.tipo} /> {d.meta} {info.corto.toLowerCase()}
                       </div>
                       <div className="text-[12px] text-ink-faint">
                         {futuro
@@ -280,7 +281,7 @@ export default function DesafioSemanal() {
         <div className="flex flex-col border-t border-line">
           {ACTIVIDADES.map((a) => (
             <div key={a.key} className="flex items-center gap-3 border-t border-line px-4 py-2 first:border-t-0">
-              <span className="text-[16px]">{a.emoji}</span>
+              <ActividadIcon tipo={a.key} />
               <span className="flex-1 text-[13px] font-semibold">{a.label}</span>
               <span className="num w-8 text-right text-[13px] text-ink-soft" title="Últimos 7 días">
                 {ultimos7[a.key] ?? 0}

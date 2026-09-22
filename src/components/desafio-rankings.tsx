@@ -83,7 +83,7 @@ export default function DesafioRankings() {
       </div>
 
       {lider && (
-        <div className="mb-4 flex items-center gap-2.5 rounded-xl border border-gold/30 bg-gold-soft px-4 py-3">
+        <div className="borde-trazo mb-4 flex items-center gap-2.5 rounded-xl bg-gold-soft px-4 py-3" style={{ color: "var(--gold)" }}>
           <span className="text-[18px]">👑</span>
           <ProfileLink id={lider.member_id} className="flex min-w-0 flex-1 items-center gap-2">
             <span className="text-[13px] font-semibold" style={{ color: "var(--gold)" }}>

@@ -47,7 +47,7 @@ export default function SectionCover({
           <span className="truncate">{textoMini}</span>
         </div>
       </div>
-      <div ref={ref} className="section-cover firma mb-6">
+      <div ref={ref} className="section-cover firma borde-trazo mb-6">
         <Icon aria-hidden="true" className="section-cover-watermark" strokeWidth={1.5} />
         <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex min-w-0 items-center gap-3.5">

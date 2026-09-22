@@ -55,6 +55,41 @@ function useCountUp(display: string | number) {
   return shown;
 }
 
+/** Un dígito que gira como el cuentakilómetros de un auto viejo: una tira 0-9 que
+ * se desliza hasta el dígito objetivo, de paso visible por los números del medio. */
+function DigitRoll({ digit }: { digit: number }) {
+  return (
+    <span className="odometer-digit">
+      <span className="odometer-strip" style={{ transform: `translateY(-${digit * 10}%)` }}>
+        {Array.from({ length: 10 }, (_, n) => (
+          <span key={n} className="odometer-cell">
+            {n}
+          </span>
+        ))}
+      </span>
+    </span>
+  );
+}
+
+/** Igual efecto que useCountUp pero dígito por dígito, cada uno con su propio rodillo.
+ * Arranca en 0 al montar y desde ahí anima; en updates siguientes anima desde lo último mostrado. */
+function OdometerNumber({ text }: { text: string }) {
+  const [display, setDisplay] = useState(() => text.replace(/\d/g, "0"));
+
+  useEffect(() => {
+    const raf = requestAnimationFrame(() => setDisplay(text));
+    return () => cancelAnimationFrame(raf);
+  }, [text]);
+
+  return (
+    <>
+      {display.split("").map((ch, i) =>
+        /\d/.test(ch) ? <DigitRoll key={i} digit={Number(ch)} /> : <span key={i}>{ch}</span>,
+      )}
+    </>
+  );
+}
+
 export default function KpiTile({
   label,
   value,
@@ -68,7 +103,7 @@ export default function KpiTile({
 }) {
   const shown = useCountUp(value);
   const isCompact = shown !== String(value) && /[KM]$/.test(shown);
-  const valueEl = (
+  const valueEl = isCompact ? (
     <div
       className="num min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-display text-[26px] font-bold leading-none tracking-tight sm:text-[40px]"
       style={{
@@ -79,6 +114,12 @@ export default function KpiTile({
       }}
     >
       {shown}
+    </div>
+  ) : (
+    // El degradé con background-clip:text no atraviesa los rodillos del odómetro (son
+    // transforms anidados) — acá va color sólido en vez de degradé, mismo peso visual.
+    <div className="num min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-display text-[26px] font-bold leading-none tracking-tight text-ink sm:text-[40px]">
+      <OdometerNumber text={shown} />
     </div>
   );
   return (
