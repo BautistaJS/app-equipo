@@ -567,7 +567,7 @@ export default function ClientesPage() {
             type="checkbox"
             checked={form.calificado}
             onChange={(e) => setForm({ ...form, calificado: e.target.checked })}
-            className="h-4 w-4 accent-accent"
+            className="checkbox"
           />
           <label htmlFor="calificado" className="text-[13px] font-medium text-ink-soft">
             Ya calificó
@@ -658,7 +658,7 @@ export default function ClientesPage() {
                     type="checkbox"
                     checked={clientes.length > 0 && clientes.every((c) => selected.has(c.id))}
                     onChange={toggleSelectAll}
-                    className="h-4 w-4 accent-accent"
+                    className="checkbox"
                     title="Seleccionar todos"
                   />
                 </Th>
@@ -708,7 +708,7 @@ export default function ClientesPage() {
                         type="checkbox"
                         checked={selected.has(c.id)}
                         onChange={() => toggleSelected(c.id)}
-                        className="h-4 w-4 accent-accent"
+                        className="checkbox"
                       />
                     </Td>
                     <Td swipe className="font-semibold">{c.nombre}</Td>

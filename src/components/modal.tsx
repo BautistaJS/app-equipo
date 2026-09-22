@@ -37,7 +37,7 @@ export default function Modal({
   return createPortal(
     <div
       data-closing={closing || undefined}
-      className={`modal-backdrop fixed inset-0 z-[60] flex justify-center overflow-y-auto bg-black/45 p-5 ${
+      className={`modal-backdrop fixed inset-0 z-[60] flex justify-center overflow-y-auto bg-black/40 p-5 backdrop-blur-sm ${
         align === "top" ? "items-start pt-6 sm:pt-16" : "items-center"
       }`}
       onClick={(e) => {

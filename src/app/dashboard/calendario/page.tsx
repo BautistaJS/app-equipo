@@ -286,7 +286,7 @@ export default function CalendarioPage() {
                 type="checkbox"
                 checked={eventoForm.avisar}
                 onChange={(e) => setEventoForm({ ...eventoForm, avisar: e.target.checked })}
-                className="h-4 w-4 accent-accent"
+                className="checkbox"
               />
               Avisar a todo el equipo ahora
             </label>
