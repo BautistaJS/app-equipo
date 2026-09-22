@@ -21,6 +21,7 @@ const plexMono = IBM_Plex_Mono({
 });
 
 export const metadata: Metadata = {
+  metadataBase: new URL("https://app-equipo-three.vercel.app"),
   title: "NEXT LEVEL",
   description: "Finanzas, clientes y comisión de equipo, todo en un lugar.",
   appleWebApp: {

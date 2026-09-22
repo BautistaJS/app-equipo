@@ -493,14 +493,27 @@ export default function PerfilPage() {
             />
           </Field>
           <Field label="Descripción breve">
-            <textarea
-              value={form.bio}
-              onChange={(e) => setForm({ ...form, bio: e.target.value })}
-              rows={3}
-              maxLength={280}
-              placeholder="Contá algo breve sobre vos…"
-              className="input resize-none"
-            />
+            <div className="relative">
+              <textarea
+                value={form.bio}
+                onChange={(e) => setForm({ ...form, bio: e.target.value })}
+                rows={3}
+                maxLength={280}
+                placeholder="Contá algo breve sobre vos…"
+                className="input resize-none pr-8"
+              />
+              <span
+                className="contador-caracteres absolute right-2 top-2"
+                title={`${form.bio.length}/280 caracteres`}
+              >
+                <span
+                  className="contador-caracteres-anillo"
+                  style={{
+                    background: `conic-gradient(${form.bio.length >= 280 ? "var(--danger)" : "var(--accent)"} ${Math.round((form.bio.length / 280) * 100)}%, var(--line) ${Math.round((form.bio.length / 280) * 100)}% 100%)`,
+                  }}
+                />
+              </span>
+            </div>
           </Field>
           <Field label="Instagram">
             <div className="flex items-center gap-2">
