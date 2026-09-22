@@ -17,11 +17,10 @@ function rangoLabel(lunes: string) {
   return `${f(lunes)} al ${f(sumarDias(lunes, 6))}`;
 }
 
-/** Rankings de la semana (lunes a domingo) y premios por conducta — para que todos puedan ganar algo. */
+/** Rankings de la semana (lunes a domingo) — para que todos puedan ganar algo. */
 export default function DesafioRankings() {
   const supabase = createClient();
   const lunes = useMemo(() => lunesDeLaSemana(), []);
-  const [userId, setUserId] = useState<string | null>(null);
   const [filas, setFilas] = useState<DesafioSemanaRow[]>([]);
 
   async function load() {
@@ -29,7 +28,6 @@ export default function DesafioRankings() {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return;
-    setUserId(user.id);
     const { data } = await supabase.rpc("desafio_semana", { p_semana: lunes });
     setFilas(data ?? []);
   }
@@ -48,26 +46,15 @@ export default function DesafioRankings() {
       .slice(0, n);
 
   const rankings = [
-    { medalla: "🥇", titulo: "Ranking de actividad", unidad: "acciones", valor: (r: DesafioSemanaRow) => r.total },
-    { medalla: "🥈", titulo: "Ranking de nuevos clientes", unidad: "clientes", valor: (r: DesafioSemanaRow) => r.nuevos_clientes },
+    { medalla: "🥇", titulo: "Ranking de nuevos clientes", unidad: "clientes", valor: (r: DesafioSemanaRow) => r.nuevos_clientes },
+    { medalla: "🥈", titulo: "Ranking de actividad", unidad: "acciones", valor: (r: DesafioSemanaRow) => r.total },
     { medalla: "🥉", titulo: "Ranking de seguimiento", unidad: "seguimientos", valor: (r: DesafioSemanaRow) => r.seguimientos },
   ];
 
-  const premios = [
-    { emoji: "🔥", titulo: "Más seguimientos", unidad: "seguimientos", valor: (r: DesafioSemanaRow) => r.seguimientos },
-    { emoji: "🎯", titulo: "Más presentaciones", unidad: "presentaciones", valor: (r: DesafioSemanaRow) => r.presentaciones },
-    { emoji: "📲", titulo: "Más conversaciones", unidad: "conversaciones", valor: (r: DesafioSemanaRow) => r.conversaciones },
-    { emoji: "💎", titulo: "Mejor constancia", unidad: "días activos", valor: (r: DesafioSemanaRow) => r.dias_activos },
-    { emoji: "🚀", titulo: "Mayor crecimiento", unidad: "más que la semana anterior", valor: (r: DesafioSemanaRow) => r.total - r.total_prev },
-  ];
-
-  const mio = filas.find((r) => r.member_id === userId);
-
-  const categorias = [...rankings, ...premios];
   const lider = useMemo(() => {
     const conteo = new Map<string, { member_id: string; nombre: string; avatar_url: string | null; wins: number }>();
-    for (const cat of categorias) {
-      const ganador = top(cat.valor, 1)[0];
+    for (const rk of rankings) {
+      const ganador = top(rk.valor, 1)[0];
       if (!ganador) continue;
       const cur =
         conteo.get(ganador.member_id) ?? { member_id: ganador.member_id, nombre: ganador.nombre, avatar_url: ganador.avatar_url, wins: 0 };
@@ -78,7 +65,7 @@ export default function DesafioRankings() {
     if (ordenado.length === 0) return null;
     const [primero, segundo] = ordenado;
     if (primero.wins < 2 || primero.wins === segundo?.wins) return null;
-    return { ...primero, total: categorias.length };
+    return { ...primero, total: rankings.length };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filas]);
 
@@ -100,13 +87,13 @@ export default function DesafioRankings() {
           <span className="text-[18px]">👑</span>
           <ProfileLink id={lider.member_id} className="flex min-w-0 flex-1 items-center gap-2">
             <span className="text-[13px] font-semibold" style={{ color: "var(--gold)" }}>
-              {lider.nombre} lidera {lider.wins} de {lider.total} categorías esta semana
+              {lider.nombre} lidera {lider.wins} de {lider.total} rankings esta semana
             </span>
           </ProfileLink>
         </div>
       )}
 
-      <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+      <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <div className="flex items-center gap-1 border-b border-line p-2">
           {rankings.map((rk, i) => (
             <button
@@ -138,43 +125,6 @@ export default function DesafioRankings() {
             </div>
           ))
         )}
-      </div>
-
-      <div className="mb-2">
-        <h4 className="text-[15px] font-semibold">Premios por conducta</h4>
-        <p className="mt-0.5 text-[13px] text-ink-soft">
-          No todo es quién vendió más — cualquiera puede ganar uno, aunque recién esté arrancando.
-        </p>
-      </div>
-      <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {premios.map((p) => {
-          const ganador = top(p.valor, 1)[0];
-          return (
-            <div key={p.titulo} className="rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
-              <div className="mb-2 text-[15px] font-semibold">
-                {p.emoji} {p.titulo}
-              </div>
-              {ganador ? (
-                <ProfileLink id={ganador.member_id} className="flex items-center gap-2">
-                  <Avatar nombre={ganador.nombre} url={ganador.avatar_url} size={28} />
-                  <span className="min-w-0">
-                    <span className="block truncate text-[13px] font-semibold">{ganador.nombre}</span>
-                    <span className="num block text-[12px] text-ink-soft">
-                      {p.valor(ganador)} {p.unidad}
-                    </span>
-                  </span>
-                </ProfileLink>
-              ) : (
-                <p className="text-[13px] text-ink-faint">Todavía sin ganador — puede ser vos.</p>
-              )}
-              {mio && (
-                <div className="mt-2.5 border-t border-line pt-2 text-[12px] text-ink-faint">
-                  Vos: {Math.max(0, p.valor(mio))} {p.unidad}
-                </div>
-              )}
-            </div>
-          );
-        })}
       </div>
     </section>
   );
