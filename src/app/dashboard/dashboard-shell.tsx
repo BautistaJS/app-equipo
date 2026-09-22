@@ -330,10 +330,10 @@ export default function DashboardShell({
 
       <div className="flex">
         {/* Sidebar — solo desktop */}
-        <div className="group/rail relative hidden md:block">
+        <div className="group/rail sticky top-0 z-20 hidden h-screen flex-none md:block">
           {/* Riel — el que ocupa espacio de verdad en el layout. Plegado: solo íconos. */}
           <aside
-            className={`sticky top-0 z-20 flex h-screen flex-none flex-col border-r border-line bg-surface p-4 transition-[width] duration-200 ${
+            className={`flex h-screen flex-none flex-col border-r border-line bg-surface p-4 transition-[width] duration-200 ${
               sidebarCollapsed ? "w-[72px] items-center" : "w-[232px]"
             }`}
           >
