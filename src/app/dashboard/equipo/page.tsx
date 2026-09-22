@@ -18,7 +18,6 @@ import {
   computeStreak,
   currentMonthKey,
   daysSince,
-  daysToQualifyMonth,
   fmtDate,
   fmtMoney,
   lastSeenLabel,
@@ -38,7 +37,7 @@ import { useOnlinePresence } from "@/components/online-presence";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
 import { exportTeamMonthPdf } from "./export-team-pdf";
-import { Target, BarChart3, TrendingUp, Users, UsersRound } from "lucide-react";
+import { Target, TrendingUp, Users, UsersRound } from "lucide-react";
 import SectionCover from "@/components/section-cover";
 import MetasPuntuales from "@/components/metas-puntuales";
 import { loadCache, saveCache } from "@/lib/local-cache";
@@ -346,32 +345,6 @@ export default function EquipoPage() {
       .sort((a, b) => b.streak - a.streak);
   }, [activity]);
 
-  const embudo = useMemo(() => {
-    const porPersona = new Map<string, { nombre: string; dias: number[] }>();
-    for (const c of teamClientes) {
-      if (!c.calificado) continue;
-      const dias = daysToQualifyMonth(c.fecha, c.mes_calificacion);
-      if (dias == null) continue;
-      if (!porPersona.has(c.owner_id)) porPersona.set(c.owner_id, { nombre: c.owner_nombre, dias: [] });
-      porPersona.get(c.owner_id)!.dias.push(dias);
-    }
-    const personas = Array.from(porPersona.entries())
-      .map(([owner_id, v]) => ({
-        owner_id,
-        nombre: v.nombre,
-        promedio: Math.round(v.dias.reduce((s, d) => s + d, 0) / v.dias.length),
-        cantidad: v.dias.length,
-      }))
-      .sort((a, b) => a.promedio - b.promedio);
-    const promedioEquipo = personas.reduce((s, p) => s + p.promedio * p.cantidad, 0);
-    const totalCalificados = personas.reduce((s, p) => s + p.cantidad, 0);
-    return {
-      personas,
-      promedioEquipo: totalCalificados ? Math.round(promedioEquipo / totalCalificados) : null,
-      totalCalificados,
-    };
-  }, [teamClientes]);
-
   const teamClientesFiltrados = useMemo(() => {
     let rows = teamClientes.slice();
     if (estadoFiltro === "nuevo") rows = rows.filter((c) => !c.calificado);
@@ -405,7 +378,7 @@ export default function EquipoPage() {
         title="Tu red, en un solo lugar"
         tips={[
           "Vas cobrando comisión indirecta por lo que califican las personas que invitaste (y las que invitaron ellas).",
-          "El ranking, la racha y el embudo de conversión se calculan solos con la actividad de todos.",
+          "El ranking y la racha se calculan solos con la actividad de todos.",
           "Compartí tu link de invitación para que alguien nuevo se sume a tu red.",
         ]}
       />
@@ -780,45 +753,6 @@ export default function EquipoPage() {
                       <span className="block text-[11px] text-ink-faint">
                         {r.crecimiento >= 0 ? "más que su promedio" : "menos que su promedio"}
                       </span>
-                    </span>
-                  </div>
-                ))}
-              </div>
-            </div>
-          )}
-
-          {embudo.personas.length > 0 && (
-            <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
-              <div className="border-b border-line p-[18px]">
-                <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
-                  <BarChart3 size={16} strokeWidth={2} /> Embudo de conversión — nuevo → calificado
-                </h3>
-                <div className="mt-0.5 text-[12px] text-ink-soft">
-                  Estimado: días entre la fecha de alta y el mes en que calificó · {embudo.totalCalificados} cliente
-                  {embudo.totalCalificados === 1 ? "" : "s"} calificados en tu red
-                </div>
-              </div>
-              {embudo.promedioEquipo != null && (
-                <div className="border-b border-line px-[18px] py-3">
-                  <span className="text-[13px] text-ink-soft">Promedio del equipo: </span>
-                  <span className="num text-[15px] font-semibold text-accent">{embudo.promedioEquipo} días</span>
-                </div>
-              )}
-              <div className="flex flex-col">
-                {embudo.personas.map((p) => (
-                  <div
-                    key={p.owner_id}
-                    className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
-                  >
-                    <ProfileLink id={p.owner_id} className="flex flex-1 items-center gap-2.5">
-                      <Avatar nombre={p.nombre} url={avatars[p.owner_id] ?? null} size={24} />
-                      <span className="text-[13px] font-semibold">{p.nombre}</span>
-                    </ProfileLink>
-                    <span className="flex-none text-[12px] text-ink-faint">
-                      {p.cantidad} cliente{p.cantidad === 1 ? "" : "s"}
-                    </span>
-                    <span className="num w-[64px] flex-none text-right text-[13px] font-semibold text-ink">
-                      {p.promedio} días
                     </span>
                   </div>
                 ))}

@@ -40,6 +40,8 @@ import {
   UserCircle,
   ShieldCheck,
   Search,
+  PanelLeftClose,
+  PanelLeftOpen,
 } from "lucide-react";
 
 const DIAS_CLIENTE_VIEJO = 45;
@@ -60,10 +62,13 @@ function NavLinks({
   pathname,
   isAdmin,
   onNavigate,
+  iconOnly,
 }: {
   pathname: string;
   isAdmin: boolean;
   onNavigate?: (href: string) => void;
+  /** Riel plegado: solo el ícono, centrado, sin la etiqueta. */
+  iconOnly?: boolean;
 }) {
   const items = isAdmin ? [...NAV, NAV_ADMIN] : NAV;
   return (
@@ -76,7 +81,10 @@ function NavLinks({
             key={item.href}
             href={item.href}
             onClick={() => onNavigate?.(item.href)}
+            title={iconOnly ? item.label : undefined}
             className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition ${
+              iconOnly ? "justify-center px-0" : ""
+            } ${
               active
                 ? "bg-accent-soft text-accent"
                 : item.destacado
@@ -85,7 +93,7 @@ function NavLinks({
             }`}
           >
             <Icon size={16} strokeWidth={2} className="flex-none" />
-            {item.label}
+            {!iconOnly && item.label}
           </Link>
         );
       })}
@@ -111,6 +119,23 @@ export default function DashboardShell({
   const supabase = createClient();
   const [avatar, setAvatar] = useState(avatarUrl);
   const [menuOpen, setMenuOpen] = useState(false);
+  const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
+
+  useEffect(() => {
+    try {
+      setSidebarCollapsed(localStorage.getItem("sidebar_collapsed") === "1");
+    } catch {}
+  }, []);
+
+  function toggleSidebar() {
+    setSidebarCollapsed((v) => {
+      const next = !v;
+      try {
+        localStorage.setItem("sidebar_collapsed", next ? "1" : "0");
+      } catch {}
+      return next;
+    });
+  }
   const [notifs, setNotifs] = useState<Notificacion[]>([]);
   const scanned = useRef(false);
 
@@ -305,47 +330,122 @@ export default function DashboardShell({
 
       <div className="flex">
         {/* Sidebar — solo desktop */}
-        <aside className="sticky top-0 z-20 hidden h-screen w-[232px] flex-none flex-col border-r border-line bg-surface p-4 md:flex">
-          <div className="mb-4 border-b border-line pb-5 px-2">
-            <div className="mb-2.5 flex items-center justify-between">
-              <div className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[9px] bg-accent p-1.5">
-                {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}
-                <img src="/loading-mark.png" alt="" className="h-full w-full object-contain" />
-              </div>
-              <div className="flex items-center gap-1">
-                <ThemeToggle />
-                <NotificationBell
-                  userId={userId}
-                  notifs={notifs}
-                  onMarkRead={markRead}
-                  onMarkAllRead={markAllRead}
-                  align="left"
-                />
-              </div>
-            </div>
-            <h1 className="font-display text-[18px] font-semibold">NEXT LEVEL</h1>
-          </div>
-
-          <OnlineStrip excludeId={userId} />
-
-          <button
-            type="button"
-            onClick={() => window.dispatchEvent(new Event("open-global-search"))}
-            className="mb-3 flex items-center justify-between rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[13px] text-ink-faint transition-colors hover:text-ink"
+        <div className="group/rail relative hidden md:block">
+          {/* Riel — el que ocupa espacio de verdad en el layout. Plegado: solo íconos. */}
+          <aside
+            className={`sticky top-0 z-20 flex h-screen flex-none flex-col border-r border-line bg-surface p-4 transition-[width] duration-200 ${
+              sidebarCollapsed ? "w-[72px] items-center" : "w-[232px]"
+            }`}
           >
-            <span className="flex items-center gap-1.5">
-              <Search size={14} strokeWidth={2} />
-              Buscar…
-            </span>
-            <span className="rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] font-semibold">
-              ⌘K
-            </span>
-          </button>
+            <div className={`mb-4 w-full border-b border-line pb-5 ${sidebarCollapsed ? "px-0" : "px-2"}`}>
+              <div className={`mb-2.5 flex items-center ${sidebarCollapsed ? "flex-col gap-2" : "justify-between"}`}>
+                <div className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[9px] bg-accent p-1.5">
+                  {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}
+                  <img src="/loading-mark.png" alt="" className="h-full w-full object-contain" />
+                </div>
+                {!sidebarCollapsed && (
+                  <div className="flex items-center gap-1">
+                    <ThemeToggle />
+                    <NotificationBell
+                      userId={userId}
+                      notifs={notifs}
+                      onMarkRead={markRead}
+                      onMarkAllRead={markAllRead}
+                      align="left"
+                    />
+                  </div>
+                )}
+              </div>
+              {!sidebarCollapsed && <h1 className="font-display text-[18px] font-semibold">NEXT LEVEL</h1>}
+            </div>
 
-          <NavLinks pathname={activePath} isAdmin={isAdmin} onNavigate={setPending} />
+            {!sidebarCollapsed && <OnlineStrip excludeId={userId} />}
 
-          <div className="mt-auto border-t border-line pt-3.5">{userBlock}</div>
-        </aside>
+            {!sidebarCollapsed && (
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("open-global-search"))}
+                className="mb-3 flex items-center justify-between rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[13px] text-ink-faint transition-colors hover:text-ink"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Search size={14} strokeWidth={2} />
+                  Buscar…
+                </span>
+                <span className="rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] font-semibold">
+                  ⌘K
+                </span>
+              </button>
+            )}
+
+            <NavLinks pathname={activePath} isAdmin={isAdmin} onNavigate={setPending} iconOnly={sidebarCollapsed} />
+
+            <div className={`mt-auto w-full border-t border-line pt-3.5 ${sidebarCollapsed ? "flex justify-center" : ""}`}>
+              {sidebarCollapsed ? (
+                <AvatarUpload userId={userId} nombre={nombre} url={avatar} size={30} onUploaded={setAvatar} />
+              ) : (
+                userBlock
+              )}
+            </div>
+
+            <button
+              type="button"
+              onClick={toggleSidebar}
+              aria-label={sidebarCollapsed ? "Expandir menú" : "Plegar menú"}
+              className={`icon-btn absolute -right-3 top-[70px] flex-none border border-line bg-surface shadow-[var(--shadow)] ${
+                sidebarCollapsed ? "opacity-0 transition-opacity group-hover/rail:opacity-100" : ""
+              }`}
+            >
+              {sidebarCollapsed ? <PanelLeftOpen size={14} strokeWidth={2} /> : <PanelLeftClose size={14} strokeWidth={2} />}
+            </button>
+          </aside>
+
+          {/* Panel flotante — aparece al pasar el mouse sobre el riel plegado, sin correr el contenido. */}
+          {sidebarCollapsed && (
+            <aside
+              className="invisible absolute left-0 top-0 z-30 flex h-screen w-[232px] -translate-x-1 flex-col border-r border-line bg-surface p-4 opacity-0 shadow-[var(--shadow-lift)] transition-all duration-150 group-hover/rail:visible group-hover/rail:translate-x-0 group-hover/rail:opacity-100"
+            >
+              <div className="mb-4 border-b border-line pb-5 px-2">
+                <div className="mb-2.5 flex items-center justify-between">
+                  <div className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[9px] bg-accent p-1.5">
+                    {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}
+                    <img src="/loading-mark.png" alt="" className="h-full w-full object-contain" />
+                  </div>
+                  <div className="flex items-center gap-1">
+                    <ThemeToggle />
+                    <NotificationBell
+                      userId={userId}
+                      notifs={notifs}
+                      onMarkRead={markRead}
+                      onMarkAllRead={markAllRead}
+                      align="left"
+                    />
+                  </div>
+                </div>
+                <h1 className="font-display text-[18px] font-semibold">NEXT LEVEL</h1>
+              </div>
+
+              <OnlineStrip excludeId={userId} />
+
+              <button
+                type="button"
+                onClick={() => window.dispatchEvent(new Event("open-global-search"))}
+                className="mb-3 flex items-center justify-between rounded-lg border border-line bg-surface-2 px-2.5 py-2 text-[13px] text-ink-faint transition-colors hover:text-ink"
+              >
+                <span className="flex items-center gap-1.5">
+                  <Search size={14} strokeWidth={2} />
+                  Buscar…
+                </span>
+                <span className="rounded border border-line bg-surface px-1.5 py-0.5 text-[11px] font-semibold">
+                  ⌘K
+                </span>
+              </button>
+
+              <NavLinks pathname={activePath} isAdmin={isAdmin} onNavigate={setPending} />
+
+              <div className="mt-auto border-t border-line pt-3.5">{userBlock}</div>
+            </aside>
+          )}
+        </div>
 
         <main className="min-w-0 flex-1 overflow-x-clip px-4 pb-28 pt-6 md:px-10 md:py-8"><NivelesProvider>{children}</NivelesProvider></main>
       </div>
