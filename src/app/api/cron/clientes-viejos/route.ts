@@ -169,7 +169,7 @@ export async function GET(req: Request) {
     exness = { error: (err as Error).message };
   }
 
-  return NextResponse.json({
+  const resumen = {
     clientes_viejos: { avisos: clientesViejos?.length ?? 0, enviados: enviadosViejos },
     inactivos: { avisos: inactivos?.length ?? 0, enviados: enviadosInactivos },
     seguimiento: { avisos: seguimiento?.length ?? 0, enviados: enviadosSeguimiento },
@@ -177,5 +177,10 @@ export async function GET(req: Request) {
     aniversarios: { avisos: aniversarios?.length ?? 0, enviados: enviadosAniversarios },
     pulso_diario: { avisos: pulsoDiario?.length ?? 0, enviados: enviadosPulso },
     exness,
+  };
+  console.log("[cron/clientes-viejos] resultado:", JSON.stringify(resumen));
+
+  return NextResponse.json({
+    ...resumen,
   });
 }
