@@ -29,3 +29,13 @@ export function useNivelDe(id?: string | null): Nivel | null {
   if (!uid || map[uid] == null) return null;
   return nivelForPuntos(map[uid]).actual;
 }
+
+/** Puntos crudos de una persona (o null si todavía no se cargaron) — para calcular
+ * el % de avance hacia el próximo nivel, más allá de solo el nivel actual. */
+export function usePuntosDe(id?: string | null): number | null {
+  const map = useContext(PuntosCtx);
+  const ctxId = useContext(NivelIdCtx);
+  const uid = id ?? ctxId;
+  if (!uid || map[uid] == null) return null;
+  return map[uid];
+}

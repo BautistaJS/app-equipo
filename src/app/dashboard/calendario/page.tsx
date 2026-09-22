@@ -380,7 +380,7 @@ export default function CalendarioPage() {
           )}
         </div>
         {eventosPasados.length > 0 && (
-          <details className="border-t border-line">
+          <details className="disclosure border-t border-line">
             <summary className="cursor-pointer px-[18px] py-2.5 text-[12px] font-semibold text-ink-faint">
               Ver llamadas pasadas ({eventosPasados.length})
             </summary>

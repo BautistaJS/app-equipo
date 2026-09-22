@@ -274,7 +274,7 @@ export default function DesafioSemanal() {
         </>
       )}
 
-      <details className="mt-3 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+      <details className="disclosure mt-3 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <summary className="cursor-pointer px-4 py-2.5 text-[13px] font-semibold text-ink-soft">
           Registrar otras actividades (cuentan para los rankings)
         </summary>

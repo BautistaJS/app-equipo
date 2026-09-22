@@ -11,12 +11,15 @@ export default function AvatarUpload({
   url,
   size = 30,
   onUploaded,
+  progreso = false,
 }: {
   userId: string;
   nombre: string;
   url: string | null;
   size?: number;
   onUploaded: (url: string) => void;
+  /** Suma el anillo de avance hacia el próximo nivel alrededor del avatar. */
+  progreso?: boolean;
 }) {
   const supabase = createClient();
   const fileInput = useRef<HTMLInputElement>(null);
@@ -74,7 +77,7 @@ export default function AvatarUpload({
         title="Cambiar foto de perfil"
         style={{ width: size, height: size }}
       >
-        <Avatar nombre={nombre} url={url} size={size} userId={userId} />
+        <Avatar nombre={nombre} url={url} size={size} userId={userId} progreso={progreso} />
         <span className="absolute inset-0 flex items-center justify-center rounded-full bg-black/50 text-[11px] font-semibold text-white opacity-0 transition group-hover:opacity-100">
           {uploading ? "…" : <Pencil size={Math.max(10, size * 0.35)} strokeWidth={2} />}
         </span>

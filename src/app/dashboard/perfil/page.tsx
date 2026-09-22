@@ -411,6 +411,7 @@ export default function PerfilPage() {
                 nombre={profile.nombre}
                 url={profile.avatar_url}
                 size={72}
+                progreso
                 onUploaded={(url) => {
                   setProfile((p) => (p ? { ...p, avatar_url: url } : p));
                   notify("Foto de perfil actualizada");

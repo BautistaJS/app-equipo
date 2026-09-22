@@ -1025,3 +1025,121 @@ button:not(:disabled):active {
     filter: none;
   }
 }
+
+/* 1) Sombras con el tinte de cada sección — usan --ink/--accent (ya resuelven
+   bien en claro y oscuro) en vez del rgba neutro fijo de las sombras base. */
+.theme-clientes,
+.theme-finanzas,
+.theme-equipo,
+.theme-rendimiento,
+.theme-calendario {
+  --shadow: 0 1px 2px color-mix(in srgb, var(--ink) 7%, transparent),
+    0 8px 22px -12px color-mix(in srgb, var(--ink) 16%, transparent),
+    0 10px 20px -14px color-mix(in srgb, var(--accent) 20%, transparent);
+  --shadow-lift: 0 6px 14px -2px color-mix(in srgb, var(--ink) 16%, transparent),
+    0 24px 40px -16px color-mix(in srgb, var(--ink) 28%, transparent),
+    0 16px 30px -14px color-mix(in srgb, var(--accent) 30%, transparent);
+}
+
+/* 2) Shimmer de marca en los esqueletos de carga, en vez del pulso gris parejo. */
+@keyframes shimmer-marca {
+  from {
+    background-position: -150% 0;
+  }
+  to {
+    background-position: 150% 0;
+  }
+}
+.skeleton-shimmer {
+  background-color: var(--surface-2);
+  background-image: linear-gradient(
+    100deg,
+    transparent 35%,
+    color-mix(in srgb, var(--accent) 22%, transparent) 50%,
+    transparent 65%
+  );
+  background-size: 200% 100%;
+  animation: shimmer-marca 1.6s ease-in-out infinite;
+}
+@media (prefers-reduced-motion: reduce) {
+  .skeleton-shimmer {
+    animation: none;
+  }
+}
+
+/* 3) Anillo de progreso hacia el próximo nivel, alrededor del avatar. */
+.avatar-progreso {
+  position: relative;
+  display: inline-flex;
+  flex: none;
+  align-items: center;
+  justify-content: center;
+  border-radius: 999px;
+}
+.avatar-progreso-anillo {
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  -webkit-mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+  mask: radial-gradient(farthest-side, transparent calc(100% - 3px), #000 calc(100% - 3px));
+}
+
+/* 4) Flecha animada en los desplegables (<details>) — gira en vez de saltar. */
+.disclosure > summary {
+  list-style: none;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+.disclosure > summary::-webkit-details-marker {
+  display: none;
+}
+.disclosure > summary::after {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  margin-left: auto;
+  border-right: 2px solid currentColor;
+  border-bottom: 2px solid currentColor;
+  transform: rotate(45deg);
+  opacity: 0.6;
+  transition: transform var(--dur-base) var(--ease-out);
+}
+.disclosure[open] > summary::after {
+  transform: rotate(-135deg);
+}
+
+/* 5) Separadores en degradé — de transparente al acento y de vuelta a
+   transparente, en vez de una línea gris pareja. Reemplaza border-top. */
+.separador-degrade {
+  border-top: none !important;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--accent) 45%, var(--line)) 50%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  background-position: top;
+}
+.separador-degrade:first-child {
+  background-image: none;
+}
+.separador-degrade-bottom {
+  border-bottom: none !important;
+  background-image: linear-gradient(
+    90deg,
+    transparent 0%,
+    color-mix(in srgb, var(--accent) 45%, var(--line)) 50%,
+    transparent 100%
+  );
+  background-repeat: no-repeat;
+  background-size: 100% 1px;
+  background-position: bottom;
+}
+.separador-degrade-bottom:last-child {
+  background-image: none;
+}

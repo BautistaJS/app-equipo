@@ -1,8 +1,8 @@
 "use client";
 
 import { initials } from "@/lib/utils";
-import { nivelEstilo } from "@/lib/niveles";
-import { useNivelDe } from "@/components/niveles-context";
+import { nivelEstilo, nivelForPuntos } from "@/lib/niveles";
+import { useNivelDe, usePuntosDe } from "@/components/niveles-context";
 
 const PARES: [string, string][] = [
   ["#1fae7e", "#0f8aa5"],
@@ -31,6 +31,7 @@ export default function Avatar({
   size = 30,
   frame = null,
   userId,
+  progreso = false,
 }: {
   nombre: string;
   url?: string | null;
@@ -39,8 +40,13 @@ export default function Avatar({
   frame?: AvatarFrame;
   /** Si no se pasa, se toma del ProfileLink que lo envuelve (si hay). */
   userId?: string;
+  /** Suma un anillo parcial alrededor mostrando el avance hacia el próximo nivel. */
+  progreso?: boolean;
 }) {
-  const estilo = nivelEstilo(useNivelDe(userId));
+  const nivel = useNivelDe(userId);
+  const estilo = nivelEstilo(nivel);
+  const puntos = usePuntosDe(userId);
+  const { siguiente } = nivelForPuntos(puntos ?? 0);
 
   let boxShadow: string | undefined;
   if (frame === "leader") {
@@ -51,20 +57,17 @@ export default function Avatar({
     boxShadow = "0 0 0 2.5px var(--surface), 0 0 0 4px var(--accent)";
   }
 
-  if (url) {
-    return (
-      // eslint-disable-next-line @next/next/no-img-element -- avatar URLs are user-uploaded Supabase Storage links, not local assets
-      <img
-        src={url}
-        alt={nombre}
-        width={size}
-        height={size}
-        className="flex-none rounded-full object-cover"
-        style={{ width: size, height: size, boxShadow }}
-      />
-    );
-  }
-  return (
+  const avatarEl = url ? (
+    // eslint-disable-next-line @next/next/no-img-element -- avatar URLs are user-uploaded Supabase Storage links, not local assets
+    <img
+      src={url}
+      alt={nombre}
+      width={size}
+      height={size}
+      className="flex-none rounded-full object-cover"
+      style={{ width: size, height: size, boxShadow }}
+    />
+  ) : (
     <span
       className="flex flex-none items-center justify-center rounded-full font-display font-bold text-white"
       style={{
@@ -77,6 +80,27 @@ export default function Avatar({
       }}
     >
       {initials(nombre)}
+    </span>
+  );
+
+  if (!progreso || !siguiente || puntos == null) return avatarEl;
+
+  const actual = nivelForPuntos(puntos).actual;
+  const pct = Math.max(0, Math.min(100, Math.round(((puntos - actual.min) / (siguiente.min - actual.min)) * 100)));
+  const colorAnillo = estilo?.color ?? "var(--accent)";
+
+  return (
+    <span
+      className="avatar-progreso"
+      title={`${puntos - actual.min}/${siguiente.min - actual.min} puntos para ${siguiente.nombre}`}
+      style={{
+        width: size + 8,
+        height: size + 8,
+        ["--anillo" as string]: `conic-gradient(${colorAnillo} ${pct}%, color-mix(in srgb, ${colorAnillo} 20%, transparent) ${pct}% 100%)`,
+      }}
+    >
+      <span className="avatar-progreso-anillo" style={{ background: "var(--anillo)" }} />
+      {avatarEl}
     </span>
   );
 }

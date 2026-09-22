@@ -139,7 +139,7 @@ export default function NotificationBell({
                     setOpen(false);
                     router.push(destinoNotificacion(n).href);
                   }}
-                  className={`block w-full border-b border-line px-3.5 py-2.5 text-left transition-colors last:border-b-0 hover:bg-surface-2 ${
+                  className={`separador-degrade-bottom block w-full px-3.5 py-2.5 text-left transition-colors hover:bg-surface-2 ${
                     n.leido ? "" : "bg-accent-soft/40"
                   }`}
                 >
