@@ -409,7 +409,9 @@ export default function ResumenPage() {
 
   const miEquipoInactivo = useMemo(() => {
     const idsMiRed = new Set(equipo.filter((e) => e.member_id !== userId).map((e) => e.member_id));
-    return rachas.filter((r) => idsMiRed.has(r.member_id) && r.diasSinActividad != null && r.diasSinActividad >= 7);
+    return rachas
+      .filter((r) => idsMiRed.has(r.member_id) && r.diasSinActividad != null && r.diasSinActividad >= 7)
+      .sort((a, b) => (b.diasSinActividad ?? 0) - (a.diasSinActividad ?? 0));
   }, [equipo, rachas, userId]);
 
   const clientesViejosOrdenados = useMemo(
@@ -446,12 +448,18 @@ export default function ResumenPage() {
       };
     }
     if (miEquipoInactivo.length > 0) {
+      const peor = miEquipoInactivo[0];
+      const otrosNombres = miEquipoInactivo.slice(1, 3).map((r) => r.nombre.split(" ")[0]);
+      const listado =
+        otrosNombres.length > 0
+          ? `${peor.nombre.split(" ")[0]}, ${otrosNombres.join(", ")}${miEquipoInactivo.length > 3 ? ` y ${miEquipoInactivo.length - 3} más` : ""}`
+          : peor.nombre.split(" ")[0];
       return {
         titulo: "Atención al equipo",
         emoji: "👥",
-        texto: `${miEquipoInactivo.length} persona${miEquipoInactivo.length === 1 ? "" : "s"} de tu red ${miEquipoInactivo.length === 1 ? "redujo" : "redujeron"} su actividad en los últimos 7 días.`,
-        href: "/dashboard/equipo",
-        cta: "Ver equipo",
+        texto: `${listado} lleva${miEquipoInactivo.length === 1 ? "" : "n"} ${peor.diasSinActividad} días o más sin cargar actividad.`,
+        href: `/dashboard/perfil/${peor.member_id}`,
+        cta: `Ver a ${peor.nombre.split(" ")[0]}`,
       };
     }
     if (proxEvento && new Date(proxEvento.fecha_hora).getTime() - new Date().getTime() < 24 * 3600 * 1000) {
@@ -697,7 +705,7 @@ export default function ResumenPage() {
           ) : (
             userId && (
               <Link
-                href="/dashboard/perfil"
+                href="/dashboard/perfil?ir=meta"
                 className="mb-5 flex items-center justify-between rounded-xl border border-dashed border-line bg-surface px-4 py-3 text-[13px] text-ink-soft shadow-[var(--shadow)] hover:bg-surface-2"
               >
                 <span>Todavía no te pusiste un objetivo en USD para este mes</span>
@@ -712,7 +720,7 @@ export default function ResumenPage() {
             sinCalificar={sinCalificar}
             totalClientes={clientes.length}
             clientesNuevosMes={clientesNuevosMes}
-            equipoInactivoCount={miEquipoInactivo.length}
+            equipoInactivo={miEquipoInactivo}
             actividadSemanaActual={actividadSemanas.actual}
           />
 

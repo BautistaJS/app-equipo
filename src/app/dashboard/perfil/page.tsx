@@ -2,6 +2,7 @@
 
 import DatosExcel from "@/components/datos-excel";
 import { useEffect, useState } from "react";
+import { useSearchParams } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile, TeamPuntosRow } from "@/lib/database.types";
 import { computeStreak, currentMonthKey, fmtDate, longestStreakInWindow, monthLabel } from "@/lib/utils";
@@ -64,6 +65,16 @@ export default function PerfilPage() {
   const ACCENT_PRESETS = ["#0c8558", "#3b6fc4", "#b6812e", "#7c5cc4", "#c2703a", "#c14f74", "#2f9e8f"];
 
   const [tab, setTab] = useState<"publico" | "stats" | "ajustes">("publico");
+
+  const searchParams = useSearchParams();
+  useEffect(() => {
+    if (searchParams.get("ir") !== "meta") return;
+    setTab("stats");
+    setTimeout(() => {
+      document.getElementById("meta-personal-form")?.scrollIntoView({ behavior: "smooth", block: "center" });
+      document.getElementById("meta-personal-usd-input")?.focus();
+    }, 80);
+  }, [searchParams]);
 
   const [soundOn, setSoundOn] = useState(true);
   useEffect(() => {
@@ -707,7 +718,7 @@ export default function PerfilPage() {
         )}
       </div>
 
-      <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+      <div id="meta-personal-form" className="mb-5 scroll-mt-20 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">🎯 Meta personal del mes</h3>
         <p className="mb-3.5 text-[13px] text-ink-soft">
           Ponete un objetivo de afiliaciones (clientes nuevos cargados) y, si querés, uno en dólares de comisión a
@@ -751,6 +762,7 @@ export default function PerfilPage() {
           <div className="flex flex-wrap items-end gap-2.5 border-t border-line pt-3">
             <Field label="Objetivo en USD del mes (opcional)">
               <input
+                id="meta-personal-usd-input"
                 type="number"
                 min={1}
                 value={metaPersonal.objetivo_usd}

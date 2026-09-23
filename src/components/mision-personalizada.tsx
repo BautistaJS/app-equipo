@@ -4,7 +4,7 @@ type Props = {
   sinCalificar: number;
   totalClientes: number;
   clientesNuevosMes: number;
-  equipoInactivoCount: number;
+  equipoInactivo: { member_id: string; nombre: string }[];
   actividadSemanaActual: number;
 };
 
@@ -16,19 +16,20 @@ export default function MisionPersonalizada({
   sinCalificar,
   totalClientes,
   clientesNuevosMes,
-  equipoInactivoCount,
+  equipoInactivo,
   actividadSemanaActual,
 }: Props) {
   const sugerencia: Sugerencia = (() => {
-    if (equipoInactivoCount > 0) {
-      const n = Math.min(equipoInactivoCount, 3);
+    if (equipoInactivo.length > 0) {
+      const n = Math.min(equipoInactivo.length, 3);
+      const nombres = equipoInactivo.slice(0, n).map((r) => r.nombre.split(" ")[0]);
       return {
         titulo: "Misión de liderazgo",
         emoji: "👥",
-        texto: `Activá a ${n} miembro${n === 1 ? "" : "s"} de tu equipo esta semana.`,
+        texto: `Activá a ${nombres.join(", ")}${equipoInactivo.length > n ? ` y ${equipoInactivo.length - n} más` : ""} esta semana.`,
         recompensa: "Cada uno que vuelva a estar activo suma puntos para vos y para tu equipo.",
-        href: "/dashboard/equipo",
-        cta: "Ver equipo",
+        href: `/dashboard/perfil/${equipoInactivo[0].member_id}`,
+        cta: `Ver a ${equipoInactivo[0].nombre.split(" ")[0]}`,
       };
     }
     if (totalClientes >= 5 && sinCalificar / totalClientes >= 0.4) {
