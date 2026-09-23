@@ -18,6 +18,7 @@ import { notifSoundEnabled, playNotifSound, setNotifSoundEnabled } from "@/lib/s
 import Avatar from "@/components/avatar";
 import AvatarUpload from "@/components/avatar-upload";
 import CoverUpload from "@/components/cover-upload";
+import DesgloseNivel from "@/components/desglose-nivel";
 import { PageSkeleton } from "@/components/skeleton";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
@@ -394,6 +395,8 @@ export default function PerfilPage() {
       </div>
 
       {tab === "publico" && (
+      <>
+      <DesgloseNivel userId={profile.id} />
       <div
         className="firma mb-5 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]"
         style={{
@@ -580,6 +583,7 @@ export default function PerfilPage() {
           </form>
         </div>
       </div>
+      </>
       )}
 
       {tab === "stats" && (
@@ -771,7 +775,7 @@ export default function PerfilPage() {
                 placeholder="Ej: 3000"
               />
             </Field>
-            <span className="pb-2 text-[12px] text-ink-faint">Contra tu comisión a cobrar del mes — se ve en el Resumen.</span>
+            <span className="pb-2 text-[12px] text-ink-faint">Contra tus ingresos del mes (spread + CPA) — se ve en el Resumen.</span>
           </div>
           <div className="flex items-center justify-end gap-2.5">
             {metaPersonalOk && <span className="text-[12px] font-semibold text-success">Guardado ✓</span>}

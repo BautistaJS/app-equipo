@@ -58,6 +58,7 @@ import DesafioRankings from "@/components/desafio-rankings";
 import PlanDeHoy from "@/components/plan-de-hoy";
 import MisionesEquipo from "@/components/misiones-equipo";
 import MisionPersonalizada from "@/components/mision-personalizada";
+import DesgloseNivel from "@/components/desglose-nivel";
 
 const DIAS_CLIENTE_VIEJO = 45;
 
@@ -97,6 +98,7 @@ export default function ResumenPage() {
   const [avatarsMap, setAvatarsMap] = useState<Record<string, string | null>>({});
   const [loading, setLoading] = useState(true);
   const [umbralClienteViejo, setUmbralClienteViejo] = useState<number | null>(null);
+  const [usdRate, setUsdRate] = useState(1570);
   const [rachaAbierta, setRachaAbierta] = useState(false);
   const online = useOnlinePresence();
   const frase = useMemo(() => quoteOfTheDay(), []);
@@ -171,6 +173,7 @@ export default function ResumenPage() {
       { data: reporteData },
       { data: invitadosData },
       { data: actividad14d },
+      { data: settingsData },
     ] = await Promise.all([
       supabase.from("clientes").select("*"),
       supabase.from("finanzas").select("*"),
@@ -197,8 +200,10 @@ export default function ResumenPage() {
       supabase.rpc("team_month_report", { target_month: mk }),
       supabase.rpc("team_invitados_summary", { target_month: mk }),
       supabase.from("actividad_log").select("*").eq("owner_id", user.id).gte("fecha", sumarDias(todayLocalISO(), -13)),
+      supabase.from("user_settings").select("usd_rate").eq("owner_id", user.id).maybeSingle(),
     ]);
     setMisActividades14d(actividad14d ?? []);
+    if (settingsData?.usd_rate) setUsdRate(settingsData.usd_rate);
     const prox = eventosProx?.[0] ?? null;
     setProxEvento(prox);
     let asistProx: EventoAsistencia[] = [];
@@ -264,6 +269,7 @@ export default function ResumenPage() {
     .filter((i) => i.tipo === "cpa" && i.mes === mk)
     .reduce((s, i) => s + Number(i.monto_ars || 0), 0);
   const ingresoTotalMes = ingresoSpreadMes + ingresoCpaMes;
+  const ingresoTotalMesUsd = usdRate > 0 ? ingresoTotalMes / usdRate : 0;
 
   const comisionDirecta = clientes
     .filter((c) => c.calificado && c.mes_calificacion === mk)
@@ -646,6 +652,8 @@ export default function ResumenPage() {
         <PageSkeleton />
       ) : (
         <>
+          {userId && <DesgloseNivel userId={userId} />}
+
           <div className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Hoy</div>
           <div className="mb-5 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
             <div className="flex flex-wrap items-center gap-3">
@@ -693,13 +701,14 @@ export default function ResumenPage() {
               <div className="mb-1.5 flex items-center justify-between">
                 <h3 className="text-[13px] font-semibold uppercase tracking-wide text-ink-faint">Objetivo del mes</h3>
                 <span className="num text-[13px] font-semibold text-accent">
-                  {Math.min(100, Math.round((aCobrar / metaPersonal.objetivo_usd) * 100))}%
+                  {Math.min(100, Math.round((ingresoTotalMesUsd / metaPersonal.objetivo_usd) * 100))}%
                 </span>
               </div>
-              <ProgressBar pct={Math.min(100, Math.round((aCobrar / metaPersonal.objetivo_usd) * 100))} />
+              <ProgressBar pct={Math.min(100, Math.round((ingresoTotalMesUsd / metaPersonal.objetivo_usd) * 100))} />
               <div className="mt-1.5 text-[12px] text-ink-soft">
-                US${fmtMoney(aCobrar)} de US${fmtMoney(metaPersonal.objetivo_usd)}
-                {aCobrar < metaPersonal.objetivo_usd && ` — te faltan US$${fmtMoney(metaPersonal.objetivo_usd - aCobrar)}`}
+                US${fmtMoney(ingresoTotalMesUsd)} de US${fmtMoney(metaPersonal.objetivo_usd)}
+                {ingresoTotalMesUsd < metaPersonal.objetivo_usd &&
+                  ` — te faltan US$${fmtMoney(metaPersonal.objetivo_usd - ingresoTotalMesUsd)}`}
               </div>
             </div>
           ) : (
