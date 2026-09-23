@@ -909,6 +909,50 @@ button:not(:disabled):active {
   background: color-mix(in srgb, var(--accent) 14%, var(--surface-2));
 }
 
+/* Respiración sutil en las ilustraciones de estados vacíos, para que no se sientan estáticas. */
+.empty-state-respira {
+  display: inline-block;
+  animation: empty-state-respira 3.4s ease-in-out infinite;
+}
+@keyframes empty-state-respira {
+  0%,
+  100% {
+    transform: scale(1);
+  }
+  50% {
+    transform: scale(1.06);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .empty-state-respira {
+    animation: none;
+  }
+}
+
+/* Talón picado (como un recibo de tienda) en el resumen de comisión. Elementos
+   propios (no ::before/::after) porque esos ya los usan .spotlight/.kpi-featured. */
+.kpi-recibo {
+  position: relative;
+  overflow: visible;
+}
+.kpi-recibo-muesca {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 10px;
+  background-image: radial-gradient(circle at 5px 5px, transparent 5px, var(--bg) 5.5px);
+  background-size: 16px 10px;
+  background-repeat: repeat-x;
+  background-position: center;
+  pointer-events: none;
+}
+.kpi-recibo-muesca-top {
+  top: -5px;
+}
+.kpi-recibo-muesca-bottom {
+  bottom: -5px;
+}
+
 /* Resplandor tenue del color de sección justo debajo de la portada — sin esto, el
    corte de la portada vívida al fondo oscuro plano se siente demasiado abrupto. */
 .section-cover-wrap {
@@ -1358,6 +1402,12 @@ button:not(:disabled):active {
 }
 .separador-degrade-bottom:last-child {
   background-image: none;
+}
+
+/* Franja de acento a la izquierda + tinte en filas tildadas para borrado masivo. */
+.fila-seleccionada {
+  background-color: var(--accent-soft);
+  box-shadow: inset 3px 0 0 0 var(--accent);
 }
 
 /* 1) Checkbox propio — forma y tilde dibujados, no el widget nativo del sistema. */

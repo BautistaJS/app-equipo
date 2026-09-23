@@ -76,7 +76,7 @@ export default function EmptyState({
 }) {
   return (
     <div className="firma flex flex-col items-center gap-2 px-6 py-8 text-center" style={{ ["--firma-color" as string]: "var(--accent)" }}>
-      {ILLUSTRATIONS[variant]}
+      <span className="empty-state-respira">{ILLUSTRATIONS[variant]}</span>
       <p className="font-semibold text-ink">{title}</p>
       {subtitle && <p className="max-w-[280px] text-[13px] text-ink-faint">{subtitle}</p>}
       {children}

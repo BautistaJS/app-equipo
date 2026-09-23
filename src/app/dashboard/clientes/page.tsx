@@ -733,7 +733,11 @@ export default function ClientesPage() {
                 </tr>
               ) : (
                 clientes.map((c) => (
-                  <tr key={c.id} data-cid={c.id} className="separador-degrade hover:bg-surface-2">
+                  <tr
+                    key={c.id}
+                    data-cid={c.id}
+                    className={`separador-degrade hover:bg-surface-2 ${selected.has(c.id) ? "fila-seleccionada" : ""}`}
+                  >
                     <Td>
                       <input
                         type="checkbox"

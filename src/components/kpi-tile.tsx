@@ -96,12 +96,15 @@ export default function KpiTile({
   delta,
   trend,
   destacada,
+  recibo,
 }: {
   label: string;
   value: string | number;
   delta?: string;
   trend?: Trend;
   destacada?: boolean;
+  /** Muescas de talón picado arriba y abajo, como un ticket — para el resumen de comisión. */
+  recibo?: boolean;
 }) {
   const shown = useCountUp(value);
   const isCompact = shown !== String(value) && /[KM]$/.test(shown);
@@ -132,14 +135,16 @@ export default function KpiTile({
         e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
         e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
       }}
-      className={`spotlight min-w-0 rounded-xl border border-line bg-surface p-4 px-[18px] shadow-[var(--shadow)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] ${destacada ? "kpi-featured" : ""}`}
+      className={`spotlight min-w-0 rounded-xl border border-line bg-surface p-4 px-[18px] shadow-[var(--shadow)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] ${destacada ? "kpi-featured" : ""} ${recibo ? "kpi-recibo" : ""}`}
     >
+      {recibo && <span className="kpi-recibo-muesca kpi-recibo-muesca-top" aria-hidden="true" />}
       <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
       <div className="mt-2.5 flex items-end justify-between gap-2">
         {isCompact ? <Tooltip label={String(value)}>{valueEl}</Tooltip> : valueEl}
         {trend && <TrendChip trend={trend} />}
       </div>
       {delta && <div className="mt-1 text-[12px] text-ink-soft">{delta}</div>}
+      {recibo && <span className="kpi-recibo-muesca kpi-recibo-muesca-bottom" aria-hidden="true" />}
     </div>
   );
 }

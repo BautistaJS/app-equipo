@@ -612,6 +612,7 @@ export default function ResumenPage() {
               label="A cobrar este mes"
               value={"US$" + fmtMoney(aCobrar)}
               delta={`Directo US$${fmtMoney(comisionDirecta)} · Indirecto US$${fmtMoney(comisionIndirecta)}`}
+              recibo
             />
             <KpiTile
               label="Gastos del mes"
