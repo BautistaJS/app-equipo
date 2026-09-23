@@ -735,6 +735,10 @@ export type Database = {
         Args: { target_id: string; limite?: number };
         Returns: { id: string; tipo: string; cantidad: number; fecha: string; created_at: string }[];
       };
+      admin_tareas_mes: {
+        Args: { target_id: string; target_month: string };
+        Returns: { id: string; tipo: string; cantidad: number; created_at: string }[];
+      };
       encuesta_resultados: {
         Args: { target_id: string };
         Returns: EncuestaResultadoRow[];

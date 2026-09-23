@@ -1,10 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
 import LoadingSpinner from "@/components/loading-spinner";
+import Avatar from "@/components/avatar";
+import { Search } from "lucide-react";
 
 export default function OnboardingPage() {
   const router = useRouter();
@@ -14,8 +16,19 @@ export default function OnboardingPage() {
   const [profiles, setProfiles] = useState<Profile[]>([]);
   const [nombre, setNombre] = useState("");
   const [referredBy, setReferredBy] = useState("");
+  const [busquedaInvitador, setBusquedaInvitador] = useState("");
+  const [picker, setPicker] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const pickerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    function onClickOutside(e: MouseEvent) {
+      if (pickerRef.current && !pickerRef.current.contains(e.target as Node)) setPicker(false);
+    }
+    document.addEventListener("mousedown", onClickOutside);
+    return () => document.removeEventListener("mousedown", onClickOutside);
+  }, []);
 
   useEffect(() => {
     (async () => {
@@ -143,26 +156,65 @@ export default function OnboardingPage() {
           </div>
 
           {hasMembers && (
-            <div className="flex flex-col gap-1.5">
+            <div ref={pickerRef} className="relative flex flex-col gap-1.5">
               <label htmlFor="referredBy" className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
                 ¿Quién te invitó?
               </label>
-              <select
-                id="referredBy"
-                required
-                value={referredBy}
-                onChange={(e) => setReferredBy(e.target.value)}
-                className="rounded-lg border border-line bg-surface px-3 py-2 text-[13px] outline-none focus:border-accent"
-              >
-                <option value="" disabled>
-                  Elegí una persona…
-                </option>
-                {profiles.map((p) => (
-                  <option key={p.id} value={p.id}>
-                    {p.nombre}
-                  </option>
-                ))}
-              </select>
+              {(() => {
+                const elegido = profiles.find((p) => p.id === referredBy) ?? null;
+                return (
+                  <button
+                    id="referredBy"
+                    type="button"
+                    onClick={() => setPicker((v) => !v)}
+                    className="flex items-center gap-2 rounded-lg border border-line bg-surface px-3 py-2 text-left text-[13px] outline-none focus:border-accent"
+                  >
+                    {elegido ? (
+                      <>
+                        <Avatar nombre={elegido.nombre} url={elegido.avatar_url} size={20} />
+                        <span className="min-w-0 flex-1 truncate font-semibold">{elegido.nombre}</span>
+                      </>
+                    ) : (
+                      <>
+                        <Search size={14} strokeWidth={2} className="flex-none text-ink-faint" />
+                        <span className="flex-1 text-ink-faint">Elegí una persona…</span>
+                      </>
+                    )}
+                  </button>
+                );
+              })()}
+              {picker && (
+                <div className="absolute top-full z-10 mt-1 w-full overflow-hidden rounded-lg border border-line bg-surface shadow-[var(--shadow-lift)]">
+                  <input
+                    autoFocus
+                    value={busquedaInvitador}
+                    onChange={(e) => setBusquedaInvitador(e.target.value)}
+                    placeholder="Buscar por nombre…"
+                    className="w-full border-b border-line bg-transparent px-3 py-2 text-[13px] outline-none"
+                  />
+                  <div className="max-h-[220px] overflow-y-auto">
+                    {profiles
+                      .filter((p) => p.nombre.toLowerCase().includes(busquedaInvitador.trim().toLowerCase()))
+                      .map((p) => (
+                        <button
+                          key={p.id}
+                          type="button"
+                          onClick={() => {
+                            setReferredBy(p.id);
+                            setPicker(false);
+                            setBusquedaInvitador("");
+                          }}
+                          className={`flex w-full items-center gap-2 px-3 py-2 text-left text-[13px] hover:bg-surface-2 ${
+                            referredBy === p.id ? "bg-accent-soft text-accent" : ""
+                          }`}
+                        >
+                          <Avatar nombre={p.nombre} url={p.avatar_url} size={22} />
+                          <span className="truncate font-semibold">{p.nombre}</span>
+                        </button>
+                      ))}
+                  </div>
+                </div>
+              )}
             </div>
           )}
 

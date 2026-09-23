@@ -10,8 +10,24 @@ function isoDate(d: Date) {
   return d.toISOString().slice(0, 10);
 }
 
-/** Mapa de calor semanal (estilo GitHub) de altas por día, últimas ~14 semanas. */
-export default function ActivityHeatmap({ dates, weeks = 14 }: { dates: (string | null)[]; weeks?: number }) {
+/** Mapa de calor semanal (estilo GitHub) de altas por día, últimas ~14 semanas
+ * (o terminando en `endDate`, para poder anclarlo a un año pasado). */
+export default function ActivityHeatmap({
+  dates,
+  weeks = 14,
+  endDate,
+  unidad = "cliente",
+  rangeLabel,
+}: {
+  dates: (string | null)[];
+  weeks?: number;
+  /** Última fecha del rango (ISO, YYYY-MM-DD) — por defecto hoy. */
+  endDate?: string;
+  /** Sustantivo para el hover, ej. "cliente", "movimiento". */
+  unidad?: string;
+  /** Texto de la izquierda cuando no hay hover — por defecto "Últimas N semanas". */
+  rangeLabel?: string;
+}) {
   const [hover, setHover] = useState<string | null>(null);
 
   const counts = useMemo(() => {
@@ -24,7 +40,7 @@ export default function ActivityHeatmap({ dates, weeks = 14 }: { dates: (string 
   }, [dates]);
 
   const days = weeks * 7;
-  const today = new Date();
+  const today = endDate ? new Date(endDate + "T00:00:00") : new Date();
   today.setHours(0, 0, 0, 0);
   // Alinear al domingo de la semana actual para armar columnas prolijas.
   const end = new Date(today);
@@ -73,8 +89,8 @@ export default function ActivityHeatmap({ dates, weeks = 14 }: { dates: (string 
       <div className="mt-2 flex items-center justify-between text-[11px] text-ink-faint">
         <span>
           {hoverCell
-            ? `${hoverCell.count} cliente${hoverCell.count === 1 ? "" : "s"} · ${fmtDate(hoverCell.date)}`
-            : `Últimas ${weeks} semanas`}
+            ? `${hoverCell.count} ${unidad}${hoverCell.count === 1 ? "" : "s"} · ${fmtDate(hoverCell.date)}`
+            : rangeLabel ?? `Últimas ${weeks} semanas`}
         </span>
         <span className="flex items-center gap-1">
           Menos

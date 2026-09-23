@@ -11,6 +11,7 @@ import Modal from "@/components/modal";
 import { PageSkeleton } from "@/components/skeleton";
 import Tooltip from "@/components/tooltip";
 import TradingLineChart from "@/components/trading-line-chart";
+import ActivityHeatmap from "@/components/activity-heatmap";
 import SectionIntro from "@/components/section-intro";
 import SectionCover from "@/components/section-cover";
 import ScrollFade from "@/components/scroll-fade";
@@ -204,6 +205,11 @@ export default function RendimientoAnualPage() {
     ingreso: f.spread + f.cpa,
   }));
 
+  const fechasAnio = useMemo(() => {
+    const enElAnio = (f: string | null) => f && f.slice(0, 4) === String(year);
+    return [...ingresos.map((i) => i.fecha), ...finanzas.map((f) => f.fecha)].filter(enElAnio);
+  }, [ingresos, finanzas, year]);
+
   return (
     <section className="animate-in theme-rendimiento">
       <SectionIntro
@@ -279,6 +285,19 @@ export default function RendimientoAnualPage() {
             <p className="mb-3 -mt-2 text-[12px] text-ink-soft">Los gastos se ven en el detalle de abajo, en &ldquo;División por mes&rdquo;.</p>
             <TradingLineChart data={chartData} />
           </div>
+
+          {fechasAnio.length > 0 && (
+            <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+              <h3 className="mb-3 text-[15px] font-semibold">Actividad — {year} de un vistazo</h3>
+              <ActivityHeatmap
+                dates={fechasAnio}
+                weeks={53}
+                endDate={year === new Date().getFullYear() ? undefined : `${year}-12-31`}
+                unidad="movimiento"
+                rangeLabel={`Año ${year}`}
+              />
+            </div>
+          )}
 
           <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
             <div className="border-b border-line p-[18px]">

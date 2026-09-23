@@ -142,12 +142,14 @@ export default function PerfilPublicoPage() {
     );
   }
 
-  const badges: BadgeDef[] = (profile.badges_unlocked ?? []).map((id) => ({
+  const desbloqueadas = new Set(profile.badges_unlocked ?? []);
+  const badges: BadgeDef[] = Object.keys(BADGE_ICONS).map((id) => ({
     id,
-    icon: BADGE_ICONS[id] ?? "🏅",
+    icon: BADGE_ICONS[id],
     label: BADGE_LABELS[id] ?? id,
-    unlocked: true,
+    unlocked: desbloqueadas.has(id),
   }));
+  const cantidadDesbloqueadas = badges.filter((b) => b.unlocked).length;
 
   const esUnoMismo = meId === profile.id;
   const isOnline = online.some((u) => u.id === profile.id);
@@ -273,12 +275,10 @@ export default function PerfilPublicoPage() {
       </div>
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
-        <h3 className="mb-1 text-[15px] font-semibold">Insignias</h3>
-        {badges.length === 0 ? (
-          <p className="text-[13px] text-ink-faint">Todavía no desbloqueó ninguna insignia.</p>
-        ) : (
-          <Badges badges={badges} size="lg" />
-        )}
+        <h3 className="mb-2 text-[15px] font-semibold">
+          Insignias <span className="font-normal text-ink-faint">— {cantidadDesbloqueadas}/{badges.length}</span>
+        </h3>
+        <Badges badges={badges} size="lg" />
       </div>
 
       <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
