@@ -321,6 +321,18 @@ export type TeamPuntosRow = {
   puntos: number;
 };
 
+export type TeamPuntosMesRow = {
+  member_id: string;
+  nombre: string;
+  avatar_url: string | null;
+  calificados: number;
+  dias_activos: number;
+  dias_combo: number;
+  invitados: number;
+  multiplicador: number;
+  puntos: number;
+};
+
 export type TeamSaludRow = {
   member_id: string;
   nombre: string;
@@ -598,6 +610,10 @@ export type Database = {
       misiones_activas_con_progreso: {
         Args: Record<string, never>;
         Returns: MisionConProgreso[];
+      };
+      team_puntos_mes: {
+        Args: { target_month: string };
+        Returns: TeamPuntosMesRow[];
       };
       send_broadcast: {
         Args: { p_titulo: string; p_cuerpo: string };

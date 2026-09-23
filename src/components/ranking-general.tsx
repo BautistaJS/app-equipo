@@ -2,9 +2,9 @@
 
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { PremioPodio, TeamPuntosRow } from "@/lib/database.types";
-import { nivelEquipoForPuntos, nivelEstilo, nivelForPuntos } from "@/lib/niveles";
-import ProgressBar from "@/components/progress-bar";
+import type { TeamPuntosMesRow } from "@/lib/database.types";
+import { nivelEstilo, nivelForPuntos } from "@/lib/niveles";
+import { currentMonthKey, monthLabel } from "@/lib/utils";
 import Podio from "@/components/podio";
 import Avatar from "@/components/avatar";
 import ProfileLink from "@/components/profile-link";
@@ -13,15 +13,16 @@ import { useToast } from "@/components/toast-provider";
 import { Trophy } from "lucide-react";
 
 /**
- * Ranking general del equipo: no es el semanal por categoría (ese arranca de cero
- * cada lunes) — este suma TODO lo que ya da puntos (calificados, constancia,
- * combos, invitados, insignias) de forma acumulada. El top 3 puede tener premio,
- * definido por un admin.
+ * Ranking general del equipo: no es el semanal por categoría (ese arranca de
+ * cero cada lunes) — este suma TODO lo que da puntos (calificados, constancia,
+ * combos, invitados) pero arranca de cero cada MES. El top 3 puede tener
+ * premio, definido por un admin.
  */
 export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
   const supabase = createClient();
   const notify = useToast();
-  const [puntos, setPuntos] = useState<TeamPuntosRow[]>([]);
+  const mk = currentMonthKey();
+  const [puntos, setPuntos] = useState<TeamPuntosMesRow[]>([]);
   const [premios, setPremios] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState(true);
   const [editando, setEditando] = useState(false);
@@ -30,7 +31,7 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
 
   async function load() {
     const [{ data: puntosData }, { data: premiosData }] = await Promise.all([
-      supabase.rpc("team_puntos"),
+      supabase.rpc("team_puntos_mes", { target_month: mk }),
       supabase.from("premios_podio").select("*"),
     ]);
     setPuntos(puntosData ?? []);
@@ -50,7 +51,7 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
     setGuardando(true);
     const { data: userData } = await supabase.auth.getUser();
     const uid = userData.user?.id ?? null;
-    const filas: PremioPodio[] = [1, 2, 3].map((puesto) => ({
+    const filas = [1, 2, 3].map((puesto) => ({
       puesto: puesto as 1 | 2 | 3,
       premio: form[puesto]?.trim() || null,
       updated_by: uid,
@@ -67,41 +68,21 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
     load();
   }
 
-  if (loading || puntos.length === 0) return null;
+  if (loading || puntos.every((p) => p.puntos === 0)) return null;
 
-  const totalEquipo = puntos.reduce((s, r) => s + r.puntos, 0);
-  const { actual, siguiente } = nivelEquipoForPuntos(totalEquipo);
-  const pct = siguiente
-    ? Math.min(100, Math.round(((totalEquipo - actual.min) / (siguiente.min - actual.min)) * 100))
-    : 100;
   const premiosArr = [premios[1], premios[2], premios[3]];
 
   return (
     <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
-      <div className="border-b border-line p-[18px]">
-        <div className="mb-2.5 flex items-center justify-between gap-2">
-          <div className="flex items-center gap-2">
-            <span className="text-[22px]">{actual.icon}</span>
-            <div>
-              <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
-                <Trophy size={15} strokeWidth={2} /> Ranking general — Nivel del equipo: {actual.nombre}
-              </h3>
-              <div className="text-[12px] text-ink-faint">
-                Suma de los puntos de todos, acumulado — {totalEquipo.toLocaleString("es-AR")} en total
-              </div>
-            </div>
-          </div>
-          {isAdmin && (
-            <button type="button" onClick={() => setEditando((v) => !v)} className="flex-none text-[12px] font-semibold text-accent">
-              {editando ? "Cancelar" : "🎁 Premios"}
-            </button>
-          )}
-        </div>
-        <ProgressBar pct={pct} />
-        {siguiente && (
-          <div className="mt-1.5 text-right text-[11px] text-ink-faint">
-            {totalEquipo.toLocaleString("es-AR")}/{siguiente.min.toLocaleString("es-AR")} para {siguiente.icon} {siguiente.nombre}
-          </div>
+      <div className="flex items-center justify-between gap-2 border-b border-line p-[18px]">
+        <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+          <Trophy size={15} strokeWidth={2} /> Ranking del mes
+          <span className="font-normal text-ink-faint">— {monthLabel(mk)}</span>
+        </h3>
+        {isAdmin && (
+          <button type="button" onClick={() => setEditando((v) => !v)} className="flex-none text-[12px] font-semibold text-accent">
+            {editando ? "Cancelar" : "🎁 Premios"}
+          </button>
         )}
       </div>
 
@@ -128,34 +109,41 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
 
       <Podio items={puntos} premios={premiosArr} />
       <div className="flex flex-col">
-        {puntos.slice(3).map((r, idx) => {
-          const i = idx + 3;
-          const est = nivelEstilo(nivelForPuntos(r.puntos).actual);
-          return (
-            <div
-              key={r.member_id}
-              className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
-              style={
-                est
-                  ? { background: `color-mix(in srgb, ${est.color} 7%, transparent)`, boxShadow: `inset 3px 0 0 ${est.color}` }
-                  : undefined
-              }
-            >
-              <span className="w-6 flex-none text-center text-[15px]">{i + 1}</span>
-              <ProfileLink id={r.member_id} className="flex min-w-0 flex-1 items-center gap-2.5">
-                <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
-                <span className="truncate text-[13px] font-semibold">{r.nombre}</span>
-                <span className="flex-none" title={nivelForPuntos(r.puntos).actual.nombre}>
-                  <NivelEmblem nombre={nivelForPuntos(r.puntos).actual.nombre} size={18} />
+        {puntos
+          .slice(3)
+          .filter((r) => r.puntos > 0)
+          .map((r, idx) => {
+            const i = idx + 3;
+            const est = nivelEstilo(nivelForPuntos(r.puntos).actual);
+            return (
+              <div
+                key={r.member_id}
+                className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
+                style={
+                  est
+                    ? { background: `color-mix(in srgb, ${est.color} 7%, transparent)`, boxShadow: `inset 3px 0 0 ${est.color}` }
+                    : undefined
+                }
+              >
+                <span className="w-6 flex-none text-center text-[15px]">{i + 1}</span>
+                <ProfileLink id={r.member_id} className="flex min-w-0 flex-1 items-center gap-2.5">
+                  <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
+                  <span className="truncate text-[13px] font-semibold">{r.nombre}</span>
+                  <span className="flex-none" title={nivelForPuntos(r.puntos).actual.nombre}>
+                    <NivelEmblem nombre={nivelForPuntos(r.puntos).actual.nombre} size={18} />
+                  </span>
+                </ProfileLink>
+                <span className="num flex-none text-[13px] font-bold" style={{ color: "var(--gold)" }}>
+                  ⭐ {r.puntos.toLocaleString("es-AR")}
                 </span>
-              </ProfileLink>
-              <span className="num flex-none text-[13px] font-bold" style={{ color: "var(--gold)" }}>
-                ⭐ {r.puntos.toLocaleString("es-AR")}
-              </span>
-            </div>
-          );
-        })}
+              </div>
+            );
+          })}
       </div>
+      <p className="border-t border-line px-[18px] py-2.5 text-[11px] leading-relaxed text-ink-faint">
+        Arranca de cero cada mes · +10 calificar un cliente · +2 por día activo (más con racha) · +5 combinar cargas
+        el mismo día · +3 por invitado a presentación.
+      </p>
     </div>
   );
 }

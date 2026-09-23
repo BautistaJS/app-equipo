@@ -653,6 +653,32 @@ export default function ResumenPage() {
         <PageSkeleton />
       ) : (
         <>
+          {online.filter((u) => u.id !== userId).length > 0 && (
+            <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5">
+              <span className="relative flex h-2 w-2 flex-none">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+              </span>
+              <div className="flex -space-x-1.5">
+                {online
+                  .filter((u) => u.id !== userId)
+                  .slice(0, 6)
+                  .map((u) => (
+                    <ProfileLink key={u.id} id={u.id} className="block rounded-full ring-2 ring-surface">
+                      <span title={u.nombre}>
+                        <Avatar nombre={u.nombre} url={u.avatar_url} size={22} />
+                      </span>
+                    </ProfileLink>
+                  ))}
+              </div>
+              <span className="text-[13px] text-ink-soft">
+                {online.filter((u) => u.id !== userId).length === 1
+                  ? `${online.filter((u) => u.id !== userId)[0].nombre} está en línea`
+                  : `${online.filter((u) => u.id !== userId).length} personas en línea`}
+              </span>
+            </div>
+          )}
+
           <div className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Hoy</div>
           <div className="mb-5 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
             <div className="flex flex-wrap items-center gap-3">
@@ -784,32 +810,6 @@ export default function ResumenPage() {
 
           <div className="mb-2 mt-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Equipo</div>
 
-          {online.filter((u) => u.id !== userId).length > 0 && (
-            <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5">
-              <span className="relative flex h-2 w-2 flex-none">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
-              </span>
-              <div className="flex -space-x-1.5">
-                {online
-                  .filter((u) => u.id !== userId)
-                  .slice(0, 6)
-                  .map((u) => (
-                    <ProfileLink key={u.id} id={u.id} className="block rounded-full ring-2 ring-surface">
-                      <span title={u.nombre}>
-                        <Avatar nombre={u.nombre} url={u.avatar_url} size={22} />
-                      </span>
-                    </ProfileLink>
-                  ))}
-              </div>
-              <span className="text-[13px] text-ink-soft">
-                {online.filter((u) => u.id !== userId).length === 1
-                  ? `${online.filter((u) => u.id !== userId)[0].nombre} está en línea`
-                  : `${online.filter((u) => u.id !== userId).length} personas en línea`}
-              </span>
-            </div>
-          )}
-
           {rachas.some((r) => r.streak > 0) && (
             <div className="mb-5 rounded-xl border border-line bg-surface px-4 py-3 shadow-[var(--shadow)]">
               <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -885,9 +885,9 @@ export default function ResumenPage() {
             </div>
           )}
 
-          <DesafioRankings />
-
           <RankingGeneral isAdmin={isAdmin} />
+
+          <DesafioRankings />
 
           {userId && <DesgloseNivel userId={userId} />}
 
