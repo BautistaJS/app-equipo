@@ -46,6 +46,7 @@ export default function AdminPage() {
   const [adminError, setAdminError] = useState<string | null>(null);
   const [changingId, setChangingId] = useState<string | null>(null);
   const notify = useToast();
+  const [tab, setTab] = useState<"comunicacion" | "equipo" | "comisiones" | "permisos">("comunicacion");
 
   async function load() {
     const {
@@ -280,6 +281,30 @@ export default function AdminPage() {
         </div>
       </div>
 
+      <div className="mb-5 flex flex-wrap gap-0.5 rounded-lg bg-surface-2 p-[3px]">
+        {(
+          [
+            ["comunicacion", "Comunicación"],
+            ["equipo", "Equipo"],
+            ["comisiones", "Comisiones"],
+            ["permisos", "Permisos"],
+          ] as [typeof tab, string][]
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
+              tab === id ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "comunicacion" && (
+        <>
       <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <div className="border-b border-line p-[18px]">
           <h3 className="text-[15px] font-semibold">Enviar mensaje al equipo</h3>
@@ -458,7 +483,10 @@ export default function AdminPage() {
           )}
         </div>
       </div>
+        </>
+      )}
 
+      {tab === "equipo" && (
       <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <div className="border-b border-line p-[18px]">
           <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
@@ -500,7 +528,9 @@ export default function AdminPage() {
           })}
         </div>
       </div>
+      )}
 
+      {tab === "comisiones" && (
       <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <div className="border-b border-line p-[18px]">
           <h3 className="text-[15px] font-semibold">Comisión por nivel</h3>
@@ -545,7 +575,9 @@ export default function AdminPage() {
           </button>
         </div>
       </div>
+      )}
 
+      {tab === "permisos" && (
       <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <div className="border-b border-line p-[18px]">
           <h3 className="text-[15px] font-semibold">Permisos de administrador</h3>
@@ -585,6 +617,7 @@ export default function AdminPage() {
           ))}
         </div>
       </div>
+      )}
     </section>
   );
 }

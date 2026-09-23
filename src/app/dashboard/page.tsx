@@ -681,20 +681,27 @@ export default function ResumenPage() {
 
           <div className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Hoy</div>
           <div className="mb-5 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
-            <div className="flex flex-wrap items-center gap-3">
-              <button
-                type="button"
-                onClick={() => setRachaAbierta((v) => !v)}
-                className="flex flex-none items-center gap-2.5 rounded-lg bg-accent-soft px-3 py-2 text-accent transition hover:opacity-80"
-              >
-                <span className="text-[20px] leading-none">🔥</span>
-                <span className="text-left">
-                  <span className="block text-[10px] font-semibold uppercase tracking-wide opacity-80">Racha</span>
-                  <span className="num block text-[18px] font-bold leading-none">
-                    {miRacha?.streak ?? 0} día{(miRacha?.streak ?? 0) === 1 ? "" : "s"}
+            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={() => setRachaAbierta((v) => !v)}
+                  className="flex flex-none items-center gap-2.5 rounded-lg bg-accent-soft px-3 py-2 text-accent transition hover:opacity-80"
+                >
+                  <span className="text-[20px] leading-none">🔥</span>
+                  <span className="text-left">
+                    <span className="block text-[10px] font-semibold uppercase tracking-wide opacity-80">Racha</span>
+                    <span className="num block text-[18px] font-bold leading-none">
+                      {miRacha?.streak ?? 0} día{(miRacha?.streak ?? 0) === 1 ? "" : "s"}
+                    </span>
                   </span>
-                </span>
-              </button>
+                </button>
+                {prioridad.href && (
+                  <Link href={prioridad.href} className="btn-primary flex-none sm:hidden">
+                    {prioridad.cta} →
+                  </Link>
+                )}
+              </div>
               <div className="min-w-0 flex-1">
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">{prioridad.titulo}</div>
                 <div className="text-[13px] font-medium">
@@ -702,7 +709,7 @@ export default function ResumenPage() {
                 </div>
               </div>
               {prioridad.href && (
-                <Link href={prioridad.href} className="btn-primary flex-none">
+                <Link href={prioridad.href} className="btn-primary hidden flex-none sm:inline-flex">
                   {prioridad.cta} →
                 </Link>
               )}

@@ -10,6 +10,20 @@ import { Bell } from "lucide-react";
 import Tooltip from "@/components/tooltip";
 import { agruparNotificaciones, destinoNotificacion, enPestana, type PestanaNotif } from "@/lib/notif-destino";
 
+/** Agenda tipo Google Calendar / Calendario de la app: agrupa por Hoy / Ayer /
+ * Esta semana / Antes, para distinguir lo nuevo de lo viejo de un vistazo. */
+function bucketNotif(iso: string): string {
+  const hoy = new Date();
+  hoy.setHours(0, 0, 0, 0);
+  const d = new Date(iso);
+  d.setHours(0, 0, 0, 0);
+  const dias = Math.round((hoy.getTime() - d.getTime()) / (24 * 60 * 60 * 1000));
+  if (dias <= 0) return "Hoy";
+  if (dias === 1) return "Ayer";
+  if (dias <= 7) return "Esta semana";
+  return "Antes";
+}
+
 export default function NotificationBell({
   userId,
   notifs,
@@ -131,30 +145,40 @@ export default function NotificationBell({
             {items.length === 0 ? (
               <p className="p-4 text-center text-[13px] text-ink-faint">Sin notificaciones.</p>
             ) : (
-              items.map((n) => (
-                <button
-                  key={n.key}
-                  onClick={() => {
-                    n.ids.forEach((id) => onMarkRead(id));
-                    setOpen(false);
-                    router.push(destinoNotificacion(n).href);
-                  }}
-                  className={`separador-degrade-bottom block w-full px-3.5 py-2.5 text-left transition-colors hover:bg-surface-2 ${
-                    n.leido ? "" : "bg-accent-soft/40"
-                  }`}
-                >
-                  <div className="flex items-center gap-1.5">
-                    {!n.leido && <span className="h-1.5 w-1.5 flex-none rounded-full bg-accent" />}
-                    <span className="text-[13px] font-semibold">{n.titulo}</span>
+              items.map((n, i) => {
+                const bucket = bucketNotif(n.created_at);
+                const mostrarBucket = i === 0 || bucketNotif(items[i - 1].created_at) !== bucket;
+                return (
+                  <div key={n.key}>
+                    {mostrarBucket && (
+                      <div className="bg-surface-2 px-3.5 py-1 text-[10px] font-semibold uppercase tracking-wide text-ink-faint">
+                        {bucket}
+                      </div>
+                    )}
+                    <button
+                      onClick={() => {
+                        n.ids.forEach((id) => onMarkRead(id));
+                        setOpen(false);
+                        router.push(destinoNotificacion(n).href);
+                      }}
+                      className={`separador-degrade-bottom block w-full px-3.5 py-2.5 text-left transition-colors hover:bg-surface-2 ${
+                        n.leido ? "" : "bg-accent-soft/40"
+                      }`}
+                    >
+                      <div className="flex items-center gap-1.5">
+                        {!n.leido && <span className="h-1.5 w-1.5 flex-none rounded-full bg-accent" />}
+                        <span className="text-[13px] font-semibold">{n.titulo}</span>
+                      </div>
+                      <div className="mt-0.5 text-[12px] text-ink-soft">{n.cuerpo}</div>
+                      <div className="mt-1 text-[11px] text-ink-faint">
+                        {n.tipo === "admin" && n.from_nombre ? `${n.from_nombre} · ` : ""}
+                        {fmtDate(n.created_at.slice(0, 10))}
+                        <span className="ml-1.5 font-semibold text-accent">· {destinoNotificacion(n).etiqueta} →</span>
+                      </div>
+                    </button>
                   </div>
-                  <div className="mt-0.5 text-[12px] text-ink-soft">{n.cuerpo}</div>
-                  <div className="mt-1 text-[11px] text-ink-faint">
-                    {n.tipo === "admin" && n.from_nombre ? `${n.from_nombre} · ` : ""}
-                    {fmtDate(n.created_at.slice(0, 10))}
-                    <span className="ml-1.5 font-semibold text-accent">· {destinoNotificacion(n).etiqueta} →</span>
-                  </div>
-                </button>
-              ))
+                );
+              })
             )}
           </div>
         </div>
