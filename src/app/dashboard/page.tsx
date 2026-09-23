@@ -606,6 +606,7 @@ export default function ResumenPage() {
               value={"$" + fmtMoney(ingresoTotalMes)}
               delta={`Spread $${fmtMoney(ingresoSpreadMes)} · CPA $${fmtMoney(ingresoCpaMes)}`}
               trend={trendIngreso == null ? undefined : { pct: trendIngreso, goodDirection: "up" }}
+              destacada
             />
             <KpiTile
               label="A cobrar este mes"

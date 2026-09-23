@@ -4,6 +4,20 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
+/** Puntitos flotantes de fondo — posiciones fijas (no random en cada render) para que no salten al re-renderizar. */
+const PARTICULAS = [
+  { top: "8%", left: "12%", size: 4, opacity: 0.28, duration: 9, delay: 0 },
+  { top: "18%", left: "82%", size: 3, opacity: 0.22, duration: 11, delay: 1.2 },
+  { top: "30%", left: "6%", size: 5, opacity: 0.18, duration: 13, delay: 2.4 },
+  { top: "42%", left: "92%", size: 3, opacity: 0.3, duration: 8, delay: 0.6 },
+  { top: "55%", left: "16%", size: 4, opacity: 0.2, duration: 12, delay: 3.1 },
+  { top: "64%", left: "88%", size: 5, opacity: 0.24, duration: 10, delay: 1.8 },
+  { top: "76%", left: "10%", size: 3, opacity: 0.26, duration: 14, delay: 0.9 },
+  { top: "85%", left: "78%", size: 4, opacity: 0.2, duration: 9.5, delay: 4 },
+  { top: "22%", left: "45%", size: 3, opacity: 0.16, duration: 12.5, delay: 2 },
+  { top: "68%", left: "50%", size: 4, opacity: 0.22, duration: 10.5, delay: 3.6 },
+];
+
 function traducirError(msg: string) {
   const m = msg.toLowerCase();
   if (m.includes("invalid login")) return "El email o la contraseña no coinciden. Revisalos y probá de nuevo.";
@@ -64,6 +78,23 @@ export default function LoginPage() {
           fill="currentColor"
         />
       </svg>
+      <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
+        {PARTICULAS.map((p, i) => (
+          <span
+            key={i}
+            className="login-particula"
+            style={{
+              top: p.top,
+              left: p.left,
+              width: p.size,
+              height: p.size,
+              opacity: p.opacity,
+              animationDuration: `${p.duration}s`,
+              animationDelay: `${p.delay}s`,
+            }}
+          />
+        ))}
+      </div>
       <div className="relative w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
           <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent p-2.5 shadow-[var(--shadow-lift)]">

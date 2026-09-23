@@ -168,7 +168,7 @@ export default function MetasPuntuales({ me, miembros }: { me: Profile; miembros
               const misAportes = propios.filter((a) => a.owner_id === me.id);
               const vencida = m.fecha_limite && m.fecha_limite < new Date().toISOString().slice(0, 10) && actual < m.objetivo;
               return (
-                <div key={m.id} className="rounded-lg border border-line p-3.5">
+                <div key={m.id} className="card-hover rounded-lg border border-line p-3.5">
                   <div className="mb-1.5 flex items-start justify-between gap-2">
                     <div className="font-semibold">
                       {m.emoji} {m.titulo}

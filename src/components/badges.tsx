@@ -53,7 +53,7 @@ export default function Badges({ badges, size = "sm" }: { badges: BadgeDef[]; si
           key={b.id}
           title={b.unlocked ? b.label : `${b.label} — todavía no`}
           className={`flex flex-col items-center gap-1 rounded-lg border ${pad} ${
-            b.unlocked ? "border-line bg-surface" : "border-line/50 bg-surface-2 opacity-40 grayscale"
+            b.unlocked ? "card-hover border-line bg-surface" : "border-line/50 bg-surface-2 opacity-40 grayscale"
           }`}
           style={{ width: w }}
         >

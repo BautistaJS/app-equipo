@@ -264,7 +264,7 @@ export default function RendimientoAnualPage() {
           <h3 className="mb-3 font-display text-[18px] font-semibold">Resultados {year}</h3>
 
           <KpiCarousel className="mb-5">
-            <KpiTile label={`Ingreso total ${year}`} value={"$" + fmtMoney(totalIngreso)} />
+            <KpiTile label={`Ingreso total ${year}`} value={"$" + fmtMoney(totalIngreso)} destacada />
             <KpiTile label={`Gastos ${year}`} value={"$" + fmtMoney(totalGastos)} />
             <KpiTile label={`Ahorro ${year}`} value={"$" + fmtMoney(totalAhorros)} />
             <KpiTile

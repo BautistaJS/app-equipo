@@ -1,8 +1,9 @@
 "use client";
 
+import { ViewTransition, useContext } from "react";
 import { initials } from "@/lib/utils";
 import { nivelEstilo, nivelForPuntos } from "@/lib/niveles";
-import { useNivelDe, usePuntosDe } from "@/components/niveles-context";
+import { NivelIdCtx, useNivelDe, usePuntosDe } from "@/components/niveles-context";
 
 const PARES: [string, string][] = [
   ["#1fae7e", "#0f8aa5"],
@@ -47,6 +48,8 @@ export default function Avatar({
   const estilo = nivelEstilo(nivel);
   const puntos = usePuntosDe(userId);
   const { siguiente } = nivelForPuntos(puntos ?? 0);
+  const ctxId = useContext(NivelIdCtx);
+  const idTransicion = userId ?? ctxId;
 
   let boxShadow: string | undefined;
   if (frame === "leader") {
@@ -57,7 +60,7 @@ export default function Avatar({
     boxShadow = "0 0 0 2.5px var(--surface), 0 0 0 4px var(--accent)";
   }
 
-  const avatarEl = url ? (
+  const contenidoAvatar = url ? (
     // eslint-disable-next-line @next/next/no-img-element -- avatar URLs are user-uploaded Supabase Storage links, not local assets
     <img
       src={url}
@@ -81,6 +84,16 @@ export default function Avatar({
     >
       {initials(nombre)}
     </span>
+  );
+
+  // El avatar "viaja" de la lista a la página de perfil (mismo id = misma identidad
+  // visual para el navegador) en vez de cortar seco de una pantalla a otra.
+  const avatarEl = idTransicion ? (
+    <ViewTransition name={`avatar-${idTransicion}`} share="morph" default="none">
+      {contenidoAvatar}
+    </ViewTransition>
+  ) : (
+    contenidoAvatar
   );
 
   if (!progreso || !siguiente || puntos == null) return avatarEl;

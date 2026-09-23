@@ -607,7 +607,7 @@ export default function ClientesPage() {
         <KpiTile label="Sin calificar" value={stats.nuevos} />
         <KpiTile label="Calificados" value={stats.calificados} />
         <KpiTile label="Tasa de calificación" value={tasa + "%"} />
-        <KpiTile label="Comisión del mes" value={"US$" + fmtMoney(stats.comisionMes)} delta={monthLabel(mk)} />
+        <KpiTile label="Comisión del mes" value={"US$" + fmtMoney(stats.comisionMes)} delta={monthLabel(mk)} destacada />
       </KpiCarousel>
 
       {fechas.length > 0 && (

@@ -95,11 +95,13 @@ export default function KpiTile({
   value,
   delta,
   trend,
+  destacada,
 }: {
   label: string;
   value: string | number;
   delta?: string;
   trend?: Trend;
+  destacada?: boolean;
 }) {
   const shown = useCountUp(value);
   const isCompact = shown !== String(value) && /[KM]$/.test(shown);
@@ -129,7 +131,7 @@ export default function KpiTile({
         e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
         e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
       }}
-      className="spotlight min-w-0 rounded-xl border border-line bg-surface p-4 px-[18px] shadow-[var(--shadow)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)]"
+      className={`spotlight min-w-0 rounded-xl border border-line bg-surface p-4 px-[18px] shadow-[var(--shadow)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] ${destacada ? "kpi-featured" : ""}`}
     >
       <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
       <div className="mt-2.5 flex items-end justify-between gap-2">

@@ -303,7 +303,7 @@ export default function CalendarioPage() {
             <CalendarDays size={16} strokeWidth={2} /> Próximas llamadas grupales
           </h3>
         </div>
-        <div className="flex flex-col">
+        <div className="flex flex-col gap-2.5 p-[18px]">
           {eventosFuturos.length === 0 ? (
             <EmptyState variant="calendar" title="No hay llamadas grupales agendadas" />
           ) : (
@@ -312,7 +312,7 @@ export default function CalendarioPage() {
               const confirmados = asistenciasEvento.filter((a) => a.confirmado);
               const miRespuesta = me ? asistenciasEvento.find((a) => a.owner_id === me.id) : undefined;
               return (
-                <div key={ev.id} className="border-t border-line px-[18px] py-3 first:border-t-0">
+                <div key={ev.id} className="card-hover rounded-lg border border-line px-[18px] py-3">
                   <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="text-[13px] font-semibold">{ev.titulo}</div>

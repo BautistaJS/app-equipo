@@ -399,6 +399,7 @@ export default function EquipoPage() {
               label="Comisión indirecta (mes)"
               value={"US$" + fmtMoney(totalIndirecto)}
               delta={`De tu red en ${monthLabel(mk)}`}
+              destacada
             />
             <KpiTile label="Personas en tu red" value={rows.length} />
             <KpiTile
