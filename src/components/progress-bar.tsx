@@ -15,7 +15,7 @@ export default function ProgressBar({ pct, className = "" }: { pct: number; clas
     <div className={`h-2.5 rounded-full bg-surface-2 ${className}`}>
       <div
         className="h-2.5 rounded-full transition-[width] duration-700 ease-out"
-        style={{ width: `${width}%`, background: "var(--accent)" }}
+        style={{ width: `${width}%`, background: "linear-gradient(90deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 70%, #fff) 100%)" }}
       />
     </div>
   );

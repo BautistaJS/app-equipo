@@ -1,3 +1,5 @@
+import { Lock } from "lucide-react";
+
 export type BadgeDef = { id: string; icon: string; label: string; unlocked: boolean };
 
 export const BADGE_ICONS: Record<string, string> = {
@@ -52,11 +54,16 @@ export default function Badges({ badges, size = "sm" }: { badges: BadgeDef[]; si
         <div
           key={b.id}
           title={b.unlocked ? b.label : `${b.label} — todavía no`}
-          className={`flex flex-col items-center gap-1 rounded-lg border ${pad} ${
-            b.unlocked ? "card-hover border-line bg-surface" : "border-line/50 bg-surface-2 opacity-40 grayscale"
+          className={`relative flex flex-col items-center gap-1 rounded-lg border ${pad} ${
+            b.unlocked ? "card-hover border-line bg-surface" : "border-line/50 bg-surface-2 opacity-55 grayscale"
           }`}
           style={{ width: w }}
         >
+          {!b.unlocked && (
+            <span className="badge-lock" aria-hidden="true">
+              <Lock size={10} strokeWidth={2.5} />
+            </span>
+          )}
           <span className={iconSize}>{b.icon}</span>
           <span className="text-center text-[11px] font-semibold leading-tight text-ink-soft">{b.label}</span>
         </div>

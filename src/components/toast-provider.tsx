@@ -3,7 +3,9 @@
 import { createContext, useCallback, useContext, useState } from "react";
 
 type ToastType = "success" | "error" | "info";
-type ToastItem = { id: number; message: string; type: ToastType };
+type ToastItem = { id: number; message: string; type: ToastType; closing?: boolean };
+
+const TOAST_EXIT_MS = 180;
 
 const ToastCtx = createContext<((message: string, type?: ToastType) => void) | null>(null);
 
@@ -23,7 +25,10 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
     const id = nextId++;
     setItems((prev) => [...prev, { id, message, type }]);
     setTimeout(() => {
-      setItems((prev) => prev.filter((t) => t.id !== id));
+      setItems((prev) => prev.map((t) => (t.id === id ? { ...t, closing: true } : t)));
+      setTimeout(() => {
+        setItems((prev) => prev.filter((t) => t.id !== id));
+      }, TOAST_EXIT_MS);
     }, 5000);
   }, []);
 
@@ -34,7 +39,9 @@ export function ToastProvider({ children }: { children: React.ReactNode }) {
         {items.map((t) => (
           <div
             key={t.id}
-            className="modal-panel pointer-events-auto flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-[13px] shadow-[var(--shadow-lift)]"
+            className={`pointer-events-auto flex items-center gap-2 rounded-xl border border-line bg-surface px-4 py-2.5 text-[13px] shadow-[var(--shadow-lift)] ${
+              t.closing ? "toast-exit" : "modal-panel"
+            }`}
           >
             <span
               className="h-1.5 w-1.5 flex-none rounded-full"
