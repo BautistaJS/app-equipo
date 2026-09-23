@@ -5,6 +5,8 @@
 --   +50 por cada meta personal cumplida este mes (afiliaciones y/o USD — hasta +100)
 -- Pegar y correr en Supabase: Dashboard > SQL Editor > New query.
 
+drop function if exists team_puntos_mes(text);
+
 create or replace function team_puntos_mes(target_month text)
 returns table(
   member_id uuid,
