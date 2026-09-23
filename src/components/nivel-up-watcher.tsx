@@ -28,6 +28,15 @@ export default function NivelUpWatcher({ userId }: { userId: string }) {
   const pathname = usePathname();
   const ultimo = useRef(0);
   const [nivel, setNivel] = useState<Nivel | null>(null);
+  const [closing, setClosing] = useState(false);
+
+  function cerrar() {
+    setClosing(true);
+    setTimeout(() => {
+      setNivel(null);
+      setClosing(false);
+    }, 180);
+  }
 
   useEffect(() => {
     const ahora = new Date().getTime();
@@ -63,6 +72,7 @@ export default function NivelUpWatcher({ userId }: { userId: string }) {
 
   return createPortal(
     <div
+      data-closing={closing || undefined}
       className="modal-backdrop fixed inset-0 z-[75] flex items-center justify-center overflow-y-auto p-5"
       style={{
         background: `radial-gradient(circle at 50% 38%, color-mix(in srgb, ${color} 42%, #05080a) 0%, #05080a 72%)`,
@@ -92,7 +102,7 @@ export default function NivelUpWatcher({ userId }: { userId: string }) {
             </li>
           ))}
         </ul>
-        <button type="button" onClick={() => setNivel(null)} className="btn-primary mt-6 w-full" style={{ background: color, color: "#0a0a0a" }}>
+        <button type="button" onClick={cerrar} className="btn-primary mt-6 w-full" style={{ background: color, color: "#0a0a0a" }}>
           ¡Vamos por más!
         </button>
       </div>

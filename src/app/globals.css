@@ -1211,6 +1211,9 @@ button:not(:disabled):active {
 .nivel-up-card {
   animation: fade-in-up var(--dur-slow) var(--ease-out) both;
 }
+.modal-backdrop[data-closing] .nivel-up-card {
+  animation: scale-out var(--dur-fast) ease both;
+}
 .nivel-up-emblema {
   position: relative;
   z-index: 1;

@@ -8,6 +8,9 @@ import { playCalificado, playNotifSound } from "@/lib/sound";
 import { destinoNotificacion } from "@/lib/notif-destino";
 
 const AUTO_DISMISS_MS = 7000;
+const SALIDA_MS = 180;
+
+type NotifItem = Notificacion & { closing?: boolean };
 
 /**
  * Escucha nuevas notificaciones en tiempo real (Supabase Realtime) y las
@@ -22,7 +25,7 @@ export default function LiveNotificationToast({
   onNew: (n: Notificacion) => void;
 }) {
   const router = useRouter();
-  const [queue, setQueue] = useState<Notificacion[]>([]);
+  const [queue, setQueue] = useState<NotifItem[]>([]);
 
   useEffect(() => {
     const supabase = createClient();
@@ -37,9 +40,7 @@ export default function LiveNotificationToast({
           if (n.titulo.includes("CALIFICADO")) playCalificado();
           else playNotifSound();
           setQueue((prev) => [...prev, n]);
-          setTimeout(() => {
-            setQueue((prev) => prev.filter((q) => q.id !== n.id));
-          }, AUTO_DISMISS_MS);
+          setTimeout(() => dismiss(n.id), AUTO_DISMISS_MS);
         },
       )
       .subscribe();
@@ -51,7 +52,10 @@ export default function LiveNotificationToast({
   }, [userId]);
 
   function dismiss(id: string) {
-    setQueue((prev) => prev.filter((q) => q.id !== id));
+    setQueue((prev) => prev.map((q) => (q.id === id ? { ...q, closing: true } : q)));
+    setTimeout(() => {
+      setQueue((prev) => prev.filter((q) => q.id !== id));
+    }, SALIDA_MS);
   }
 
   if (queue.length === 0) return null;
@@ -61,7 +65,9 @@ export default function LiveNotificationToast({
       {queue.map((n) => (
         <div
           key={n.id}
-          className="animate-slide-in-right pointer-events-auto flex w-full max-w-[340px] items-start gap-2.5 rounded-xl border border-line bg-surface p-3.5 shadow-[var(--shadow-lift)]"
+          className={`pointer-events-auto flex w-full max-w-[340px] items-start gap-2.5 rounded-xl border border-line bg-surface p-3.5 shadow-[var(--shadow-lift)] ${
+            n.closing ? "toast-exit" : "animate-slide-in-right"
+          }`}
         >
           <span className="mt-0.5 flex-none text-[15px]">🔔</span>
           <button
