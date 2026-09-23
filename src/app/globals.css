@@ -842,6 +842,11 @@ button:not(:disabled):active {
   grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
   gap: 0.75rem;
 }
+.kpi-carousel-item {
+  /* Sin esto, una columna con contenido más ancho (ej. un delta largo) empuja su
+     propio track y las columnas dejan de repartirse parejo pese al 1fr. */
+  min-width: 0;
+}
 .kpi-carousel-dots {
   display: none;
 }
