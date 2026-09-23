@@ -350,6 +350,13 @@ export type MisionTipo =
   | "clientes_nuevos"
   | "calificados";
 
+export type PremioPodio = {
+  puesto: 1 | 2 | 3;
+  premio: string | null;
+  updated_by: string | null;
+  updated_at: string;
+};
+
 export type ConexionDiaria = {
   owner_id: string;
   fecha: string;
@@ -572,6 +579,7 @@ export type Database = {
         Partial<ConexionDiaria> & { owner_id: string; fecha: string },
         Partial<ConexionDiaria>
       >;
+      premios_podio: TableDef<PremioPodio, Partial<PremioPodio> & { puesto: number }, Partial<PremioPodio>>;
     };
     Views: Record<string, never>;
     Functions: {

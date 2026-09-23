@@ -59,6 +59,7 @@ import PlanDeHoy from "@/components/plan-de-hoy";
 import MisionesEquipo from "@/components/misiones-equipo";
 import MisionPersonalizada from "@/components/mision-personalizada";
 import DesgloseNivel from "@/components/desglose-nivel";
+import RankingGeneral from "@/components/ranking-general";
 
 const DIAS_CLIENTE_VIEJO = 45;
 
@@ -885,6 +886,8 @@ export default function ResumenPage() {
           )}
 
           <DesafioRankings />
+
+          <RankingGeneral isAdmin={isAdmin} />
 
           {userId && <DesgloseNivel userId={userId} />}
 

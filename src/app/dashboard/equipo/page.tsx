@@ -12,7 +12,6 @@ import type {
   TeamInvitadosRow,
   TeamMetaPersonalRow,
   TeamMonthReportRow,
-  TeamPuntosRow,
 } from "@/lib/database.types";
 import {
   computeStreak,
@@ -44,9 +43,6 @@ import MetasPuntuales from "@/components/metas-puntuales";
 import { loadCache, saveCache } from "@/lib/local-cache";
 import ProgressBar from "@/components/progress-bar";
 import { BADGE_ICONS } from "@/components/badges";
-import Podio from "@/components/podio";
-import NivelEmblem from "@/components/nivel-emblem";
-import { nivelEquipoForPuntos, nivelEstilo, nivelForPuntos } from "@/lib/niveles";
 import ScrollFade from "@/components/scroll-fade";
 
 export default function EquipoPage() {
@@ -70,7 +66,6 @@ export default function EquipoPage() {
   const [metasEquipo, setMetasEquipo] = useState<MetaEquipo[]>([]);
   const [monthReport, setMonthReport] = useState<TeamMonthReportRow[]>([]);
   const [invitadosSummary, setInvitadosSummary] = useState<TeamInvitadosRow[]>([]);
-  const [puntosEquipo, setPuntosEquipo] = useState<TeamPuntosRow[]>([]);
   const [metasPersonales, setMetasPersonales] = useState<TeamMetaPersonalRow[]>([]);
   const [metaForm, setMetaForm] = useState({
     tipo: "clientes_nuevos" as MetaEquipo["tipo"],
@@ -91,7 +86,6 @@ export default function EquipoPage() {
     metasEquipo: MetaEquipo[];
     monthReport: TeamMonthReportRow[];
     invitadosSummary: TeamInvitadosRow[];
-    puntosEquipo: TeamPuntosRow[];
     metasPersonales: TeamMetaPersonalRow[];
     todos: Pick<Profile, "id" | "nombre" | "avatar_url" | "last_seen" | "badges_unlocked">[];
     avatars: Record<string, string | null>;
@@ -105,7 +99,6 @@ export default function EquipoPage() {
     setMetasEquipo(c.metasEquipo);
     setMonthReport(c.monthReport);
     setInvitadosSummary(c.invitadosSummary);
-    setPuntosEquipo(c.puntosEquipo);
     setMetasPersonales(c.metasPersonales);
     setTodos(c.todos);
     setAvatars(c.avatars);
@@ -134,7 +127,6 @@ export default function EquipoPage() {
       { data: metasEquipoData },
       { data: monthReportData },
       { data: invitadosData },
-      { data: puntosData },
       { data: metasPersonalesData },
     ] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
@@ -155,7 +147,6 @@ export default function EquipoPage() {
       supabase.from("metas_equipo").select("*").eq("mes", mk),
       supabase.rpc("team_month_report", { target_month: mk }),
       supabase.rpc("team_invitados_summary", { target_month: mk }),
-      supabase.rpc("team_puntos"),
       supabase.rpc("team_metas_personales", { target_month: mk }),
     ]);
 
@@ -164,7 +155,6 @@ export default function EquipoPage() {
     setMetasEquipo(metasEquipoData ?? []);
     setMonthReport(monthReportData ?? []);
     setInvitadosSummary(invitadosData ?? []);
-    setPuntosEquipo(puntosData ?? []);
     setMetasPersonales(metasPersonalesData ?? []);
     setTodos(avatarRows ?? []);
     setAvatars(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
@@ -183,7 +173,6 @@ export default function EquipoPage() {
       metasEquipo: metasEquipoData ?? [],
       monthReport: monthReportData ?? [],
       invitadosSummary: invitadosData ?? [],
-      puntosEquipo: puntosData ?? [],
       metasPersonales: metasPersonalesData ?? [],
       todos: avatarRows ?? [],
       avatars: Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])),
@@ -609,70 +598,6 @@ export default function EquipoPage() {
               </div>
             </div>
           )}
-
-          {puntosEquipo.length > 0 &&
-            (() => {
-              const totalEquipo = puntosEquipo.reduce((s, r) => s + r.puntos, 0);
-              const { actual, siguiente } = nivelEquipoForPuntos(totalEquipo);
-              const pct = siguiente
-                ? Math.min(100, Math.round(((totalEquipo - actual.min) / (siguiente.min - actual.min)) * 100))
-                : 100;
-              return (
-                <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
-                  <div className="border-b border-line p-[18px]">
-                    <div className="mb-2.5 flex items-center gap-2">
-                      <span className="text-[22px]">{actual.icon}</span>
-                      <div>
-                        <div className="text-[15px] font-semibold">Nivel del equipo: {actual.nombre}</div>
-                        <div className="text-[12px] text-ink-faint">
-                          Suma de los puntos de todos — {totalEquipo.toLocaleString("es-AR")} en total
-                        </div>
-                      </div>
-                    </div>
-                    <ProgressBar pct={pct} />
-                    {siguiente && (
-                      <div className="mt-1.5 text-right text-[11px] text-ink-faint">
-                        {totalEquipo.toLocaleString("es-AR")}/{siguiente.min.toLocaleString("es-AR")} para{" "}
-                        {siguiente.icon} {siguiente.nombre}
-                      </div>
-                    )}
-                  </div>
-                  <Podio items={puntosEquipo} />
-                  <div className="flex flex-col">
-                {puntosEquipo.slice(3).map((r, idx) => {
-                  const i = idx + 3;
-                  return (
-                  <div
-                    key={r.member_id}
-                    className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
-                    style={(() => {
-                      const est = nivelEstilo(nivelForPuntos(r.puntos).actual);
-                      return est
-                        ? {
-                            background: `color-mix(in srgb, ${est.color} 7%, transparent)`,
-                            boxShadow: `inset 3px 0 0 ${est.color}`,
-                          }
-                        : undefined;
-                    })()}
-                  >
-                    <span className="w-6 flex-none text-center text-[15px]">{i + 1}</span>
-                    <ProfileLink id={r.member_id} className="flex min-w-0 flex-1 items-center gap-2.5">
-                      <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
-                      <span className="truncate text-[13px] font-semibold">{r.nombre}</span>
-                      <span className="flex-none" title={nivelForPuntos(r.puntos).actual.nombre}>
-                        <NivelEmblem nombre={nivelForPuntos(r.puntos).actual.nombre} size={18} />
-                      </span>
-                    </ProfileLink>
-                    <span className="num flex-none text-[13px] font-bold" style={{ color: "var(--gold)" }}>
-                      ⭐ {r.puntos.toLocaleString("es-AR")}
-                    </span>
-                  </div>
-                  );
-                })}
-                  </div>
-                </div>
-              );
-            })()}
 
           {metasPersonales.length > 0 && (
             <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">

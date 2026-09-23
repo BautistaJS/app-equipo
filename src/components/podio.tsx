@@ -11,8 +11,9 @@ const MEDALLAS = [
   { alto: 62, color: "#c07a3e", grad: "linear-gradient(180deg,#e8b07a 0%,#c07a3e 60%,#8a5227 100%)", emoji: "🥉" },
 ];
 
-/** Los tres primeros del ranking como podio: 2.º a la izquierda, 1.º al centro (más alto), 3.º a la derecha. */
-export default function Podio({ items }: { items: Item[] }) {
+/** Los tres primeros del ranking como podio: 2.º a la izquierda, 1.º al centro (más alto), 3.º a la derecha.
+ * `premios` (opcional) va indexado por puesto (0 = 1.º, 1 = 2.º, 2 = 3.º). */
+export default function Podio({ items, premios }: { items: Item[]; premios?: (string | null)[] }) {
   const top = items.slice(0, 3);
   if (top.length === 0) return null;
   const orden = [1, 0, 2].filter((i) => top[i]);
@@ -41,9 +42,15 @@ export default function Podio({ items }: { items: Item[] }) {
                 </div>
                 <span className="mt-1 max-w-full truncate text-[13px] font-semibold">{it.nombre.split(" ")[0]}</span>
               </ProfileLink>
-              <span className="num mb-2 text-[13px] font-bold" style={{ color: "var(--gold)" }}>
+              <span className="num text-[13px] font-bold" style={{ color: "var(--gold)" }}>
                 ⭐ {it.puntos.toLocaleString("es-AR")}
               </span>
+              {premios?.[pos] && (
+                <span className="mb-2 mt-1 max-w-full truncate rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold" title={premios[pos]!}>
+                  🎁 {premios[pos]}
+                </span>
+              )}
+              {!premios?.[pos] && <span className="mb-2" />}
               <div
                 className="flex w-full items-start justify-center rounded-t-lg pt-2 text-[22px] shadow-[inset_0_1px_0_rgba(255,255,255,0.5)]"
                 style={{ height: m.alto, background: m.grad }}
