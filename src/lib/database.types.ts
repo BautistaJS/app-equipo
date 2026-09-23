@@ -350,6 +350,12 @@ export type MisionTipo =
   | "clientes_nuevos"
   | "calificados";
 
+export type ConexionDiaria = {
+  owner_id: string;
+  fecha: string;
+  created_at: string;
+};
+
 export type MisionEquipo = {
   id: string;
   titulo: string;
@@ -560,6 +566,11 @@ export type Database = {
           created_by: string;
         },
         Partial<MisionEquipo>
+      >;
+      conexiones_diarias: TableDef<
+        ConexionDiaria,
+        Partial<ConexionDiaria> & { owner_id: string; fecha: string },
+        Partial<ConexionDiaria>
       >;
     };
     Views: Record<string, never>;

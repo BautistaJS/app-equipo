@@ -2,6 +2,7 @@
 
 import { createContext, useContext, useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
+import { todayLocalISO } from "@/lib/utils";
 
 export type OnlineUser = { id: string; nombre: string; avatar_url: string | null };
 
@@ -52,12 +53,27 @@ export function OnlinePresenceProvider({
 
   useEffect(() => {
     const supabase = createClient();
+    function registrarConexionHoy() {
+      const hoy = todayLocalISO();
+      const clave = `conexion_registrada_${userId}`;
+      try {
+        if (window.localStorage.getItem(clave) === hoy) return;
+        window.localStorage.setItem(clave, hoy);
+      } catch {
+        // sin localStorage, se reintenta en cada visita — no rompe nada, solo escribe de más
+      }
+      supabase
+        .from("conexiones_diarias")
+        .upsert({ owner_id: userId, fecha: hoy }, { onConflict: "owner_id,fecha" })
+        .then(() => {});
+    }
     function ping() {
       supabase
         .from("profiles")
         .update({ last_seen: new Date().toISOString() })
         .eq("id", userId)
         .then(() => {});
+      registrarConexionHoy();
     }
     ping();
     const interval = setInterval(ping, 2 * 60 * 1000);
