@@ -652,8 +652,6 @@ export default function ResumenPage() {
         <PageSkeleton />
       ) : (
         <>
-          {userId && <DesgloseNivel userId={userId} />}
-
           <div className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Hoy</div>
           <div className="mb-5 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
             <div className="flex flex-wrap items-center gap-3">
@@ -887,6 +885,8 @@ export default function ResumenPage() {
           )}
 
           <DesafioRankings />
+
+          {userId && <DesgloseNivel userId={userId} />}
 
           <MisionesEquipo isAdmin={isAdmin} />
 
