@@ -1,18 +1,22 @@
 export type ActividadKey =
-  | "presentacion"
-  | "contacto_frio"
-  | "llamada_1a1"
+  | "contenido"
+  | "reel"
+  | "historias"
+  | "testimonios"
   | "seguimiento"
-  | "sesion_en_vivo"
-  | "entrada_evento";
+  | "estudio"
+  | "gimnasio";
 
+/** Tareas reales que hace la mayoría del equipo (reemplazan la lista vieja de
+ * embudo de presentaciones/contacto frío, que ya no reflejaba lo que se hace). */
 export const ACTIVIDADES: { key: ActividadKey; label: string; corto: string; emoji: string }[] = [
-  { key: "presentacion", label: "Mandar presentaciones", corto: "Presentaciones", emoji: "🎯" },
-  { key: "contacto_frio", label: "Contactar en frío", corto: "Contactos en frío", emoji: "📲" },
-  { key: "llamada_1a1", label: "Llamada 1 a 1", corto: "Llamadas 1 a 1", emoji: "📞" },
+  { key: "contenido", label: "Grabar contenido", corto: "Contenido grabado", emoji: "🎥" },
+  { key: "reel", label: "Subir un reel", corto: "Reels subidos", emoji: "🎬" },
+  { key: "historias", label: "Subir historias/estados", corto: "Historias subidas", emoji: "📱" },
+  { key: "testimonios", label: "Testimonios en grupos de WhatsApp", corto: "Testimonios", emoji: "💬" },
   { key: "seguimiento", label: "Seguimiento a un cliente", corto: "Seguimientos", emoji: "🔥" },
-  { key: "sesion_en_vivo", label: "Invitar a sesión en vivo", corto: "Invitaciones a sesión", emoji: "🎥" },
-  { key: "entrada_evento", label: "Vender entradas al evento", corto: "Entradas vendidas", emoji: "🎟️" },
+  { key: "estudio", label: "Estudiar al menos 30 minutos", corto: "Sesiones de estudio", emoji: "📚" },
+  { key: "gimnasio", label: "Ir al gimnasio", corto: "Días de gimnasio", emoji: "🏋️" },
 ];
 
 export function actividadInfo(key: string) {

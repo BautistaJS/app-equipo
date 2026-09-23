@@ -357,12 +357,13 @@ export type MetaPersonal = {
 };
 
 export type MisionTipo =
-  | "presentacion"
-  | "contacto_frio"
-  | "llamada_1a1"
+  | "contenido"
+  | "reel"
+  | "historias"
+  | "testimonios"
   | "seguimiento"
-  | "sesion_en_vivo"
-  | "entrada_evento"
+  | "estudio"
+  | "gimnasio"
   | "clientes_nuevos"
   | "calificados";
 

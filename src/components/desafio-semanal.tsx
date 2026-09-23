@@ -29,7 +29,7 @@ export default function DesafioSemanal() {
   const [popup, setPopup] = useState(false);
   const [agregando, setAgregando] = useState(false);
   const [agregados, setAgregados] = useState<string[]>([]);
-  const [form, setForm] = useState({ tipo: "presentacion", meta: "25", inicio: hoy });
+  const [form, setForm] = useState({ tipo: "contenido", meta: "5", inicio: hoy });
 
   async function load() {
     const {

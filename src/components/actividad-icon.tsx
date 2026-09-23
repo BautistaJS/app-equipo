@@ -1,13 +1,14 @@
-import { Target, Smartphone, Phone, Flame, Video, Ticket, type LucideIcon } from "lucide-react";
+import { Video, Clapperboard, Smartphone, MessageCircle, Flame, BookOpen, Dumbbell, type LucideIcon } from "lucide-react";
 import type { ActividadKey } from "@/lib/actividades";
 
 const ICONOS: Record<ActividadKey, LucideIcon> = {
-  presentacion: Target,
-  contacto_frio: Smartphone,
-  llamada_1a1: Phone,
+  contenido: Video,
+  reel: Clapperboard,
+  historias: Smartphone,
+  testimonios: MessageCircle,
   seguimiento: Flame,
-  sesion_en_vivo: Video,
-  entrada_evento: Ticket,
+  estudio: BookOpen,
+  gimnasio: Dumbbell,
 };
 
 /** Ícono de marca por actividad (mismo trazo que el resto de la app), en vez del emoji del sistema. */

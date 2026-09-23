@@ -7,12 +7,18 @@ import { EVENTO_DESAFIO } from "@/components/desafio-semanal";
 import { fireConfetti } from "@/lib/confetti";
 import { useToast } from "@/components/toast-provider";
 
+const AUTO_KEYS = new Set(["cliente_nuevo", "partner_nuevo"]);
+
 const ITEMS = [
   { key: "cliente_nuevo", label: "Cargar un cliente nuevo", emoji: "📇" },
-  { key: "presentacion", label: "Hacer una presentación", emoji: "🎯" },
-  { key: "contacto_frio", label: "Contactar en frío", emoji: "📲" },
-  { key: "llamada_1a1", label: "Hacer una llamada 1 a 1", emoji: "📞" },
+  { key: "partner_nuevo", label: "Sumar un partner nuevo a tu equipo", emoji: "🤝" },
+  { key: "contenido", label: "Grabar contenido", emoji: "🎥" },
+  { key: "reel", label: "Subir un reel", emoji: "🎬" },
+  { key: "historias", label: "Subir historias/estados", emoji: "📱" },
+  { key: "testimonios", label: "Testimonios en grupos de WhatsApp", emoji: "💬" },
   { key: "seguimiento", label: "Hacer un seguimiento", emoji: "🔥" },
+  { key: "estudio", label: "Estudiar al menos 30 minutos", emoji: "📚" },
+  { key: "gimnasio", label: "Ir al gimnasio", emoji: "🏋️" },
 ] as const;
 
 /** Plan de hoy: un puñado de tareas chicas y concretas, tildadas solas a partir de
@@ -31,12 +37,14 @@ export default function PlanDeHoy() {
     } = await supabase.auth.getUser();
     if (!user) return;
     setUserId(user.id);
-    const [{ data: logs }, { count: clientesHoy }] = await Promise.all([
+    const [{ data: logs }, { count: clientesHoy }, { data: partners }] = await Promise.all([
       supabase.from("actividad_log").select("tipo").eq("owner_id", user.id).eq("fecha", hoy),
       supabase.from("clientes").select("id", { count: "exact", head: true }).eq("owner_id", user.id).eq("fecha", hoy),
+      supabase.from("profiles").select("created_at").eq("referred_by", user.id),
     ]);
     const set = new Set((logs ?? []).map((l) => l.tipo));
     if ((clientesHoy ?? 0) > 0) set.add("cliente_nuevo");
+    if ((partners ?? []).some((p) => p.created_at.slice(0, 10) === hoy)) set.add("partner_nuevo");
     setHechos(set);
   }
 
@@ -48,7 +56,7 @@ export default function PlanDeHoy() {
   }, []);
 
   async function marcar(key: string) {
-    if (!userId || key === "cliente_nuevo" || hechos.has(key)) return;
+    if (!userId || AUTO_KEYS.has(key) || hechos.has(key)) return;
     setCargando(key);
     const { error } = await supabase.from("actividad_log").insert({ owner_id: userId, tipo: key, cantidad: 1, fecha: hoy });
     setCargando(null);
@@ -74,7 +82,7 @@ export default function PlanDeHoy() {
       <div className="flex flex-col gap-1.5">
         {ITEMS.map((item) => {
           const hecho = hechos.has(item.key);
-          const esManual = item.key !== "cliente_nuevo";
+          const esManual = !AUTO_KEYS.has(item.key);
           return (
             <button
               key={item.key}

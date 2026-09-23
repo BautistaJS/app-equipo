@@ -35,7 +35,7 @@ export default function MisionesEquipo({ isAdmin }: { isAdmin: boolean }) {
   const [loading, setLoading] = useState(true);
   const [abierto, setAbierto] = useState(false);
   const [guardando, setGuardando] = useState(false);
-  const [form, setForm] = useState({ titulo: "", tipo: "presentacion" as MisionTipo, objetivo: "", periodo: "semana" as "semana" | "mes" | "sprint", premio: "" });
+  const [form, setForm] = useState({ titulo: "", tipo: "contenido" as MisionTipo, objetivo: "", periodo: "semana" as "semana" | "mes" | "sprint", premio: "" });
 
   async function load() {
     const { data } = await supabase.rpc("misiones_activas_con_progreso");
@@ -79,7 +79,7 @@ export default function MisionesEquipo({ isAdmin }: { isAdmin: boolean }) {
       return;
     }
     notify("Misión creada 🚀");
-    setForm({ titulo: "", tipo: "presentacion", objetivo: "", periodo: "semana", premio: "" });
+    setForm({ titulo: "", tipo: "contenido", objetivo: "", periodo: "semana", premio: "" });
     setAbierto(false);
     load();
   }
@@ -106,7 +106,7 @@ export default function MisionesEquipo({ isAdmin }: { isAdmin: boolean }) {
             <label className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">Título</label>
             <input
               className="input"
-              placeholder="Ej: Sprint de presentaciones"
+              placeholder="Ej: Semana de contenido"
               value={form.titulo}
               onChange={(e) => setForm({ ...form, titulo: e.target.value })}
             />
