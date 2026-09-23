@@ -13,6 +13,8 @@ export function destinoNotificacion(n: Pick<Notificacion, "tipo" | "cliente_id">
       return { href: "/dashboard/equipo", etiqueta: "Ver en Equipo" };
     case "pulso_diario":
       return { href: "/dashboard", etiqueta: "Responder" };
+    case "ranking_podio":
+      return { href: "/dashboard", etiqueta: "Ver el ranking" };
     default:
       return { href: "/dashboard", etiqueta: "Ir al Resumen" };
   }
@@ -20,7 +22,7 @@ export function destinoNotificacion(n: Pick<Notificacion, "tipo" | "cliente_id">
 
 export type PestanaNotif = "todas" | "equipo" | "clientes";
 
-const EQUIPO: Notificacion["tipo"][] = ["celebracion", "aplauso", "admin", "inactividad"];
+const EQUIPO: Notificacion["tipo"][] = ["celebracion", "aplauso", "admin", "inactividad", "ranking_podio"];
 const CLIENTES: Notificacion["tipo"][] = ["cliente_viejo", "seguimiento_cliente", "resumen_diario"];
 
 export function enPestana(tipo: Notificacion["tipo"], pestana: PestanaNotif) {
