@@ -27,6 +27,7 @@ import {
   fmtDate,
   fmtDateTime,
   fmtMoney,
+  longestStreakInWindow,
   monthKey,
   monthLabelShort,
   pctChange,
@@ -88,6 +89,7 @@ export default function ResumenPage() {
   const [avatarsMap, setAvatarsMap] = useState<Record<string, string | null>>({});
   const [loading, setLoading] = useState(true);
   const [umbralClienteViejo, setUmbralClienteViejo] = useState<number | null>(null);
+  const [rachaAbierta, setRachaAbierta] = useState(false);
   const online = useOnlinePresence();
   const frase = useMemo(() => quoteOfTheDay(), []);
 
@@ -410,6 +412,14 @@ export default function ResumenPage() {
     return { emoji: "🌱", texto: "Estás al día. Buen momento para sumar un cliente nuevo.", href: "/dashboard/clientes", cta: "Sumar" };
   })();
 
+  const mejorRacha = useMemo(() => {
+    const misFechas = activity.filter((a) => a.member_id === userId).map((a) => a.activity_date);
+    return longestStreakInWindow(misFechas);
+  }, [activity, userId]);
+
+  const HITOS_RACHA = [7, 14, 30, 60, 100];
+  const siguienteHitoRacha = HITOS_RACHA.find((h) => h > (miRacha?.streak ?? 0)) ?? null;
+
   const cargadosMes = clientes.filter((c) => monthKey(c.fecha) === mk).length;
   const metasEquipoProgreso = metasEquipo.map((m) => {
     const actual =
@@ -555,51 +565,49 @@ export default function ResumenPage() {
         <PageSkeleton />
       ) : (
         <>
-          {userId && <PrimerosPasos userId={userId} tieneClientes={clientes.length > 0} />}
-
-          {userId && <PulsoDiario userId={userId} />}
-
-          <DesafioSemanal />
-
-          <div className="mb-5 flex items-center gap-3 rounded-xl border border-line border-l-[3px] border-l-accent bg-surface px-4 py-3 shadow-[var(--shadow)]">
-            <span className="flex-none text-[18px]">{prioridad.emoji}</span>
-            <div className="min-w-0 flex-1">
-              <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Prioridad de hoy</div>
-              <div className="text-[13px] font-medium">{prioridad.texto}</div>
+          <div className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Hoy</div>
+          <div className="mb-5 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
+            <div className="flex flex-wrap items-center gap-3">
+              <button
+                type="button"
+                onClick={() => setRachaAbierta((v) => !v)}
+                className="flex flex-none items-center gap-2.5 rounded-lg bg-accent-soft px-3 py-2 text-accent transition hover:opacity-80"
+              >
+                <span className="text-[20px] leading-none">🔥</span>
+                <span className="text-left">
+                  <span className="block text-[10px] font-semibold uppercase tracking-wide opacity-80">Racha</span>
+                  <span className="num block text-[18px] font-bold leading-none">
+                    {miRacha?.streak ?? 0} día{(miRacha?.streak ?? 0) === 1 ? "" : "s"}
+                  </span>
+                </span>
+              </button>
+              <div className="min-w-0 flex-1">
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Tu prioridad</div>
+                <div className="text-[13px] font-medium">
+                  {prioridad.emoji} {prioridad.texto}
+                </div>
+              </div>
+              {prioridad.href && (
+                <Link href={prioridad.href} className="btn-primary flex-none">
+                  {prioridad.cta} →
+                </Link>
+              )}
             </div>
-            {prioridad.href && (
-              <Link href={prioridad.href} className="btn-ghost flex-none">
-                {prioridad.cta} →
-              </Link>
+            {rachaAbierta && (
+              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line pt-3 text-[13px]">
+                <span>
+                  Racha más larga: <span className="num font-semibold">{mejorRacha} día{mejorRacha === 1 ? "" : "s"}</span>
+                </span>
+                {siguienteHitoRacha && (
+                  <span className="text-ink-soft">
+                    Próximo hito: <span className="num font-semibold text-ink">{siguienteHitoRacha} días</span>
+                  </span>
+                )}
+              </div>
             )}
           </div>
 
-          {online.filter((u) => u.id !== userId).length > 0 && (
-            <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5">
-              <span className="relative flex h-2 w-2 flex-none">
-                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
-                <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
-              </span>
-              <div className="flex -space-x-1.5">
-                {online
-                  .filter((u) => u.id !== userId)
-                  .slice(0, 6)
-                  .map((u) => (
-                    <ProfileLink key={u.id} id={u.id} className="block rounded-full ring-2 ring-surface">
-                      <span title={u.nombre}>
-                        <Avatar nombre={u.nombre} url={u.avatar_url} size={22} />
-                      </span>
-                    </ProfileLink>
-                  ))}
-              </div>
-              <span className="text-[13px] text-ink-soft">
-                {online.filter((u) => u.id !== userId).length === 1
-                  ? `${online.filter((u) => u.id !== userId)[0].nombre} está en línea`
-                  : `${online.filter((u) => u.id !== userId).length} personas en línea`}
-              </span>
-            </div>
-          )}
-
+          <div className="mb-2 mt-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Tu negocio</div>
           <KpiCarousel className="mb-5">
             <KpiTile
               label="Ingresos del mes"
@@ -643,6 +651,39 @@ export default function ResumenPage() {
               delta="Total, todos los meses"
             />
           </KpiCarousel>
+
+          <div className="mb-2 mt-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Desafíos</div>
+          {userId && <PrimerosPasos userId={userId} tieneClientes={clientes.length > 0} />}
+          {userId && <PulsoDiario userId={userId} />}
+          <DesafioSemanal />
+
+          <div className="mb-2 mt-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Equipo</div>
+
+          {online.filter((u) => u.id !== userId).length > 0 && (
+            <div className="mb-5 flex flex-wrap items-center gap-2.5 rounded-xl border border-line bg-surface px-4 py-2.5">
+              <span className="relative flex h-2 w-2 flex-none">
+                <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-success opacity-75" />
+                <span className="relative inline-flex h-2 w-2 rounded-full bg-success" />
+              </span>
+              <div className="flex -space-x-1.5">
+                {online
+                  .filter((u) => u.id !== userId)
+                  .slice(0, 6)
+                  .map((u) => (
+                    <ProfileLink key={u.id} id={u.id} className="block rounded-full ring-2 ring-surface">
+                      <span title={u.nombre}>
+                        <Avatar nombre={u.nombre} url={u.avatar_url} size={22} />
+                      </span>
+                    </ProfileLink>
+                  ))}
+              </div>
+              <span className="text-[13px] text-ink-soft">
+                {online.filter((u) => u.id !== userId).length === 1
+                  ? `${online.filter((u) => u.id !== userId)[0].nombre} está en línea`
+                  : `${online.filter((u) => u.id !== userId).length} personas en línea`}
+              </span>
+            </div>
+          )}
 
           {rachas.some((r) => r.streak > 0) && (
             <div className="mb-5 rounded-xl border border-line bg-surface px-4 py-3 shadow-[var(--shadow)]">
