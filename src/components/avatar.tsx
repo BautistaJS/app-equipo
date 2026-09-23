@@ -1,6 +1,6 @@
 "use client";
 
-import { ViewTransition, useContext } from "react";
+import { ViewTransition, useContext, useState } from "react";
 import { initials } from "@/lib/utils";
 import { nivelEstilo, nivelForPuntos } from "@/lib/niveles";
 import { NivelIdCtx, useNivelDe, usePuntosDe } from "@/components/niveles-context";
@@ -33,6 +33,7 @@ export default function Avatar({
   frame = null,
   userId,
   progreso = false,
+  blurUp = false,
 }: {
   nombre: string;
   url?: string | null;
@@ -43,7 +44,10 @@ export default function Avatar({
   userId?: string;
   /** Suma un anillo parcial alrededor mostrando el avance hacia el próximo nivel. */
   progreso?: boolean;
+  /** Arranca desenfocada y se aclara al terminar de cargar — solo para el avatar grande de Perfil. */
+  blurUp?: boolean;
 }) {
+  const [cargada, setCargada] = useState(false);
   const nivel = useNivelDe(userId);
   const estilo = nivelEstilo(nivel);
   const puntos = usePuntosDe(userId);
@@ -68,7 +72,14 @@ export default function Avatar({
       width={size}
       height={size}
       className="flex-none rounded-full object-cover"
-      style={{ width: size, height: size, boxShadow }}
+      style={{
+        width: size,
+        height: size,
+        boxShadow,
+        filter: blurUp && !cargada ? "blur(10px)" : "none",
+        transition: blurUp ? "filter 0.4s ease" : undefined,
+      }}
+      onLoad={() => blurUp && setCargada(true)}
     />
   ) : (
     <span

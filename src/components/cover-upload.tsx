@@ -1,6 +1,6 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { Camera } from "lucide-react";
 
@@ -21,6 +21,20 @@ export default function CoverUpload({
   const fileInput = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [cargada, setCargada] = useState(false);
+
+  // La imagen de fondo (CSS) no dispara onLoad — se precarga con un <img> oculto para
+  // saber cuándo terminó y recién ahí sacarle el desenfoque inicial.
+  useEffect(() => {
+    setCargada(false);
+    if (!url) return;
+    const img = new Image();
+    img.onload = () => setCargada(true);
+    img.src = url;
+    return () => {
+      img.onload = null;
+    };
+  }, [url]);
 
   async function handleFile(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
@@ -68,7 +82,14 @@ export default function CoverUpload({
       className="group relative h-28 w-full overflow-hidden rounded-t-xl sm:h-36"
       style={
         url
-          ? { backgroundImage: `url(${url})`, backgroundSize: "cover", backgroundPosition: "center" }
+          ? {
+              backgroundImage: `url(${url})`,
+              backgroundSize: "cover",
+              backgroundPosition: "center",
+              filter: cargada ? "none" : "blur(14px)",
+              transform: cargada ? "scale(1)" : "scale(1.08)",
+              transition: "filter 0.5s ease, transform 0.5s ease",
+            }
           : { background: fallback ?? "var(--brand-gradient)" }
       }
     >

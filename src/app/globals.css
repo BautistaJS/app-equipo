@@ -218,8 +218,53 @@ body {
   animation: slide-in-right var(--dur-base) var(--ease-out) both;
 }
 
+@keyframes slide-up {
+  from {
+    opacity: 0;
+    transform: translateY(100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+.animate-slide-up {
+  animation: slide-up var(--dur-base) var(--ease-out) both;
+}
+
+/* Sol/luna con crossfade + rotación en vez de saltar de un ícono a otro. */
+.theme-toggle-icons {
+  position: relative;
+  display: inline-flex;
+  width: 16px;
+  height: 16px;
+}
+.theme-toggle-icon {
+  position: absolute;
+  inset: 0;
+  transition: opacity 0.25s ease, transform 0.25s ease;
+}
+.theme-toggle-icon.is-hidden {
+  opacity: 0;
+  transform: rotate(-90deg) scale(0.5);
+}
+.theme-toggle-icon.is-shown {
+  opacity: 1;
+  transform: rotate(0deg) scale(1);
+}
 @media (prefers-reduced-motion: reduce) {
-  .animate-slide-in-right {
+  .theme-toggle-icon {
+    transition: opacity 0.15s ease;
+  }
+  .theme-toggle-icon.is-hidden {
+    transform: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .animate-slide-in-right,
+  .animate-slide-up {
     animation: none;
   }
 }
@@ -552,9 +597,11 @@ button:not(:disabled):active {
     padding: 0.5rem 0.625rem;
     font-size: 0.8125rem;
     outline: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
   }
   .input:focus {
     border-color: var(--accent);
+    box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
   }
   .btn-primary {
     border-radius: 0.5rem;

@@ -20,10 +20,17 @@ type Item = {
   dorado: boolean;
   aplaudido: boolean;
   contenido: React.ReactNode;
+  closing?: boolean;
 };
 
 let nextId = 1;
 const DURACION = 9000;
+const SALIDA_MS = 180;
+
+function cerrar(setItems: React.Dispatch<React.SetStateAction<Item[]>>, id: number) {
+  setItems((prev) => prev.map((x) => (x.id === id ? { ...x, closing: true } : x)));
+  setTimeout(() => setItems((prev) => prev.filter((x) => x.id !== id)), SALIDA_MS);
+}
 
 /** Carteles de festejo para todo el equipo (cliente nuevo, calificado, récord de racha, subida de nivel), con botones para aplaudir. */
 export default function CelebrationToast() {
@@ -38,7 +45,7 @@ export default function CelebrationToast() {
     function agregar(it: Omit<Item, "id" | "aplaudido">) {
       const id = nextId++;
       setItems((prev) => [...prev, { ...it, id, aplaudido: false }]);
-      setTimeout(() => setItems((prev) => prev.filter((x) => x.id !== id)), DURACION);
+      setTimeout(() => cerrar(setItems, id), DURACION);
     }
 
     const offs = [
@@ -109,7 +116,7 @@ export default function CelebrationToast() {
     if (!it.ownerId) return;
     aplaudirA(it.ownerId, emoji, it.contexto);
     setItems((prev) => prev.map((x) => (x.id === it.id ? { ...x, aplaudido: true } : x)));
-    setTimeout(() => setItems((prev) => prev.filter((x) => x.id !== it.id)), 1600);
+    setTimeout(() => cerrar(setItems, it.id), 1600);
   }
 
   if (items.length === 0) return null;
@@ -121,7 +128,9 @@ export default function CelebrationToast() {
         return (
           <div
             key={it.id}
-            className="animate-slide-in-right pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-2xl border-2 px-4 py-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)]"
+            className={`pointer-events-auto flex max-w-full flex-wrap items-center justify-center gap-x-3 gap-y-1.5 rounded-2xl border-2 px-4 py-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)] ${
+              it.closing ? "toast-exit" : "animate-slide-in-right"
+            }`}
             style={
               it.dorado
                 ? { borderColor: "var(--gold)", background: "var(--gold-soft)", color: "var(--gold)" }

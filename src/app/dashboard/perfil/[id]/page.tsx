@@ -133,7 +133,7 @@ export default function PerfilPublicoPage() {
         <div className="p-[18px]">
           <div className="mb-3 flex items-end justify-between gap-3.5">
             <div className="-mt-12 flex-none rounded-full ring-4 ring-surface">
-              <Avatar nombre={profile.nombre} url={profile.avatar_url} size={72} userId={profile.id} />
+              <Avatar nombre={profile.nombre} url={profile.avatar_url} size={72} userId={profile.id} blurUp />
             </div>
             {esUnoMismo && (
               <Link href="/dashboard/perfil" className="btn-ghost inline-flex items-center gap-1.5">

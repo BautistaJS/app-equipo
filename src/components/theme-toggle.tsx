@@ -36,7 +36,10 @@ export default function ThemeToggle() {
         className="icon-btn"
         aria-label={isDark ? "Cambiar a modo claro" : "Cambiar a modo oscuro"}
       >
-        {isDark ? <Sun size={16} strokeWidth={2} /> : <Moon size={16} strokeWidth={2} />}
+        <span className="theme-toggle-icons">
+          <Sun size={16} strokeWidth={2} className={`theme-toggle-icon ${isDark ? "is-shown" : "is-hidden"}`} />
+          <Moon size={16} strokeWidth={2} className={`theme-toggle-icon ${isDark ? "is-hidden" : "is-shown"}`} />
+        </span>
       </button>
     </Tooltip>
   );

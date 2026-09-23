@@ -10,7 +10,7 @@ import { fireBills } from "@/lib/billetes";
 import { vibrar } from "@/lib/haptics";
 import { useToast } from "@/components/toast-provider";
 import Modal from "@/components/modal";
-import { Plus, Users, Wallet, TrendingUp, X } from "lucide-react";
+import { Plus, Users, Wallet, TrendingUp } from "lucide-react";
 
 type Tab = "cliente" | "gasto" | "ingreso" | null;
 
@@ -180,7 +180,13 @@ export default function QuickAddFab() {
           style={{ background: "var(--brand-gradient)" }}
           title="Cargar algo rápido"
         >
-          {menuOpen ? <X size={24} strokeWidth={2.5} /> : <Plus size={24} strokeWidth={2.5} />}
+          {/* Un "+" girado 45° ya dibuja una X — así el ícono gira en vez de saltar de uno a otro. */}
+          <Plus
+            size={24}
+            strokeWidth={2.5}
+            className="transition-transform duration-200 ease-out"
+            style={{ transform: menuOpen ? "rotate(45deg)" : "rotate(0deg)" }}
+          />
         </button>
       </div>
 
