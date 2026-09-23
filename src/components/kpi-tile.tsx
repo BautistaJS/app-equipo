@@ -113,6 +113,7 @@ export default function KpiTile({
         WebkitBackgroundClip: "text",
         backgroundClip: "text",
         color: "transparent",
+        WebkitTextFillColor: "transparent",
       }}
     >
       {shown}
