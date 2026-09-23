@@ -7,10 +7,12 @@ import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
 import NivelEmblem from "@/components/nivel-emblem";
 import { nivelEstilo, nivelForPuntos } from "@/lib/niveles";
-import { computeStreak, fmtDate, longestStreakInWindow, monthLabel } from "@/lib/utils";
+import { computeStreak, fmtDate, lastSeenLabel, longestStreakInWindow, monthLabel } from "@/lib/utils";
+import { actividadInfo } from "@/lib/actividades";
 import Avatar from "@/components/avatar";
 import Badges, { BadgeDef, BADGE_ICONS, BADGE_LABELS } from "@/components/badges";
 import { PageSkeleton } from "@/components/skeleton";
+import { useOnlinePresence } from "@/components/online-presence";
 import { ArrowLeft, Pencil } from "lucide-react";
 
 export default function PerfilPublicoPage() {
@@ -25,8 +27,10 @@ export default function PerfilPublicoPage() {
   const [mejorRacha, setMejorRacha] = useState(0);
   const [puntos, setPuntos] = useState(0);
   const [mejorMes, setMejorMes] = useState<{ label: string; count: number } | null>(null);
+  const [tareas, setTareas] = useState<{ id: string; tipo: string; cantidad: number; fecha: string; created_at: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
+  const online = useOnlinePresence();
 
   async function load() {
     setLoading(true);
@@ -36,12 +40,15 @@ export default function PerfilPublicoPage() {
     } = await supabase.auth.getUser();
     setMeId(user?.id ?? null);
 
-    const [{ data: target }, { data: activity }, { data: puntosData }, { data: mejorMesData }] = await Promise.all([
-      supabase.from("profiles").select("*").eq("id", targetId).maybeSingle(),
-      supabase.rpc("team_activity_summary"),
-      supabase.rpc("team_puntos"),
-      supabase.rpc("perfil_mejor_mes", { target_id: targetId }),
-    ]);
+    const [{ data: target }, { data: activity }, { data: puntosData }, { data: mejorMesData }, { data: tareasData }] =
+      await Promise.all([
+        supabase.from("profiles").select("*").eq("id", targetId).maybeSingle(),
+        supabase.rpc("team_activity_summary"),
+        supabase.rpc("team_puntos"),
+        supabase.rpc("perfil_mejor_mes", { target_id: targetId }),
+        supabase.rpc("perfil_tareas_recientes", { target_id: targetId, limite: 8 }),
+      ]);
+    setTareas(tareasData ?? []);
 
     if (!target) {
       setNotFound(true);
@@ -102,6 +109,7 @@ export default function PerfilPublicoPage() {
   }));
 
   const esUnoMismo = meId === profile.id;
+  const isOnline = online.some((u) => u.id === profile.id);
 
   return (
     <section className="animate-in max-w-[560px]">
@@ -132,8 +140,11 @@ export default function PerfilPublicoPage() {
 
         <div className="p-[18px]">
           <div className="mb-3 flex items-end justify-between gap-3.5">
-            <div className="-mt-12 flex-none rounded-full ring-4 ring-surface">
+            <div className="relative -mt-12 flex-none rounded-full ring-4 ring-surface">
               <Avatar nombre={profile.nombre} url={profile.avatar_url} size={72} userId={profile.id} blurUp />
+              {isOnline && (
+                <span className="absolute bottom-1 right-1 h-3.5 w-3.5 rounded-full border-2 border-surface bg-success" />
+              )}
             </div>
             {esUnoMismo && (
               <Link href="/dashboard/perfil" className="btn-ghost inline-flex items-center gap-1.5">
@@ -149,6 +160,11 @@ export default function PerfilPublicoPage() {
                 Admin
               </span>
             )}
+          </div>
+
+          <div className={`mt-0.5 flex items-center gap-1.5 text-[12px] font-semibold ${isOnline ? "text-success" : "text-ink-faint"}`}>
+            <span className={`h-1.5 w-1.5 rounded-full ${isOnline ? "bg-success" : "bg-ink-faint"}`} />
+            {isOnline ? "En línea ahora" : lastSeenLabel(profile.last_seen)}
           </div>
 
           {profile.bio && <p className="mt-1.5 text-[13px] text-ink-soft">{profile.bio}</p>}
@@ -215,12 +231,35 @@ export default function PerfilPublicoPage() {
         </div>
       </div>
 
-      <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+      <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">Insignias</h3>
         {badges.length === 0 ? (
           <p className="text-[13px] text-ink-faint">Todavía no desbloqueó ninguna insignia.</p>
         ) : (
           <Badges badges={badges} size="lg" />
+        )}
+      </div>
+
+      <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+        <h3 className="mb-1 text-[15px] font-semibold">Últimas tareas</h3>
+        {tareas.length === 0 ? (
+          <p className="text-[13px] text-ink-faint">Todavía no cargó ninguna tarea del Plan de hoy.</p>
+        ) : (
+          <div className="flex flex-col">
+            {tareas.map((t) => {
+              const info = actividadInfo(t.tipo);
+              return (
+                <div key={t.id} className="flex items-center gap-2.5 border-t border-line py-2.5 first:border-t-0">
+                  <span className="flex-none text-[16px]">{info.emoji}</span>
+                  <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
+                    {info.corto}
+                    {t.cantidad > 1 && <span className="font-normal text-ink-faint"> × {t.cantidad}</span>}
+                  </span>
+                  <span className="flex-none text-[12px] text-ink-faint">{fmtDate(t.fecha)}</span>
+                </div>
+              );
+            })}
+          </div>
         )}
       </div>
     </section>

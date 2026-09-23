@@ -731,6 +731,10 @@ export type Database = {
         Args: { target_id: string };
         Returns: { mes: string; cantidad: number }[];
       };
+      perfil_tareas_recientes: {
+        Args: { target_id: string; limite?: number };
+        Returns: { id: string; tipo: string; cantidad: number; fecha: string; created_at: string }[];
+      };
       encuesta_resultados: {
         Args: { target_id: string };
         Returns: EncuestaResultadoRow[];
