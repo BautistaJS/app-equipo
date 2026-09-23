@@ -329,6 +329,9 @@ export type TeamPuntosMesRow = {
   dias_activos: number;
   dias_combo: number;
   invitados: number;
+  tareas: number;
+  aportes_metas: number;
+  metas_cumplidas: number;
   multiplicador: number;
   puntos: number;
 };
