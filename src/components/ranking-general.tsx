@@ -148,9 +148,9 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
           })}
       </div>
       <p className="border-t border-line px-[18px] py-2.5 text-[11px] leading-relaxed text-ink-faint">
-        Arranca de cero cada mes · +10 calificar un cliente · +2 por día activo (más con racha) · +5 combinar cargas
-        el mismo día · +3 por invitado · +3 por tarea del plan de hoy · +1 por aporte a una meta puntual · +50 por
-        cumplir una meta personal.
+        Arranca de cero cada mes · +15 cliente nuevo · +10 calificar un cliente · +2 por día activo (más con racha) ·
+        +5 combinar cargas el mismo día · +3 por invitado · +3 por tarea del plan de hoy · +1 por aporte a una meta
+        puntual · +50 por cumplir una meta personal.
       </p>
     </div>
   );

@@ -326,6 +326,7 @@ export type TeamPuntosMesRow = {
   nombre: string;
   avatar_url: string | null;
   calificados: number;
+  clientes_nuevos: number;
   dias_activos: number;
   dias_combo: number;
   invitados: number;
