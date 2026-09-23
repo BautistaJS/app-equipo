@@ -52,6 +52,8 @@ import { loadCache, saveCache } from "@/lib/local-cache";
 import DesafioSemanal from "@/components/desafio-semanal";
 import PulsoDiario from "@/components/pulso-diario";
 import DesafioRankings from "@/components/desafio-rankings";
+import PlanDeHoy from "@/components/plan-de-hoy";
+import MisionesEquipo from "@/components/misiones-equipo";
 
 const DIAS_CLIENTE_VIEJO = 45;
 
@@ -72,6 +74,7 @@ export default function ResumenPage() {
   const [userId, setUserId] = useState<string | null>(null);
   const [miNombre, setMiNombre] = useState<string | null>(null);
   const [miNombreCompleto, setMiNombreCompleto] = useState<string | null>(null);
+  const [isAdmin, setIsAdmin] = useState(false);
   const [proxEvento, setProxEvento] = useState<EventoCalendario | null>(null);
   const [asistenciasProx, setAsistenciasProx] = useState<EventoAsistencia[]>([]);
   const [metaPersonal, setMetaPersonal] = useState<MetaPersonal | null>(null);
@@ -176,7 +179,7 @@ export default function ResumenPage() {
         .order("created_at", { ascending: false })
         .limit(5),
       supabase.rpc("team_activity_summary"),
-      supabase.from("profiles").select("id, nombre, avatar_url"),
+      supabase.from("profiles").select("id, nombre, avatar_url, is_admin"),
       supabase
         .from("eventos_calendario")
         .select("*")
@@ -215,6 +218,7 @@ export default function ResumenPage() {
     const miNombreCompletoVal = yo?.nombre ?? null;
     setMiNombre(miNombreVal);
     setMiNombreCompleto(miNombreCompletoVal);
+    setIsAdmin(!!yo?.is_admin);
     setLoading(false);
 
     saveCache(cacheKey, {
@@ -607,6 +611,34 @@ export default function ResumenPage() {
             )}
           </div>
 
+          {metaPersonal?.objetivo_usd ? (
+            <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+              <div className="mb-1.5 flex items-center justify-between">
+                <h3 className="text-[13px] font-semibold uppercase tracking-wide text-ink-faint">Objetivo del mes</h3>
+                <span className="num text-[13px] font-semibold text-accent">
+                  {Math.min(100, Math.round((aCobrar / metaPersonal.objetivo_usd) * 100))}%
+                </span>
+              </div>
+              <ProgressBar pct={Math.min(100, Math.round((aCobrar / metaPersonal.objetivo_usd) * 100))} />
+              <div className="mt-1.5 text-[12px] text-ink-soft">
+                US${fmtMoney(aCobrar)} de US${fmtMoney(metaPersonal.objetivo_usd)}
+                {aCobrar < metaPersonal.objetivo_usd && ` — te faltan US$${fmtMoney(metaPersonal.objetivo_usd - aCobrar)}`}
+              </div>
+            </div>
+          ) : (
+            userId && (
+              <Link
+                href="/dashboard/perfil"
+                className="mb-5 flex items-center justify-between rounded-xl border border-dashed border-line bg-surface px-4 py-3 text-[13px] text-ink-soft shadow-[var(--shadow)] hover:bg-surface-2"
+              >
+                <span>Todavía no te pusiste un objetivo en USD para este mes</span>
+                <span className="flex-none font-semibold text-accent">Definirlo →</span>
+              </Link>
+            )
+          )}
+
+          <PlanDeHoy />
+
           <div className="mb-2 mt-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Tu negocio</div>
           <KpiCarousel className="mb-5">
             <KpiTile
@@ -761,6 +793,8 @@ export default function ResumenPage() {
           )}
 
           <DesafioRankings />
+
+          <MisionesEquipo isAdmin={isAdmin} />
 
           <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
             <h3 className="mb-3 flex items-center gap-1.5 text-[15px] font-semibold">

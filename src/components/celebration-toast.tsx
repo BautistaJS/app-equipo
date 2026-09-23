@@ -119,6 +119,26 @@ export default function CelebrationToast() {
     setTimeout(() => cerrar(setItems, it.id), 1600);
   }
 
+  async function compartir(it: Item) {
+    const url = `/api/og/logro?emoji=${encodeURIComponent(it.emoji)}&titulo=${encodeURIComponent(it.contexto)}&dorado=${it.dorado ? "1" : "0"}`;
+    try {
+      const resp = await fetch(url);
+      const blob = await resp.blob();
+      const file = new File([blob], "logro-next-level.png", { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: "NEXT LEVEL" });
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "logro-next-level.png";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch {
+      // si falla, el logro ya quedó registrado igual — no hay nada más que hacer
+    }
+  }
+
   if (items.length === 0) return null;
 
   return (
@@ -159,6 +179,15 @@ export default function CelebrationToast() {
                   ))}
                 </span>
               ))}
+            {it.ownerId === meId && (
+              <button
+                type="button"
+                onClick={() => compartir(it)}
+                className="flex-none rounded-full border border-current bg-surface px-2.5 py-1 text-[11px] font-semibold"
+              >
+                Compartir
+              </button>
+            )}
           </div>
         );
       })}

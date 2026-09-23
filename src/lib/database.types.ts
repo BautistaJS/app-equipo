@@ -335,8 +335,38 @@ export type MetaPersonal = {
   owner_id: string;
   mes: string;
   objetivo: number;
+  objetivo_usd: number | null;
   visible: boolean;
   created_at: string;
+};
+
+export type MisionTipo =
+  | "presentacion"
+  | "contacto_frio"
+  | "llamada_1a1"
+  | "seguimiento"
+  | "sesion_en_vivo"
+  | "entrada_evento"
+  | "clientes_nuevos"
+  | "calificados";
+
+export type MisionEquipo = {
+  id: string;
+  titulo: string;
+  tipo: MisionTipo;
+  objetivo: number;
+  periodo: "semana" | "mes" | "sprint";
+  fecha_inicio: string;
+  fecha_fin: string;
+  premio: string | null;
+  created_by: string;
+  created_at: string;
+};
+
+export type MisionConProgreso = MisionEquipo & {
+  total: number;
+  participantes: number;
+  mio: number;
 };
 
 export type TeamMetaPersonalRow = {
@@ -518,6 +548,19 @@ export type Database = {
         Partial<EncuestaVoto> & { encuesta_id: string; owner_id: string; opcion: number },
         Partial<EncuestaVoto>
       >;
+      misiones_equipo: TableDef<
+        MisionEquipo,
+        Partial<MisionEquipo> & {
+          titulo: string;
+          tipo: string;
+          objetivo: number;
+          periodo: string;
+          fecha_inicio: string;
+          fecha_fin: string;
+          created_by: string;
+        },
+        Partial<MisionEquipo>
+      >;
     };
     Views: Record<string, never>;
     Functions: {
@@ -532,6 +575,10 @@ export type Database = {
       team_clientes: {
         Args: Record<string, never>;
         Returns: TeamClienteRow[];
+      };
+      misiones_activas_con_progreso: {
+        Args: Record<string, never>;
+        Returns: MisionConProgreso[];
       };
       send_broadcast: {
         Args: { p_titulo: string; p_cuerpo: string };

@@ -56,7 +56,7 @@ export default function PerfilPage() {
   const [mejorRachaLifetime, setMejorRachaLifetime] = useState(0);
   const [misiones, setMisiones] = useState<{ id: string; label: string; done: boolean }[]>([]);
 
-  const [metaPersonal, setMetaPersonal] = useState({ objetivo: "", visible: true });
+  const [metaPersonal, setMetaPersonal] = useState({ objetivo: "", objetivo_usd: "", visible: true });
   const [metaPersonalActual, setMetaPersonalActual] = useState(0);
   const [guardandoMetaPersonal, setGuardandoMetaPersonal] = useState(false);
   const [metaPersonalOk, setMetaPersonalOk] = useState(false);
@@ -152,6 +152,7 @@ export default function PerfilPage() {
     setMetaPersonalActual(cargadosEsteMes ?? 0);
     setMetaPersonal({
       objetivo: metaPersonalData ? String(metaPersonalData.objetivo) : "",
+      objetivo_usd: metaPersonalData?.objetivo_usd ? String(metaPersonalData.objetivo_usd) : "",
       visible: metaPersonalData?.visible ?? true,
     });
 
@@ -322,6 +323,7 @@ export default function PerfilPage() {
         owner_id: profile.id,
         mes: currentMonthKey(),
         objetivo: Number(metaPersonal.objetivo),
+        objetivo_usd: metaPersonal.objetivo_usd ? Number(metaPersonal.objetivo_usd) : null,
         visible: metaPersonal.visible,
       },
       { onConflict: "owner_id,mes" },
@@ -708,8 +710,8 @@ export default function PerfilPage() {
       <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">🎯 Meta personal del mes</h3>
         <p className="mb-3.5 text-[13px] text-ink-soft">
-          Ponete un objetivo de afiliaciones (clientes nuevos cargados) este mes. Si lo hacés visible, el equipo lo
-          ve en Equipo — presión social, en el buen sentido.
+          Ponete un objetivo de afiliaciones (clientes nuevos cargados) y, si querés, uno en dólares de comisión a
+          cobrar — ese lo ves con su barra de progreso en el Resumen. Si lo hacés visible, el equipo lo ve en Equipo.
         </p>
         {metaPersonal.objetivo && (
           <div className="mb-3.5">
@@ -733,6 +735,16 @@ export default function PerfilPage() {
               onChange={(e) => setMetaPersonal({ ...metaPersonal, objetivo: e.target.value })}
               className="input w-[110px]"
               placeholder="Ej: 5"
+            />
+          </Field>
+          <Field label="Objetivo en USD (opcional)">
+            <input
+              type="number"
+              min={1}
+              value={metaPersonal.objetivo_usd}
+              onChange={(e) => setMetaPersonal({ ...metaPersonal, objetivo_usd: e.target.value })}
+              className="input w-[120px]"
+              placeholder="Ej: 3000"
             />
           </Field>
           <button

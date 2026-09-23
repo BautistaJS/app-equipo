@@ -1,0 +1,104 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import { todayLocalISO } from "@/lib/utils";
+import { EVENTO_DESAFIO } from "@/components/desafio-semanal";
+import { fireConfetti } from "@/lib/confetti";
+import { useToast } from "@/components/toast-provider";
+
+const ITEMS = [
+  { key: "cliente_nuevo", label: "Cargar un cliente nuevo", emoji: "📇" },
+  { key: "presentacion", label: "Hacer una presentación", emoji: "🎯" },
+  { key: "contacto_frio", label: "Contactar en frío", emoji: "📲" },
+  { key: "llamada_1a1", label: "Hacer una llamada 1 a 1", emoji: "📞" },
+  { key: "seguimiento", label: "Hacer un seguimiento", emoji: "🔥" },
+] as const;
+
+/** Plan de hoy: un puñado de tareas chicas y concretas, tildadas solas a partir de
+ * lo que ya cargaste hoy (actividad_log + clientes) — sin checklist manual aparte. */
+export default function PlanDeHoy() {
+  const supabase = createClient();
+  const notify = useToast();
+  const hoy = todayLocalISO();
+  const [userId, setUserId] = useState<string | null>(null);
+  const [hechos, setHechos] = useState<Set<string>>(new Set());
+  const [cargando, setCargando] = useState<string | null>(null);
+
+  async function load() {
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) return;
+    setUserId(user.id);
+    const [{ data: logs }, { count: clientesHoy }] = await Promise.all([
+      supabase.from("actividad_log").select("tipo").eq("owner_id", user.id).eq("fecha", hoy),
+      supabase.from("clientes").select("id", { count: "exact", head: true }).eq("owner_id", user.id).eq("fecha", hoy),
+    ]);
+    const set = new Set((logs ?? []).map((l) => l.tipo));
+    if ((clientesHoy ?? 0) > 0) set.add("cliente_nuevo");
+    setHechos(set);
+  }
+
+  useEffect(() => {
+    load();
+    window.addEventListener(EVENTO_DESAFIO, load);
+    window.addEventListener("focus", load);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  async function marcar(key: string) {
+    if (!userId || key === "cliente_nuevo" || hechos.has(key)) return;
+    setCargando(key);
+    const { error } = await supabase.from("actividad_log").insert({ owner_id: userId, tipo: key, cantidad: 1, fecha: hoy });
+    setCargando(null);
+    if (error) {
+      notify("No pudimos registrar. Probá de nuevo.", "error");
+      return;
+    }
+    const next = new Set(hechos);
+    next.add(key);
+    if (next.size === ITEMS.length) fireConfetti();
+    setHechos(next);
+    window.dispatchEvent(new Event(EVENTO_DESAFIO));
+  }
+
+  const completadas = ITEMS.filter((i) => hechos.has(i.key)).length;
+
+  return (
+    <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-[15px] font-semibold">Tu plan de hoy</h3>
+        <span className="num text-[13px] font-semibold text-accent">{completadas}/{ITEMS.length} completadas</span>
+      </div>
+      <div className="flex flex-col gap-1.5">
+        {ITEMS.map((item) => {
+          const hecho = hechos.has(item.key);
+          const esManual = item.key !== "cliente_nuevo";
+          return (
+            <button
+              key={item.key}
+              type="button"
+              disabled={hecho || !esManual || cargando === item.key}
+              onClick={() => marcar(item.key)}
+              className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-[13px] transition ${
+                hecho
+                  ? "border-line bg-success-soft/40 text-ink-soft"
+                  : "border-line hover:bg-surface-2"
+              } ${esManual && !hecho ? "cursor-pointer" : "cursor-default"}`}
+            >
+              <input type="checkbox" checked={hecho} readOnly className="checkbox pointer-events-none flex-none" />
+              <span className="flex-none">{item.emoji}</span>
+              <span className={`flex-1 font-medium ${hecho ? "line-through" : ""}`}>{item.label}</span>
+            </button>
+          );
+        })}
+      </div>
+      {completadas === ITEMS.length ? (
+        <p className="mt-3 text-[12px] font-semibold text-success">🎉 Completaste tu plan de hoy — eso también suma a tu racha y tus puntos.</p>
+      ) : (
+        <p className="mt-3 text-[12px] text-ink-faint">Cada tarea suma a tu racha y a tus puntos del mes.</p>
+      )}
+    </div>
+  );
+}
