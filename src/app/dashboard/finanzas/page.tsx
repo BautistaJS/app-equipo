@@ -73,6 +73,7 @@ export default function FinanzasPage() {
   const [equipoRanking, setEquipoRanking] = useState<TeamIncomeRow[]>([]);
   const [equipoMes, setEquipoMes] = useState(currentMonthKey());
 
+  const [tab, setTab] = useState<"ingresos" | "ranking" | "gastos">("ingresos");
   const [tipoFiltro, setTipoFiltro] = useState("todos");
   const [mesFiltro, setMesFiltro] = useState("todos");
   const [categoriaFiltro, setCategoriaFiltro] = useState("todas");
@@ -487,6 +488,28 @@ export default function FinanzasPage() {
         }
       />
 
+      <div className="mb-5 flex flex-wrap gap-0.5 rounded-lg bg-surface-2 p-[3px]">
+        {(
+          [
+            ["ingresos", "Ingresos"],
+            ["ranking", "Ranking del equipo"],
+            ["gastos", "Gastos y ahorros"],
+          ] as [typeof tab, string][]
+        ).map(([id, label]) => (
+          <button
+            key={id}
+            type="button"
+            onClick={() => setTab(id)}
+            className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
+              tab === id ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
+            }`}
+          >
+            {label}
+          </button>
+        ))}
+      </div>
+
+      {tab === "ingresos" && (
       <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
           <div className="border-b border-line p-[18px]">
@@ -714,7 +737,10 @@ export default function FinanzasPage() {
           </ScrollFade>
         </div>
       </div>
+      )}
 
+      {tab === "ranking" && (
+      <>
       <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line p-[18px]">
           <div>
@@ -859,7 +885,11 @@ export default function FinanzasPage() {
           </>
         )}
       </div>
+      </>
+      )}
 
+      {tab === "gastos" && (
+      <>
       <form
         onSubmit={handleAdd}
         className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]"
@@ -1186,6 +1216,8 @@ export default function FinanzasPage() {
           )}
         </div>
       </div>
+      </>
+      )}
 
       <Modal open={!!editTarget} title="Editar movimiento" onClose={() => setEditTarget(null)}>
         {editTarget && (

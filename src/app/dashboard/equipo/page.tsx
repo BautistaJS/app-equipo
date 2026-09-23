@@ -361,6 +361,7 @@ export default function EquipoPage() {
 
   const totalIndirecto = rows.reduce((s, r) => s + Number(r.monto || 0), 0);
   const nivelKeys = Object.keys(niveles).map(Number).sort((a, b) => a - b);
+  const [tab, setTab] = useState<"red" | "actividad" | "clientes">("red");
 
 
   return (
@@ -380,6 +381,29 @@ export default function EquipoPage() {
         subtitle="Tu red de referidos y la comisión indirecta que generan"
       />
 
+      {!loading && (
+        <div className="mb-5 flex flex-wrap gap-0.5 rounded-lg bg-surface-2 p-[3px]">
+          {(
+            [
+              ["red", "Tu red"],
+              ["actividad", "Equipo hoy"],
+              ["clientes", "Clientes del equipo"],
+            ] as [typeof tab, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
+                tab === id ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+      )}
+
       {loading ? (
         <PageSkeleton />
       ) : (
@@ -398,6 +422,8 @@ export default function EquipoPage() {
             />
           </KpiCarousel>
 
+          {tab === "red" && (
+          <>
           {!me?.is_admin && metasConProgreso.length === 0 ? (
             <div className="mb-5 flex justify-end">
               <button
@@ -547,7 +573,11 @@ export default function EquipoPage() {
           )}
 
           {me && <MetasPuntuales me={me} miembros={todos} />}
+          </>
+          )}
 
+          {tab === "actividad" && (
+          <>
           {todos.length > 0 && (
             <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
@@ -636,14 +666,22 @@ export default function EquipoPage() {
           {me && <TeamPolls meId={me.id} isAdmin={me.is_admin} />}
 
           {me && <TeamFeed meId={me.id} />}
+          </>
+          )}
 
+          {tab === "red" && (
+          <>
           {me && (
             <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
               <h3 className="mb-3 text-[15px] font-semibold">Árbol del equipo</h3>
               <TeamTree rootId={me.id} rootNombre={me.nombre} rootAvatar={me.avatar_url} rows={rows} avatars={avatars} />
             </div>
           )}
+          </>
+          )}
 
+          {tab === "actividad" && (
+          <>
           {mejorasSemana.length > 0 && (
             <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
@@ -688,7 +726,11 @@ export default function EquipoPage() {
               </div>
             </div>
           )}
+          </>
+          )}
 
+          {tab === "red" && (
+          <>
           <div>
             <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
@@ -769,7 +811,10 @@ export default function EquipoPage() {
               </table>
             </ScrollFade>
           </div>
+          </>
+          )}
 
+          {tab === "clientes" && (
           <div className="mt-4 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
             <div className="border-b border-line p-[18px]">
               <h3 className="text-[15px] font-semibold">Clientes del equipo — vista jerárquica</h3>
@@ -890,6 +935,7 @@ export default function EquipoPage() {
               </>
             )}
           </div>
+          )}
         </>
       )}
     </section>
