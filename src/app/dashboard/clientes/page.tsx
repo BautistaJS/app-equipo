@@ -518,24 +518,20 @@ export default function ClientesPage() {
         title="Clientes"
         subtitle="Pipeline de referidos: nuevos → calificados"
         actions={
-          <>
-            <div className="flex gap-0.5 rounded-lg bg-surface-2 p-[3px]">
-              {(["tabla", "pipeline"] as const).map((v) => (
-                <button
-                  key={v}
-                  type="button"
-                  onClick={() => cambiarVista(v)}
-                  className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
-                    vista === v ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
-                  }`}
-                >
-                  {v === "tabla" ? "Tabla" : "Pipeline"}
-                </button>
-              ))}
-            </div>
-            <DensityToggle />
-            {userId && <ImportExcel userId={userId} onDone={refreshAll} />}
-          </>
+          <div className="flex gap-0.5 rounded-lg bg-surface-2 p-[3px]">
+            {(["tabla", "pipeline"] as const).map((v) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => cambiarVista(v)}
+                className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
+                  vista === v ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
+                }`}
+              >
+                {v === "tabla" ? "Tabla" : "Pipeline"}
+              </button>
+            ))}
+          </div>
         }
       />
 
@@ -702,6 +698,10 @@ export default function ClientesPage() {
             placeholder="Buscar nombre, cuenta o email…"
             className="input min-w-[180px] flex-1"
           />
+          <div className="ml-auto flex flex-wrap items-center gap-2">
+            <DensityToggle />
+            {userId && <ImportExcel userId={userId} onDone={refreshAll} />}
+          </div>
           {selected.size > 0 && (
             <button onClick={handleBulkDelete} className="btn-ghost text-danger">
               Eliminar {selected.size} seleccionado{selected.size === 1 ? "" : "s"}

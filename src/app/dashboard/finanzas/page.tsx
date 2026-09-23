@@ -476,37 +476,37 @@ export default function FinanzasPage() {
         Icon={Wallet}
         title="Finanzas"
         subtitle="Ingresos, gastos, ahorros, inversiones y sueños"
-        actions={
-          userId ? (
-            <>
-              <DensityToggle />
-              <ImportIngresos userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
-              <ImportIngresosCaptura userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
-              <ImportMovimientos userId={userId} onDone={load} />
-            </>
-          ) : undefined
-        }
       />
 
-      <div className="mb-5 flex flex-wrap gap-0.5 rounded-lg bg-surface-2 p-[3px]">
-        {(
-          [
-            ["ingresos", "Ingresos"],
-            ["ranking", "Ranking del equipo"],
-            ["gastos", "Gastos y ahorros"],
-          ] as [typeof tab, string][]
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => setTab(id)}
-            className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
-              tab === id ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
+      <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="flex flex-wrap gap-0.5 rounded-lg bg-surface-2 p-[3px]">
+          {(
+            [
+              ["ingresos", "Ingresos"],
+              ["ranking", "Ranking del equipo"],
+              ["gastos", "Gastos y ahorros"],
+            ] as [typeof tab, string][]
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => setTab(id)}
+              className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
+                tab === id ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
+              }`}
+            >
+              {label}
+            </button>
+          ))}
+        </div>
+        {userId && (
+          <div className="flex flex-wrap items-center gap-2">
+            <DensityToggle />
+            <ImportIngresos userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
+            <ImportIngresosCaptura userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
+            <ImportMovimientos userId={userId} onDone={load} />
+          </div>
+        )}
       </div>
 
       {tab === "ingresos" && (
