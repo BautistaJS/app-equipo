@@ -8,10 +8,11 @@ import Avatar from "@/components/avatar";
 
 type Item = {
   id: string;
-  kind: "nav" | "cliente" | "miembro";
+  kind: "nav" | "cliente" | "miembro" | "accion";
   label: string;
   sub?: string;
-  href: string;
+  href?: string;
+  run?: () => void;
 };
 
 const NAV_ITEMS: Item[] = [
@@ -33,6 +34,7 @@ export default function GlobalSearch() {
   const [miembros, setMiembros] = useState<Profile[]>([]);
   const [loaded, setLoaded] = useState(false);
   const [active, setActive] = useState(0);
+  const [temaOscuro, setTemaOscuro] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
 
   useEffect(() => {
@@ -59,6 +61,10 @@ export default function GlobalSearch() {
     if (!open) return;
     setQuery("");
     setActive(0);
+    const guardado = localStorage.getItem("theme");
+    const oscuro =
+      guardado === "dark" || (guardado !== "light" && window.matchMedia("(prefers-color-scheme: dark)").matches);
+    setTemaOscuro(oscuro);
     setTimeout(() => inputRef.current?.focus(), 10);
     if (!loaded) {
       (async () => {
@@ -106,12 +112,65 @@ export default function GlobalSearch() {
 
     const navItems = NAV_ITEMS.filter((n) => !q || n.label.toLowerCase().includes(q));
 
-    return [...navItems, ...clienteItems, ...miembroItems];
-  }, [query, clientes, miembros]);
+    const accionesBase: Item[] = [
+      {
+        id: "accion-nuevo-cliente",
+        kind: "accion",
+        label: "Nuevo cliente",
+        sub: "Cargar rápido",
+        run: () => window.dispatchEvent(new CustomEvent("quick-add-open", { detail: "cliente" })),
+      },
+      {
+        id: "accion-nuevo-gasto",
+        kind: "accion",
+        label: "Registrar gasto",
+        sub: "Cargar rápido",
+        run: () => window.dispatchEvent(new CustomEvent("quick-add-open", { detail: "gasto" })),
+      },
+      {
+        id: "accion-nuevo-ingreso",
+        kind: "accion",
+        label: "Registrar ingreso",
+        sub: "Cargar rápido",
+        run: () => window.dispatchEvent(new CustomEvent("quick-add-open", { detail: "ingreso" })),
+      },
+      {
+        id: "accion-tema",
+        kind: "accion",
+        label: temaOscuro ? "Cambiar a modo claro" : "Cambiar a modo oscuro",
+        sub: "Apariencia",
+        run: () => {
+          const next = temaOscuro ? "light" : "dark";
+          document.documentElement.setAttribute("data-theme", next);
+          localStorage.setItem("theme", next);
+        },
+      },
+      {
+        id: "accion-cerrar-sesion",
+        kind: "accion",
+        label: "Cerrar sesión",
+        sub: "Salir de la cuenta",
+        run: () => {
+          supabase.auth.signOut().then(() => {
+            router.push("/login");
+            router.refresh();
+          });
+        },
+      },
+    ];
+    const accionItems = accionesBase.filter((a) => !q || a.label.toLowerCase().includes(q));
+
+    return [...navItems, ...accionItems, ...clienteItems, ...miembroItems];
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [query, clientes, miembros, temaOscuro]);
 
   function go(item: Item) {
     setOpen(false);
-    router.push(item.href);
+    if (item.run) {
+      item.run();
+      return;
+    }
+    if (item.href) router.push(item.href);
   }
 
   function onKeyDownInput(e: React.KeyboardEvent) {
@@ -145,7 +204,7 @@ export default function GlobalSearch() {
             setActive(0);
           }}
           onKeyDown={onKeyDownInput}
-          placeholder="Buscar cliente, sección o miembro del equipo…"
+          placeholder="Buscar o hacer algo: cliente, sección, acción…"
           className="w-full border-b border-line bg-transparent px-4 py-3.5 text-[15px] outline-none"
         />
         <div className="max-h-[340px] overflow-y-auto p-1.5">
@@ -162,6 +221,7 @@ export default function GlobalSearch() {
                 }`}
               >
                 {item.kind === "nav" && <span className="flex-none text-[13px]">→</span>}
+                {item.kind === "accion" && <span className="flex-none text-[13px]">⚡</span>}
                 {item.kind === "cliente" && <span className="flex-none text-[13px]">👤</span>}
                 {item.kind === "miembro" && (
                   <Avatar nombre={item.label} url={null} size={18} />
@@ -175,7 +235,7 @@ export default function GlobalSearch() {
           )}
         </div>
         <div className="flex items-center justify-between border-t border-line px-4 py-2 text-[11px] text-ink-faint">
-          <span>↑↓ para navegar · Enter para ir</span>
+          <span>↑↓ para navegar · Enter para elegir</span>
           <span>Esc para cerrar</span>
         </div>
       </div>

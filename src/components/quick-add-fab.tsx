@@ -39,6 +39,16 @@ export default function QuickAddFab() {
     return () => window.clearTimeout(t);
   }, [menuOpen]);
 
+  // La paleta de comandos (⌘K) dispara esto para abrir directo en una pestaña.
+  useEffect(() => {
+    function onQuickAddOpen(e: Event) {
+      const detail = (e as CustomEvent<Tab>).detail;
+      if (detail) setTab(detail);
+    }
+    window.addEventListener("quick-add-open", onQuickAddOpen);
+    return () => window.removeEventListener("quick-add-open", onQuickAddOpen);
+  }, []);
+
   useEffect(() => {
     (async () => {
       const {
