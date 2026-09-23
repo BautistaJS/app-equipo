@@ -22,6 +22,13 @@ const EVENTO_ICON: Partial<Record<EventoEquipo["tipo"], string>> = {
 
 type ItemActividad = { id: string; created_at: string; emoji: string; label: string; fechaLabel: string };
 
+/** Fecha + hora compacta ("23 sept, 23:58") — con hora, para que se note si alguien
+ * cargó varias tareas de golpe en vez de a lo largo del día (control de legitimidad
+ * de quién entra al podio). */
+function fmtFechaHora(iso: string) {
+  return new Date(iso).toLocaleString("es-AR", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
 export default function PerfilPublicoPage() {
   const supabase = createClient();
   const params = useParams<{ id: string }>();
@@ -70,7 +77,7 @@ export default function PerfilPublicoPage() {
         created_at: t.created_at,
         emoji: info.emoji,
         label: info.corto + (t.cantidad > 1 ? ` × ${t.cantidad}` : ""),
-        fechaLabel: fmtDate(t.fecha),
+        fechaLabel: fmtFechaHora(t.created_at),
       };
     });
     const deEventos: ItemActividad[] = (eventosData ?? []).map((ev) => ({
@@ -78,7 +85,7 @@ export default function PerfilPublicoPage() {
       created_at: ev.created_at,
       emoji: EVENTO_ICON[ev.tipo] ?? "✅",
       label: ev.cuerpo,
-      fechaLabel: fmtDate(ev.created_at.slice(0, 10)),
+      fechaLabel: fmtFechaHora(ev.created_at),
     }));
     setActividad(
       [...deTareas, ...deEventos].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 8),
@@ -284,7 +291,7 @@ export default function PerfilPublicoPage() {
               <div key={a.id} className="flex items-center gap-2.5 border-t border-line py-2.5 first:border-t-0">
                 <span className="flex-none text-[16px]">{a.emoji}</span>
                 <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{a.label}</span>
-                <span className="flex-none text-[12px] text-ink-faint">{a.fechaLabel}</span>
+                <span className="flex-none whitespace-nowrap text-[11px] text-ink-faint">{a.fechaLabel}</span>
               </div>
             ))}
           </div>
