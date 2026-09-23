@@ -29,19 +29,22 @@ export default function ExportPdf({
   function handleExport() {
     const doc = new jsPDF({ unit: "pt", format: "a4" });
     const marginX = 48;
+    const ACCENT: [number, number, number] = [194, 112, 58]; // --accent de theme-rendimiento
+    const ACCENT_SOFT: [number, number, number] = [246, 232, 222];
     let y = 56;
 
+    doc.setFillColor(...ACCENT);
+    doc.rect(0, 0, 595, 92, "F");
     doc.setFont("helvetica", "bold");
     doc.setFontSize(18);
+    doc.setTextColor(255, 255, 255);
     doc.text("NEXT LEVEL", marginX, y);
     doc.setFontSize(12);
     doc.setFont("helvetica", "normal");
+    doc.setTextColor(255, 255, 255);
     doc.text(`Reporte de rendimiento — ${year}`, marginX, (y += 20));
 
-    doc.setDrawColor(210);
-    doc.line(marginX, (y += 12), 548, y);
-
-    y += 30;
+    y = 130;
     const kpis: [string, string][] = [
       ["Ingreso total", "$" + fmtMoney(totalIngreso)],
       ["Gastos", "$" + fmtMoney(totalGastos)],
@@ -56,7 +59,12 @@ export default function ExportPdf({
       doc.text(label.toUpperCase(), x, y);
       doc.setFontSize(14);
       doc.setFont("helvetica", "bold");
-      doc.setTextColor(20);
+      if (label === "Saldo") {
+        if (saldo >= 0) doc.setTextColor(20, 130, 90);
+        else doc.setTextColor(190, 50, 50);
+      } else {
+        doc.setTextColor(...ACCENT);
+      }
       doc.text(value, x, y + 18);
       doc.setFont("helvetica", "normal");
     });
@@ -65,31 +73,38 @@ export default function ExportPdf({
     doc.setDrawColor(230);
     doc.line(marginX, y, 548, y);
 
-    y += 26;
+    y += 22;
+    doc.setFillColor(...ACCENT_SOFT);
+    doc.rect(marginX, y - 14, 500, 22, "F");
     doc.setFontSize(9);
-    doc.setTextColor(120);
+    doc.setFont("helvetica", "bold");
+    doc.setTextColor(...ACCENT);
     const cols = ["Mes", "Spread", "CPA", "Ingreso", "Gastos", "Ahorro"];
     const colX = [marginX, marginX + 70, marginX + 150, marginX + 230, marginX + 320, marginX + 410];
-    cols.forEach((c, i) => doc.text(c, colX[i], y));
+    cols.forEach((c, i) => doc.text(c, colX[i] + 6, y));
+    doc.setFont("helvetica", "normal");
     y += 8;
-    doc.setDrawColor(230);
-    doc.line(marginX, y, 548, y);
 
     doc.setFontSize(10);
     doc.setTextColor(30);
-    filas.forEach((f) => {
+    filas.forEach((f, i) => {
       y += 20;
       if (y > 780) {
         doc.addPage();
         y = 56;
       }
+      if (i % 2 === 1) {
+        doc.setFillColor(248, 248, 246);
+        doc.rect(marginX, y - 14, 500, 20, "F");
+      }
       const ingreso = f.spread + f.cpa;
-      doc.text(monthLabelShort(f.mes), colX[0], y);
-      doc.text("$" + fmtMoney(f.spread), colX[1], y);
-      doc.text("$" + fmtMoney(f.cpa), colX[2], y);
-      doc.text("$" + fmtMoney(ingreso), colX[3], y);
-      doc.text("$" + fmtMoney(f.gastos), colX[4], y);
-      doc.text("$" + fmtMoney(f.ahorros), colX[5], y);
+      doc.setTextColor(30);
+      doc.text(monthLabelShort(f.mes), colX[0] + 6, y);
+      doc.text("$" + fmtMoney(f.spread), colX[1] + 6, y);
+      doc.text("$" + fmtMoney(f.cpa), colX[2] + 6, y);
+      doc.text("$" + fmtMoney(ingreso), colX[3] + 6, y);
+      doc.text("$" + fmtMoney(f.gastos), colX[4] + 6, y);
+      doc.text("$" + fmtMoney(f.ahorros), colX[5] + 6, y);
     });
 
     doc.setFontSize(8.5);

@@ -110,7 +110,7 @@ export default function DesafioRankings() {
           ))}
         </div>
         {listaActiva.length === 0 ? (
-          <EmptyState variant="chart" title="Todavía nadie esta semana" />
+          <EmptyState variant="trophy" title="Todavía nadie esta semana" />
         ) : (
           listaActiva.map((r, i) => (
             <div key={r.member_id} className="flex items-center gap-2.5 border-t border-line px-4 py-2.5 first:border-t-0">

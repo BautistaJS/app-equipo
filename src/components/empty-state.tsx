@@ -61,6 +61,21 @@ const ILLUSTRATIONS = {
       <circle cx="45" cy="36" r="2" fill="var(--accent)" />
     </svg>
   ),
+  trophy: (
+    <svg viewBox="0 0 64 64" fill="none" className="h-12 w-12">
+      <path
+        d="M22 14h20v14c0 6-4.5 11-10 11s-10-5-10-11V14Z"
+        fill="var(--accent-soft)"
+        stroke="var(--accent)"
+        strokeWidth="2"
+      />
+      <path d="M22 17h-6c-1 0-2 1-2 2.5 0 4.5 3.5 8 7.5 8.5" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+      <path d="M42 17h6c1 0 2 1 2 2.5 0 4.5-3.5 8-7.5 8.5" stroke="var(--accent)" strokeWidth="2" strokeLinecap="round" />
+      <path d="M32 39v7" stroke="var(--accent)" strokeWidth="2.5" strokeLinecap="round" />
+      <rect x="24" y="46" width="16" height="4" rx="1.5" fill="var(--surface-2)" stroke="var(--line)" strokeWidth="2" />
+      <ellipse cx="32" cy="55" rx="14" ry="3" fill="var(--surface-2)" />
+    </svg>
+  ),
 } as const;
 
 export default function EmptyState({

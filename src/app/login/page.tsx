@@ -107,62 +107,64 @@ export default function LoginPage() {
           </p>
         </div>
 
-        <div className="mb-5 flex rounded-lg bg-surface-2 p-1 text-[13px] font-semibold">
-          <button
-            type="button"
-            onClick={() => setMode("signin")}
-            className={`flex-1 rounded-md py-2 transition ${mode === "signin" ? "bg-surface text-accent shadow-sm" : "text-ink-soft"}`}
-          >
-            Iniciar sesión
-          </button>
-          <button
-            type="button"
-            onClick={() => setMode("signup")}
-            className={`flex-1 rounded-md py-2 transition ${mode === "signup" ? "bg-surface text-accent shadow-sm" : "text-ink-soft"}`}
-          >
-            Crear cuenta
-          </button>
+        <div className="rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow-lift)]">
+          <div className="mb-5 flex rounded-lg bg-surface-2 p-1 text-[13px] font-semibold">
+            <button
+              type="button"
+              onClick={() => setMode("signin")}
+              className={`flex-1 rounded-md py-2 transition ${mode === "signin" ? "bg-surface text-accent shadow-sm" : "text-ink-soft"}`}
+            >
+              Iniciar sesión
+            </button>
+            <button
+              type="button"
+              onClick={() => setMode("signup")}
+              className={`flex-1 rounded-md py-2 transition ${mode === "signup" ? "bg-surface text-accent shadow-sm" : "text-ink-soft"}`}
+            >
+              Crear cuenta
+            </button>
+          </div>
+
+          <form onSubmit={handleSubmit} className="flex flex-col gap-3">
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="email" className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
+                Email
+              </label>
+              <input
+                id="email"
+                type="email"
+                required
+                value={email}
+                onChange={(e) => setEmail(e.target.value)}
+                className="input"
+              />
+            </div>
+            <div className="flex flex-col gap-1.5">
+              <label htmlFor="password" className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
+                Contraseña
+              </label>
+              <input
+                id="password"
+                type="password"
+                required
+                minLength={6}
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                className="input"
+              />
+            </div>
+
+            {error && <p className="text-[13px] text-danger">{error}</p>}
+
+            <button
+              type="submit"
+              disabled={loading}
+              className="btn-primary mt-2 w-full disabled:opacity-60"
+            >
+              {loading ? "Un momento…" : mode === "signin" ? "Entrar" : "Crear cuenta"}
+            </button>
+          </form>
         </div>
-
-        <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="email" className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
-              Email
-            </label>
-            <input
-              id="email"
-              type="email"
-              required
-              value={email}
-              onChange={(e) => setEmail(e.target.value)}
-              className="input"
-            />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="password" className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">
-              Contraseña
-            </label>
-            <input
-              id="password"
-              type="password"
-              required
-              minLength={6}
-              value={password}
-              onChange={(e) => setPassword(e.target.value)}
-              className="input"
-            />
-          </div>
-
-          {error && <p className="text-[13px] text-danger">{error}</p>}
-
-          <button
-            type="submit"
-            disabled={loading}
-            className="btn-primary mt-2 w-full disabled:opacity-60"
-          >
-            {loading ? "Un momento…" : mode === "signin" ? "Entrar" : "Crear cuenta"}
-          </button>
-        </form>
         <p className="mt-6 text-center text-[12px] text-ink-faint">Crecimiento · Visión · Equipo</p>
       </div>
     </main>
