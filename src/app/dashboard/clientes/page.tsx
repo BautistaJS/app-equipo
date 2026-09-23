@@ -56,6 +56,7 @@ export default function ClientesPage() {
   const [stats, setStats] = useState<ClientesStats>(() => cacheInicial?.stats ?? { total: 0, nuevos: 0, calificados: 0, comisionMes: 0 });
   const [fechas, setFechas] = useState<(string | null)[]>(() => cacheInicial?.fechas ?? []);
 
+  const [vista, setVista] = useState<"tabla" | "pipeline">("tabla");
   const [estado, setEstado] = useState<EstadoFiltro>(searchParams.get("viejos") === "1" ? "nuevo" : "todos");
   const [soloViejos, setSoloViejos] = useState(searchParams.get("viejos") === "1");
   const [mesFiltro, setMesFiltro] = useState("todos");
@@ -339,6 +340,20 @@ export default function ClientesPage() {
   }
 
   const swipe = useRef<{ id: string; x: number; y: number; tr: HTMLElement; dx: number; lock: boolean | null; pasado: boolean } | null>(null);
+  const nombreRef = useRef<HTMLInputElement>(null);
+
+  function enfocarFormCliente() {
+    nombreRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    nombreRef.current?.focus();
+  }
+
+  function cambiarVista(v: "tabla" | "pipeline") {
+    setVista(v);
+    if (v === "pipeline" && estado !== "todos") {
+      setEstado("todos");
+      setSoloViejos(false);
+    }
+  }
 
   function swipeStart(e: React.TouchEvent) {
     const tr = (e.target as HTMLElement).closest("td[data-swipe]")?.closest<HTMLElement>("tr[data-cid]");
@@ -504,6 +519,20 @@ export default function ClientesPage() {
         subtitle="Pipeline de referidos: nuevos → calificados"
         actions={
           <>
+            <div className="flex gap-0.5 rounded-lg bg-surface-2 p-[3px]">
+              {(["tabla", "pipeline"] as const).map((v) => (
+                <button
+                  key={v}
+                  type="button"
+                  onClick={() => cambiarVista(v)}
+                  className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
+                    vista === v ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
+                  }`}
+                >
+                  {v === "tabla" ? "Tabla" : "Pipeline"}
+                </button>
+              ))}
+            </div>
             <DensityToggle />
             {userId && <ImportExcel userId={userId} onDone={refreshAll} />}
           </>
@@ -537,6 +566,7 @@ export default function ClientesPage() {
       >
         <Field label="Nombre" className="col-span-2">
           <input
+            ref={nombreRef}
             required
             value={form.nombre}
             onChange={(e) => setForm({ ...form, nombre: e.target.value })}
@@ -619,22 +649,24 @@ export default function ClientesPage() {
 
       <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <div className="flex flex-wrap items-center gap-2.5 p-[18px] pb-3">
-          <div className="flex gap-0.5 rounded-lg bg-surface-2 p-[3px]">
-            {(["todos", "nuevo", "calificado"] as EstadoFiltro[]).map((v) => (
-              <button
-                key={v}
-                onClick={() => {
-                  setEstado(v);
-                  setSoloViejos(false);
-                }}
-                className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
-                  estado === v ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
-                }`}
-              >
-                {v === "todos" ? "Todos" : v === "nuevo" ? "Sin calificar" : "Calificados"}
-              </button>
-            ))}
-          </div>
+          {vista === "tabla" && (
+            <div className="flex gap-0.5 rounded-lg bg-surface-2 p-[3px]">
+              {(["todos", "nuevo", "calificado"] as EstadoFiltro[]).map((v) => (
+                <button
+                  key={v}
+                  onClick={() => {
+                    setEstado(v);
+                    setSoloViejos(false);
+                  }}
+                  className={`rounded-md px-3 py-1.5 text-[13px] font-semibold ${
+                    estado === v ? "bg-surface text-accent shadow-sm" : "text-ink-soft"
+                  }`}
+                >
+                  {v === "todos" ? "Todos" : v === "nuevo" ? "Sin calificar" : "Calificados"}
+                </button>
+              ))}
+            </div>
+          )}
           <select
             value={mesFiltro}
             onChange={(e) => {
@@ -677,6 +709,18 @@ export default function ClientesPage() {
           )}
         </div>
 
+        {vista === "pipeline" ? (
+          <ClientesKanban
+            clientes={clientes}
+            loading={loading}
+            openQualify={openQualify}
+            unqualify={unqualify}
+            toggleInactivo={toggleInactivo}
+            setEditTarget={setEditTarget}
+            justQualified={justQualified}
+          />
+        ) : (
+          <>
         <p className="border-t border-line px-4 py-2 text-[12px] text-ink-faint md:hidden">
           Deslizá un nombre a la derecha para calificar, o a la izquierda para pasarlo a inactivo.
         </p>
@@ -722,7 +766,11 @@ export default function ClientesPage() {
                       variant="sprout"
                       title="Todavía no cargaste ningún cliente"
                       subtitle="Agregalo a mano con el formulario de arriba, o importalo desde un Excel."
-                    />
+                    >
+                      <button type="button" onClick={enfocarFormCliente} className="btn-primary mt-2">
+                        + Agregar el primero
+                      </button>
+                    </EmptyState>
                   </td>
                 </tr>
               ) : clientes.length === 0 ? (
@@ -833,6 +881,8 @@ export default function ClientesPage() {
             </tbody>
           </table>
         </ScrollFade>
+          </>
+        )}
 
         {totalCount > 0 && (
           <div className="flex flex-wrap items-center justify-between gap-2 border-t border-line px-[18px] py-3 text-[13px] text-ink-soft">
@@ -1032,5 +1082,101 @@ function Td({ children, className = "", swipe }: { children: React.ReactNode; cl
     <td data-swipe={swipe || undefined} className={`whitespace-nowrap px-3.5 py-2.5 align-middle ${className}`}>
       {children}
     </td>
+  );
+}
+
+/** Pipeline visual de la cartera: Nuevo → Inactivo → Calificado, como un tablero
+ * de Pipedrive/HubSpot — mismas acciones que la tabla, solo que agrupadas por estado. */
+function ClientesKanban({
+  clientes,
+  loading,
+  openQualify,
+  unqualify,
+  toggleInactivo,
+  setEditTarget,
+  justQualified,
+}: {
+  clientes: Cliente[];
+  loading: boolean;
+  openQualify: (c: Cliente) => void;
+  unqualify: (c: Cliente) => void;
+  toggleInactivo: (c: Cliente) => void;
+  setEditTarget: (c: Cliente) => void;
+  justQualified: string | null;
+}) {
+  if (loading) {
+    return <div className="border-t border-line p-[18px] text-center text-[13px] text-ink-faint">Cargando…</div>;
+  }
+
+  const columnas: { key: string; titulo: string; badge: string; items: Cliente[] }[] = [
+    { key: "nuevo", titulo: "Nuevo", badge: "bg-warn-soft text-warn", items: clientes.filter((c) => !c.calificado && !c.inactivo) },
+    { key: "inactivo", titulo: "Inactivo", badge: "bg-surface-2 text-ink-faint", items: clientes.filter((c) => !c.calificado && c.inactivo) },
+    { key: "calificado", titulo: "Calificado", badge: "bg-success-soft text-success", items: clientes.filter((c) => c.calificado) },
+  ];
+
+  if (clientes.length === 0) {
+    return (
+      <div className="border-t border-line">
+        <EmptyState variant="sprout" title="Sin clientes con estos filtros" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="grid grid-cols-1 gap-3 border-t border-line p-[18px] sm:grid-cols-3">
+      {columnas.map((col) => (
+        <div key={col.key} className="flex flex-col gap-2 rounded-lg bg-surface-2 p-2.5">
+          <div className="flex items-center justify-between px-1">
+            <span className="text-[12px] font-semibold uppercase tracking-wide text-ink-soft">{col.titulo}</span>
+            <span className={`rounded-full px-2 py-0.5 text-[11px] font-semibold ${col.badge}`}>{col.items.length}</span>
+          </div>
+          <div className="flex flex-col gap-2">
+            {col.items.length === 0 ? (
+              <p className="px-1 py-2 text-center text-[12px] text-ink-faint">Vacío</p>
+            ) : (
+              col.items.map((c) => (
+                <div key={c.id} className="relative rounded-lg border border-line bg-surface p-2.5 shadow-[var(--shadow)]">
+                  {justQualified === c.id && <SelloCalificado />}
+                  <div className="flex items-start justify-between gap-2">
+                    <span className="min-w-0 truncate text-[13px] font-semibold">{c.nombre}</span>
+                    <Tooltip label="Editar">
+                      <button onClick={() => setEditTarget(c)} className="icon-btn flex-none">
+                        <Pencil size={13} strokeWidth={2} />
+                      </button>
+                    </Tooltip>
+                  </div>
+                  <div className="mt-0.5 text-[11px] text-ink-faint">
+                    {fmtDate(c.fecha)}
+                    {c.fondeo ? ` · $${c.fondeo}` : ""}
+                  </div>
+                  <div className="mt-2 flex gap-1.5">
+                    {col.key === "calificado" ? (
+                      <Tooltip label="Marcar como nuevo">
+                        <button onClick={() => unqualify(c)} className="icon-btn">
+                          <RotateCcw size={13} strokeWidth={2} />
+                        </button>
+                      </Tooltip>
+                    ) : (
+                      <>
+                        <Tooltip label="Marcar como calificado">
+                          <button onClick={() => openQualify(c)} className="icon-btn">
+                            <CheckCircle2 size={13} strokeWidth={2} />
+                          </button>
+                        </Tooltip>
+                        <Tooltip label={c.inactivo ? "Reactivar" : "Marcar como inactivo"}>
+                          <button onClick={() => toggleInactivo(c)} className="icon-btn">
+                            {c.inactivo ? <PlayCircle size={13} strokeWidth={2} /> : <PauseCircle size={13} strokeWidth={2} />}
+                          </button>
+                        </Tooltip>
+                      </>
+                    )}
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+      ))}
+    </div>
   );
 }

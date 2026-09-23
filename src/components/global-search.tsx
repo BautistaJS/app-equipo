@@ -15,6 +15,13 @@ type Item = {
   run?: () => void;
 };
 
+const KIND_LABEL: Record<Item["kind"], string> = {
+  nav: "Ir a",
+  accion: "Acciones",
+  cliente: "Clientes",
+  miembro: "Equipo",
+};
+
 const NAV_ITEMS: Item[] = [
   { id: "nav-resumen", kind: "nav", label: "Resumen", href: "/dashboard" },
   { id: "nav-finanzas", kind: "nav", label: "Finanzas", href: "/dashboard/finanzas" },
@@ -212,25 +219,31 @@ export default function GlobalSearch() {
             <p className="p-4 text-center text-[13px] text-ink-faint">Sin resultados.</p>
           ) : (
             results.map((item, i) => (
-              <button
-                key={item.id}
-                onClick={() => go(item)}
-                onMouseEnter={() => setActive(i)}
-                className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] ${
-                  i === active ? "bg-accent-soft text-accent" : "text-ink"
-                }`}
-              >
-                {item.kind === "nav" && <span className="flex-none text-[13px]">→</span>}
-                {item.kind === "accion" && <span className="flex-none text-[13px]">⚡</span>}
-                {item.kind === "cliente" && <span className="flex-none text-[13px]">👤</span>}
-                {item.kind === "miembro" && (
-                  <Avatar nombre={item.label} url={null} size={18} />
+              <div key={item.id}>
+                {(i === 0 || results[i - 1].kind !== item.kind) && (
+                  <div className="px-3 pb-1 pt-2.5 text-[10px] font-semibold uppercase tracking-wide text-ink-faint first:pt-1.5">
+                    {KIND_LABEL[item.kind]}
+                  </div>
                 )}
-                <span className="min-w-0 flex-1">
-                  <span className="block truncate font-semibold">{item.label}</span>
-                  {item.sub && <span className="block truncate text-[12px] text-ink-faint">{item.sub}</span>}
-                </span>
-              </button>
+                <button
+                  onClick={() => go(item)}
+                  onMouseEnter={() => setActive(i)}
+                  className={`flex w-full items-center gap-2.5 rounded-lg px-3 py-2.5 text-left text-[13px] ${
+                    i === active ? "bg-accent-soft text-accent" : "text-ink"
+                  }`}
+                >
+                  {item.kind === "nav" && <span className="flex-none text-[13px]">→</span>}
+                  {item.kind === "accion" && <span className="flex-none text-[13px]">⚡</span>}
+                  {item.kind === "cliente" && <span className="flex-none text-[13px]">👤</span>}
+                  {item.kind === "miembro" && (
+                    <Avatar nombre={item.label} url={null} size={18} />
+                  )}
+                  <span className="min-w-0 flex-1">
+                    <span className="block truncate font-semibold">{item.label}</span>
+                    {item.sub && <span className="block truncate text-[12px] text-ink-faint">{item.sub}</span>}
+                  </span>
+                </button>
+              </div>
             ))
           )}
         </div>

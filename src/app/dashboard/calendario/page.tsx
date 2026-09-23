@@ -1,7 +1,7 @@
 "use client";
 
 import { useRefreshEvent } from "@/lib/use-refresh-event";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { EventoAsistencia, EventoCalendario, Profile, SolicitudLlamada } from "@/lib/database.types";
 import { fmtDateTime } from "@/lib/utils";
@@ -40,6 +40,19 @@ export default function CalendarioPage() {
   const [agendando, setAgendando] = useState<string | null>(null);
   const [agendaFecha, setAgendaFecha] = useState("");
   const [agendaHora, setAgendaHora] = useState("");
+
+  const tituloRef = useRef<HTMLInputElement>(null);
+  const motivoRef = useRef<HTMLTextAreaElement>(null);
+
+  function enfocarFormEvento() {
+    tituloRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    tituloRef.current?.focus();
+  }
+
+  function enfocarFormSolicitud() {
+    motivoRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    motivoRef.current?.focus();
+  }
 
   async function load() {
     const {
@@ -97,6 +110,20 @@ export default function CalendarioPage() {
   const ahora = new Date().getTime();
   const eventosFuturos = eventos.filter((e) => new Date(e.fecha_hora).getTime() >= ahora - 60 * 60 * 1000);
   const eventosPasados = eventos.filter((e) => !eventosFuturos.includes(e));
+
+  // Agenda tipo Google Calendar: agrupa por Hoy / Mañana / Esta semana / Más adelante,
+  // en vez de una lista plana — así se ve de un vistazo qué hay que hacer pronto.
+  function bucketAgenda(fechaHora: string): string {
+    const hoy = new Date();
+    hoy.setHours(0, 0, 0, 0);
+    const d = new Date(fechaHora);
+    d.setHours(0, 0, 0, 0);
+    const dias = Math.round((d.getTime() - hoy.getTime()) / (24 * 60 * 60 * 1000));
+    if (dias <= 0) return "Hoy";
+    if (dias === 1) return "Mañana";
+    if (dias <= 7) return "Esta semana";
+    return "Más adelante";
+  }
 
   async function handleCrearEvento(e: React.FormEvent) {
     e.preventDefault();
@@ -247,6 +274,7 @@ export default function CalendarioPage() {
         >
           <Field label="Título" className="col-span-2">
             <input
+              ref={tituloRef}
               required
               value={eventoForm.titulo}
               onChange={(e) => setEventoForm({ ...eventoForm, titulo: e.target.value })}
@@ -305,14 +333,28 @@ export default function CalendarioPage() {
         </div>
         <div className="flex flex-col gap-2.5 p-[18px]">
           {eventosFuturos.length === 0 ? (
-            <EmptyState variant="calendar" title="No hay llamadas grupales agendadas" />
+            <EmptyState variant="calendar" title="No hay llamadas grupales agendadas">
+              {me?.is_admin && (
+                <button type="button" onClick={enfocarFormEvento} className="btn-primary mt-2">
+                  + Agendar la primera
+                </button>
+              )}
+            </EmptyState>
           ) : (
-            eventosFuturos.map((ev) => {
+            eventosFuturos.map((ev, idx) => {
               const asistenciasEvento = asistencias.filter((a) => a.evento_id === ev.id);
               const confirmados = asistenciasEvento.filter((a) => a.confirmado);
               const miRespuesta = me ? asistenciasEvento.find((a) => a.owner_id === me.id) : undefined;
+              const bucket = bucketAgenda(ev.fecha_hora);
+              const mostrarBucket = idx === 0 || bucketAgenda(eventosFuturos[idx - 1].fecha_hora) !== bucket;
               return (
-                <div key={ev.id} className="card-hover rounded-lg border border-line px-[18px] py-3">
+                <div key={ev.id}>
+                  {mostrarBucket && (
+                    <div className="mb-1.5 mt-3 text-[11px] font-semibold uppercase tracking-wide text-ink-faint first:mt-0">
+                      {bucket}
+                    </div>
+                  )}
+                <div className="card-hover rounded-lg border border-line px-[18px] py-3">
                   <div className="flex items-center gap-3">
                     <div className="min-w-0 flex-1">
                       <div className="text-[13px] font-semibold">{ev.titulo}</div>
@@ -374,6 +416,7 @@ export default function CalendarioPage() {
                       ))}
                     </div>
                   )}
+                </div>
                 </div>
               );
             })
@@ -444,6 +487,7 @@ export default function CalendarioPage() {
           )}
           <Field label="Motivo">
             <textarea
+              ref={motivoRef}
               required
               value={solicitudForm.motivo}
               onChange={(e) => setSolicitudForm({ ...solicitudForm, motivo: e.target.value })}
@@ -474,7 +518,13 @@ export default function CalendarioPage() {
             <EmptyState
               variant="calendar"
               title={me?.is_admin ? "Nadie pidió una llamada todavía" : "Todavía no pediste ninguna llamada"}
-            />
+            >
+              {!me?.is_admin && (
+                <button type="button" onClick={enfocarFormSolicitud} className="btn-primary mt-2">
+                  + Solicitar una llamada
+                </button>
+              )}
+            </EmptyState>
           ) : (
             (me?.is_admin ? solicitudes : misSolicitudes).map((s) => (
               <div key={s.id} className="border-t border-line px-[18px] py-3 first:border-t-0">

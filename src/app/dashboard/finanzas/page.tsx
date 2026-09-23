@@ -225,6 +225,12 @@ export default function FinanzasPage() {
   }
 
   const dragMetaId = useRef<string | null>(null);
+  const descripcionRef = useRef<HTMLInputElement>(null);
+
+  function enfocarFormMovimiento() {
+    descripcionRef.current?.scrollIntoView({ behavior: "smooth", block: "center" });
+    descripcionRef.current?.focus();
+  }
 
   function handleMetaDragStart(id: string) {
     dragMetaId.current = id;
@@ -375,6 +381,37 @@ export default function FinanzasPage() {
     }
     return rows;
   }, [finanzas, tipoFiltro, mesFiltro, categoriaFiltro, busqueda]);
+
+  // Agrupa los movimientos filtrados por día (como un extracto bancario), con el total de
+  // cada día y un acumulado corrido desde el movimiento más viejo del filtro hasta ese día.
+  const gruposPorDia = useMemo(() => {
+    const porDiaTotal = new Map<string, number>();
+    for (const f of filtrados) {
+      if (!f.fecha) continue;
+      porDiaTotal.set(f.fecha, (porDiaTotal.get(f.fecha) ?? 0) + Number(f.monto || 0));
+    }
+    const acumuladoPorDia = new Map<string, number>();
+    let running = 0;
+    for (const d of Array.from(porDiaTotal.keys()).sort()) {
+      running += porDiaTotal.get(d)!;
+      acumuladoPorDia.set(d, running);
+    }
+    const grupos: { fecha: string; items: Finanza[]; totalDia: number; acumulado: number }[] = [];
+    const sinFecha: Finanza[] = [];
+    for (const f of filtrados) {
+      if (!f.fecha) {
+        sinFecha.push(f);
+        continue;
+      }
+      const ultimo = grupos[grupos.length - 1];
+      if (ultimo && ultimo.fecha === f.fecha) {
+        ultimo.items.push(f);
+      } else {
+        grupos.push({ fecha: f.fecha, items: [f], totalDia: porDiaTotal.get(f.fecha)!, acumulado: acumuladoPorDia.get(f.fecha)! });
+      }
+    }
+    return { grupos, sinFecha };
+  }, [filtrados]);
 
   const totalPorTipo = (tipo: string) =>
     finanzas.filter((f) => f.tipo === tipo).reduce((s, f) => s + Number(f.monto || 0), 0);
@@ -869,6 +906,7 @@ export default function FinanzasPage() {
         </Field>
         <Field label="Descripción" className="col-span-2">
           <input
+            ref={descripcionRef}
             required
             value={form.descripcion}
             onChange={(e) => setForm({ ...form, descripcion: e.target.value })}
@@ -1071,7 +1109,6 @@ export default function FinanzasPage() {
             <table className="zebra w-full text-[13px]">
               <thead>
                 <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
-                  <Th>Fecha</Th>
                   <Th>Tipo</Th>
                   <Th>Categoría</Th>
                   <Th>Descripción</Th>
@@ -1081,49 +1118,41 @@ export default function FinanzasPage() {
               </thead>
               <tbody>
                 {loading ? (
-                  <TableRowsSkeleton cols={6} />
+                  <TableRowsSkeleton cols={5} />
                 ) : filtrados.length === 0 ? (
                   <tr>
-                    <td colSpan={6} className="p-8 text-center text-ink-faint">
-                      Sin movimientos con estos filtros.
+                    <td colSpan={5} className="p-0">
+                      <EmptyState
+                        variant="wallet"
+                        title="Todavía no cargaste ningún movimiento"
+                        subtitle="Registralo con el formulario de arriba — gasto, ahorro, inversión o sueño."
+                      >
+                        <button type="button" onClick={enfocarFormMovimiento} className="btn-primary mt-2">
+                          + Cargar el primero
+                        </button>
+                      </EmptyState>
                     </td>
                   </tr>
                 ) : (
-                  filtrados.map((f) => (
-                    <tr key={f.id} className="border-t border-line hover:bg-surface-2">
-                      <Td>
-                        {f.fecha ? (
-                          fmtDate(f.fecha)
-                        ) : (
-                          <span className="font-semibold" style={{ color: "var(--warn)" }}>
-                            Sin fecha
-                          </span>
-                        )}
-                      </Td>
-                      <Td>
-                        <TipoBadge tipo={f.tipo} />
-                      </Td>
-                      <Td className="text-ink-faint">{f.categoria || "—"}</Td>
-                      <Td className="font-semibold">{f.descripcion}</Td>
-                      <Td className="num font-semibold" style={{ color: TIPO_MONTO_COLOR[f.tipo] }}>
-                        ${fmtMoney(f.monto)}
-                      </Td>
-                      <Td>
-                        <div className="flex justify-end gap-1">
-                          <Tooltip label="Editar">
-                            <button onClick={() => setEditTarget(f)} className="icon-btn">
-                              <Pencil size={14} strokeWidth={2} />
-                            </button>
-                          </Tooltip>
-                          <Tooltip label="Eliminar">
-                            <button onClick={() => handleDelete(f)} className="icon-btn text-danger">
-                              <Trash2 size={14} strokeWidth={2} />
-                            </button>
-                          </Tooltip>
-                        </div>
-                      </Td>
-                    </tr>
-                  ))
+                  <>
+                    {gruposPorDia.grupos.map((g) => (
+                      <FragmentDia key={g.fecha} g={g} setEditTarget={setEditTarget} handleDelete={handleDelete} />
+                    ))}
+                    {gruposPorDia.sinFecha.length > 0 && (
+                      <>
+                        <tr>
+                          <td colSpan={5} className="border-t border-line bg-surface-2 px-[18px] py-1.5">
+                            <span className="text-[12px] font-semibold" style={{ color: "var(--warn)" }}>
+                              Sin fecha
+                            </span>
+                          </td>
+                        </tr>
+                        {gruposPorDia.sinFecha.map((f) => (
+                          <FilaMovimiento key={f.id} f={f} setEditTarget={setEditTarget} handleDelete={handleDelete} />
+                        ))}
+                      </>
+                    )}
+                  </>
                 )}
               </tbody>
             </table>
@@ -1259,5 +1288,70 @@ function Td({
     <td className={`whitespace-nowrap px-3.5 py-2.5 align-middle ${className}`} style={style}>
       {children}
     </td>
+  );
+}
+
+function FragmentDia({
+  g,
+  setEditTarget,
+  handleDelete,
+}: {
+  g: { fecha: string; items: Finanza[]; totalDia: number; acumulado: number };
+  setEditTarget: (f: Finanza) => void;
+  handleDelete: (f: Finanza) => void;
+}) {
+  return (
+    <>
+      <tr>
+        <td colSpan={5} className="border-t border-line bg-surface-2 px-[18px] py-1.5">
+          <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
+            <span className="text-[12px] font-semibold text-ink">{fmtDate(g.fecha)}</span>
+            <span className="text-[11px] text-ink-faint">
+              Ese día: ${fmtMoney(g.totalDia)} · Acumulado: ${fmtMoney(g.acumulado)}
+            </span>
+          </div>
+        </td>
+      </tr>
+      {g.items.map((f) => (
+        <FilaMovimiento key={f.id} f={f} setEditTarget={setEditTarget} handleDelete={handleDelete} />
+      ))}
+    </>
+  );
+}
+
+function FilaMovimiento({
+  f,
+  setEditTarget,
+  handleDelete,
+}: {
+  f: Finanza;
+  setEditTarget: (f: Finanza) => void;
+  handleDelete: (f: Finanza) => void;
+}) {
+  return (
+    <tr className="border-t border-line hover:bg-surface-2">
+      <Td>
+        <TipoBadge tipo={f.tipo} />
+      </Td>
+      <Td className="text-ink-faint">{f.categoria || "—"}</Td>
+      <Td className="font-semibold">{f.descripcion}</Td>
+      <Td className="num font-semibold" style={{ color: TIPO_MONTO_COLOR[f.tipo] }}>
+        ${fmtMoney(f.monto)}
+      </Td>
+      <Td>
+        <div className="flex justify-end gap-1">
+          <Tooltip label="Editar">
+            <button onClick={() => setEditTarget(f)} className="icon-btn">
+              <Pencil size={14} strokeWidth={2} />
+            </button>
+          </Tooltip>
+          <Tooltip label="Eliminar">
+            <button onClick={() => handleDelete(f)} className="icon-btn text-danger">
+              <Trash2 size={14} strokeWidth={2} />
+            </button>
+          </Tooltip>
+        </div>
+      </Td>
+    </tr>
   );
 }
