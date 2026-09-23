@@ -765,6 +765,11 @@ button:not(:disabled):active {
   initial-value: 0deg;
   inherits: false;
 }
+.kpi-featured {
+  /* Sin este tope, en una grilla con auto-fit la tarjeta se estira distinto según
+     cuántas la acompañen en su fila — con el anillo de color, eso se nota feo. */
+  max-width: 280px;
+}
 .kpi-featured::after {
   content: "";
   position: absolute;
