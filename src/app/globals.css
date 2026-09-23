@@ -765,11 +765,6 @@ button:not(:disabled):active {
   initial-value: 0deg;
   inherits: false;
 }
-.kpi-featured {
-  /* Sin este tope, en una grilla con auto-fit la tarjeta se estira distinto según
-     cuántas la acompañen en su fila — con el anillo de color, eso se nota feo. */
-  max-width: 280px;
-}
 .kpi-featured::after {
   content: "";
   position: absolute;
@@ -839,12 +834,14 @@ button:not(:disabled):active {
 /* Tira de KPIs: grilla en escritorio, carrusel con snap + puntitos en mobile. */
 .kpi-carousel {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(178px, 1fr));
+  /* Tope fijo (no 1fr) para que ninguna columna se estire más que otra cuando la
+     fila tiene pocas tarjetas — todas quedan del mismo tamaño siempre. */
+  grid-template-columns: repeat(auto-fit, minmax(178px, 240px));
   gap: 0.75rem;
 }
 .kpi-carousel-item {
   /* Sin esto, una columna con contenido más ancho (ej. un delta largo) empuja su
-     propio track y las columnas dejan de repartirse parejo pese al 1fr. */
+     propio track y las columnas dejan de repartirse parejo. */
   min-width: 0;
 }
 .kpi-carousel-dots {
