@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams } from "next/navigation";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
-import type { Profile } from "@/lib/database.types";
+import type { EventoEquipo, Profile } from "@/lib/database.types";
 import NivelEmblem from "@/components/nivel-emblem";
 import { nivelEstilo, nivelForPuntos } from "@/lib/niveles";
 import { computeStreak, fmtDate, lastSeenLabel, longestStreakInWindow, monthLabel } from "@/lib/utils";
@@ -14,6 +14,13 @@ import Badges, { BadgeDef, BADGE_ICONS, BADGE_LABELS } from "@/components/badges
 import { PageSkeleton } from "@/components/skeleton";
 import { useOnlinePresence } from "@/components/online-presence";
 import { ArrowLeft, Pencil } from "lucide-react";
+
+const EVENTO_ICON: Partial<Record<EventoEquipo["tipo"], string>> = {
+  cliente_nuevo: "🥳",
+  cliente_calificado: "🏅",
+};
+
+type ItemActividad = { id: string; created_at: string; emoji: string; label: string; fechaLabel: string };
 
 export default function PerfilPublicoPage() {
   const supabase = createClient();
@@ -27,7 +34,7 @@ export default function PerfilPublicoPage() {
   const [mejorRacha, setMejorRacha] = useState(0);
   const [puntos, setPuntos] = useState(0);
   const [mejorMes, setMejorMes] = useState<{ label: string; count: number } | null>(null);
-  const [tareas, setTareas] = useState<{ id: string; tipo: string; cantidad: number; fecha: string; created_at: string }[]>([]);
+  const [actividad, setActividad] = useState<ItemActividad[]>([]);
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const online = useOnlinePresence();
@@ -40,15 +47,42 @@ export default function PerfilPublicoPage() {
     } = await supabase.auth.getUser();
     setMeId(user?.id ?? null);
 
-    const [{ data: target }, { data: activity }, { data: puntosData }, { data: mejorMesData }, { data: tareasData }] =
+    const [{ data: target }, { data: activity }, { data: puntosData }, { data: mejorMesData }, { data: tareasData }, { data: eventosData }] =
       await Promise.all([
         supabase.from("profiles").select("*").eq("id", targetId).maybeSingle(),
         supabase.rpc("team_activity_summary"),
         supabase.rpc("team_puntos"),
         supabase.rpc("perfil_mejor_mes", { target_id: targetId }),
         supabase.rpc("perfil_tareas_recientes", { target_id: targetId, limite: 8 }),
+        supabase
+          .from("eventos_equipo")
+          .select("*")
+          .eq("actor_id", targetId)
+          .in("tipo", ["cliente_nuevo", "cliente_calificado"])
+          .order("created_at", { ascending: false })
+          .limit(8),
       ]);
-    setTareas(tareasData ?? []);
+
+    const deTareas: ItemActividad[] = (tareasData ?? []).map((t) => {
+      const info = actividadInfo(t.tipo);
+      return {
+        id: `tarea-${t.id}`,
+        created_at: t.created_at,
+        emoji: info.emoji,
+        label: info.corto + (t.cantidad > 1 ? ` × ${t.cantidad}` : ""),
+        fechaLabel: fmtDate(t.fecha),
+      };
+    });
+    const deEventos: ItemActividad[] = (eventosData ?? []).map((ev) => ({
+      id: `evento-${ev.id}`,
+      created_at: ev.created_at,
+      emoji: EVENTO_ICON[ev.tipo] ?? "✅",
+      label: ev.cuerpo,
+      fechaLabel: fmtDate(ev.created_at.slice(0, 10)),
+    }));
+    setActividad(
+      [...deTareas, ...deEventos].sort((a, b) => (a.created_at < b.created_at ? 1 : -1)).slice(0, 8),
+    );
 
     if (!target) {
       setNotFound(true);
@@ -241,24 +275,18 @@ export default function PerfilPublicoPage() {
       </div>
 
       <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
-        <h3 className="mb-1 text-[15px] font-semibold">Últimas tareas</h3>
-        {tareas.length === 0 ? (
-          <p className="text-[13px] text-ink-faint">Todavía no cargó ninguna tarea del Plan de hoy.</p>
+        <h3 className="mb-1 text-[15px] font-semibold">Última actividad</h3>
+        {actividad.length === 0 ? (
+          <p className="text-[13px] text-ink-faint">Todavía no hay actividad para mostrar.</p>
         ) : (
           <div className="flex flex-col">
-            {tareas.map((t) => {
-              const info = actividadInfo(t.tipo);
-              return (
-                <div key={t.id} className="flex items-center gap-2.5 border-t border-line py-2.5 first:border-t-0">
-                  <span className="flex-none text-[16px]">{info.emoji}</span>
-                  <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">
-                    {info.corto}
-                    {t.cantidad > 1 && <span className="font-normal text-ink-faint"> × {t.cantidad}</span>}
-                  </span>
-                  <span className="flex-none text-[12px] text-ink-faint">{fmtDate(t.fecha)}</span>
-                </div>
-              );
-            })}
+            {actividad.map((a) => (
+              <div key={a.id} className="flex items-center gap-2.5 border-t border-line py-2.5 first:border-t-0">
+                <span className="flex-none text-[16px]">{a.emoji}</span>
+                <span className="min-w-0 flex-1 truncate text-[13px] font-semibold">{a.label}</span>
+                <span className="flex-none text-[12px] text-ink-faint">{a.fechaLabel}</span>
+              </div>
+            ))}
           </div>
         )}
       </div>

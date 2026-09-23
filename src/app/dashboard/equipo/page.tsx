@@ -142,7 +142,8 @@ export default function EquipoPage() {
         .from("clientes")
         .select("id", { count: "exact", head: true })
         .eq("owner_id", user.id)
-        .eq("calificado", false),
+        .eq("calificado", false)
+        .eq("inactivo", false),
       supabase.from("profiles").select("id, nombre, avatar_url, last_seen, badges_unlocked").order("nombre"),
       supabase.from("metas_equipo").select("*").eq("mes", mk),
       supabase.rpc("team_month_report", { target_month: mk }),
