@@ -148,36 +148,10 @@ body {
   --accent-ink: #ffffff;
 }
 
-/* Textura de fondo por sección — mismo espíritu que el punteado de body,
-   pero un motivo distinto para que cada área se sienta un poco propia. */
-.theme-finanzas {
-  background-color: var(--bg);
-  background-image: repeating-linear-gradient(
-    -35deg,
-    color-mix(in srgb, var(--ink) 5%, transparent) 0 1px,
-    transparent 1px 22px
-  );
-}
-.theme-equipo {
-  background-color: var(--bg);
-  background-image: radial-gradient(color-mix(in srgb, var(--ink) 6%, transparent) 1px, transparent 1.4px);
-  background-size: 30px 30px;
-  background-position: 0 0, 15px 15px;
-}
-.theme-rendimiento {
-  background-color: var(--bg);
-  background-image: repeating-linear-gradient(
-    64deg,
-    color-mix(in srgb, var(--ink) 5%, transparent) 0 1px,
-    transparent 1px 26px
-  );
-}
-.theme-calendario {
-  background-color: var(--bg);
-  background-image:
-    repeating-linear-gradient(0deg, color-mix(in srgb, var(--ink) 5%, transparent) 0 1px, transparent 1px 28px),
-    repeating-linear-gradient(90deg, color-mix(in srgb, var(--ink) 5%, transparent) 0 1px, transparent 1px 28px);
-}
+/* Antes cada sección tenía su propia textura de fondo (rayas, puntos, grilla) para
+   sentirse distinta — pero el patrón chocaba con la sombra de las tarjetas y se veía
+   como una mancha rectangular sucia detrás de cada una. Se sacó; el color de --accent
+   en la portada y los bordes ya alcanza para distinguir cada sección. */
 
 /* Movimiento: una sola familia de curvas y tiempos para toda la app. */
 :root {
