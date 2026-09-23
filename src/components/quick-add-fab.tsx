@@ -22,12 +22,22 @@ export default function QuickAddFab() {
   const [meNombre, setMeNombre] = useState<string | null>(null);
   const [settings, setSettings] = useState<UserSettings>({ owner_id: "", usd_rate: 1570, ahorro_pct_default: 20 });
   const [menuOpen, setMenuOpen] = useState(false);
+  const [menuVisible, setMenuVisible] = useState(false);
   const [tab, setTab] = useState<Tab>(null);
   const [saving, setSaving] = useState(false);
 
   const [cliente, setCliente] = useState({ nombre: "", fecha: todayLocalISO(), fondeo: "" });
   const [gasto, setGasto] = useState({ categoria: CATEGORIAS_GASTO[0], monto: "", descripcion: "" });
   const [ingreso, setIngreso] = useState({ tipo: "spread" as "spread" | "cpa", monto: "", moneda: "ARS" as "ARS" | "USD" });
+
+  useEffect(() => {
+    if (menuOpen) {
+      setMenuVisible(true);
+      return;
+    }
+    const t = window.setTimeout(() => setMenuVisible(false), 160);
+    return () => window.clearTimeout(t);
+  }, [menuOpen]);
 
   useEffect(() => {
     (async () => {
@@ -134,14 +144,15 @@ export default function QuickAddFab() {
   return (
     <>
       <div className="fixed bottom-[calc(72px+env(safe-area-inset-bottom))] right-4 z-[58] flex flex-col items-end gap-2 md:bottom-6 md:right-6">
-        {menuOpen && (
-          <div className="flex flex-col items-end gap-2">
+        {menuVisible && (
+          <div className="flex flex-col items-end gap-2" data-closing={!menuOpen || undefined}>
             <button
               onClick={() => {
                 setTab("ingreso");
                 setMenuOpen(false);
               }}
-              className="flex items-center gap-2 rounded-full border border-line bg-surface py-2 pl-3.5 pr-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)]"
+              className="fab-menu-item flex items-center gap-2 rounded-full border border-line bg-surface py-2 pl-3.5 pr-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)]"
+              style={{ animationDelay: "80ms" }}
             >
               Ingreso
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -153,7 +164,8 @@ export default function QuickAddFab() {
                 setTab("gasto");
                 setMenuOpen(false);
               }}
-              className="flex items-center gap-2 rounded-full border border-line bg-surface py-2 pl-3.5 pr-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)]"
+              className="fab-menu-item flex items-center gap-2 rounded-full border border-line bg-surface py-2 pl-3.5 pr-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)]"
+              style={{ animationDelay: "40ms" }}
             >
               Gasto
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-accent">
@@ -165,7 +177,8 @@ export default function QuickAddFab() {
                 setTab("cliente");
                 setMenuOpen(false);
               }}
-              className="flex items-center gap-2 rounded-full border border-line bg-surface py-2 pl-3.5 pr-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)]"
+              className="fab-menu-item flex items-center gap-2 rounded-full border border-line bg-surface py-2 pl-3.5 pr-2.5 text-[13px] font-semibold shadow-[var(--shadow-lift)]"
+              style={{ animationDelay: "0ms" }}
             >
               Cliente
               <span className="flex h-7 w-7 items-center justify-center rounded-full bg-accent-soft text-accent">

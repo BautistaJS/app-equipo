@@ -233,6 +233,25 @@ body {
   animation: slide-up var(--dur-base) var(--ease-out) both;
 }
 
+/* Menú del botón flotante: entra escalonado en vez de aparecer de golpe. */
+.fab-menu-item {
+  animation: fade-in-up 0.2s var(--ease-out) both;
+}
+[data-closing] > .fab-menu-item {
+  animation: fab-menu-out 0.16s ease both;
+}
+@keyframes fab-menu-out {
+  to {
+    opacity: 0;
+    transform: translateY(6px);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fab-menu-item {
+    animation: none;
+  }
+}
+
 /* Sol/luna con crossfade + rotación en vez de saltar de un ícono a otro. */
 .theme-toggle-icons {
   position: relative;
