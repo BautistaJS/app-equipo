@@ -3,7 +3,14 @@ import Avatar from "@/components/avatar";
 import NivelEmblem from "@/components/nivel-emblem";
 import { nivelForPuntos } from "@/lib/niveles";
 
-type Item = { member_id: string; nombre: string; avatar_url: string | null; puntos: number };
+type Item = {
+  member_id: string;
+  nombre: string;
+  avatar_url: string | null;
+  puntos: number;
+  /** Puntos de nivel de toda la vida, para el emblema — si no se pasa, usa `puntos`. */
+  nivelPuntos?: number;
+};
 
 const MEDALLAS = [
   { alto: 112, color: "#e3a71b", grad: "linear-gradient(180deg,#ffe58f 0%,#e3a71b 60%,#b97a0a 100%)", emoji: "🥇" },
@@ -24,7 +31,7 @@ export default function Podio({ items, premios }: { items: Item[]; premios?: (st
         {orden.map((pos) => {
           const it = top[pos];
           const m = MEDALLAS[pos];
-          const nivel = nivelForPuntos(it.puntos).actual;
+          const nivel = nivelForPuntos(it.nivelPuntos ?? it.puntos).actual;
           const primero = pos === 0;
           return (
             <div key={it.member_id} className="flex min-w-0 flex-1 flex-col items-center">

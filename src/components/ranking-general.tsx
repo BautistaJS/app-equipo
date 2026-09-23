@@ -23,6 +23,7 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
   const notify = useToast();
   const mk = currentMonthKey();
   const [puntos, setPuntos] = useState<TeamPuntosMesRow[]>([]);
+  const [nivelPuntos, setNivelPuntos] = useState<Record<string, number>>({});
   const [premios, setPremios] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState(true);
   const [editando, setEditando] = useState(false);
@@ -30,11 +31,13 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
   const [guardando, setGuardando] = useState(false);
 
   async function load() {
-    const [{ data: puntosData }, { data: premiosData }] = await Promise.all([
+    const [{ data: puntosData }, { data: premiosData }, { data: nivelData }] = await Promise.all([
       supabase.rpc("team_puntos_mes", { target_month: mk }),
       supabase.from("premios_podio").select("*"),
+      supabase.rpc("team_puntos"),
     ]);
     setPuntos(puntosData ?? []);
+    setNivelPuntos(Object.fromEntries((nivelData ?? []).map((r) => [r.member_id, r.puntos])));
     const mapa = Object.fromEntries((premiosData ?? []).map((p) => [p.puesto, p.premio ?? ""]));
     setPremios(mapa);
     setForm({ 1: mapa[1] ?? "", 2: mapa[2] ?? "", 3: mapa[3] ?? "" });
@@ -107,14 +110,18 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
         </form>
       )}
 
-      <Podio items={puntos} premios={premiosArr} />
+      <Podio
+        items={puntos.map((r) => ({ ...r, nivelPuntos: nivelPuntos[r.member_id] ?? r.puntos }))}
+        premios={premiosArr}
+      />
       <div className="flex flex-col">
         {puntos
           .slice(3)
           .filter((r) => r.puntos > 0)
           .map((r, idx) => {
             const i = idx + 3;
-            const est = nivelEstilo(nivelForPuntos(r.puntos).actual);
+            const nivelReal = nivelForPuntos(nivelPuntos[r.member_id] ?? r.puntos).actual;
+            const est = nivelEstilo(nivelReal);
             return (
               <div
                 key={r.member_id}
@@ -129,8 +136,8 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
                 <ProfileLink id={r.member_id} className="flex min-w-0 flex-1 items-center gap-2.5">
                   <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
                   <span className="truncate text-[13px] font-semibold">{r.nombre}</span>
-                  <span className="flex-none" title={nivelForPuntos(r.puntos).actual.nombre}>
-                    <NivelEmblem nombre={nivelForPuntos(r.puntos).actual.nombre} size={18} />
+                  <span className="flex-none" title={nivelReal.nombre}>
+                    <NivelEmblem nombre={nivelReal.nombre} size={18} />
                   </span>
                 </ProfileLink>
                 <span className="num flex-none text-[13px] font-bold" style={{ color: "var(--gold)" }}>
