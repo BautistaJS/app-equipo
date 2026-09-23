@@ -66,7 +66,7 @@ export default function PlanDeHoy() {
   const completadas = ITEMS.filter((i) => hechos.has(i.key)).length;
 
   return (
-    <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+    <div id="plan-de-hoy" className="mb-5 scroll-mt-20 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
       <div className="mb-3 flex items-center justify-between">
         <h3 className="text-[15px] font-semibold">Tu plan de hoy</h3>
         <span className="num text-[13px] font-semibold text-accent">{completadas}/{ITEMS.length} completadas</span>

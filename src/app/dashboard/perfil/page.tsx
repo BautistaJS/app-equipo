@@ -726,37 +726,42 @@ export default function PerfilPage() {
             <ProgressBar pct={Math.min(100, Math.round((metaPersonalActual / Number(metaPersonal.objetivo)) * 100))} />
           </div>
         )}
-        <form onSubmit={guardarMetaPersonal} className="flex flex-wrap items-end gap-2.5">
-          <Field label="Objetivo (afiliaciones del mes)">
-            <input
-              type="number"
-              min={1}
-              value={metaPersonal.objetivo}
-              onChange={(e) => setMetaPersonal({ ...metaPersonal, objetivo: e.target.value })}
-              className="input w-[110px]"
-              placeholder="Ej: 5"
-            />
-          </Field>
-          <Field label="Objetivo en USD (opcional)">
-            <input
-              type="number"
-              min={1}
-              value={metaPersonal.objetivo_usd}
-              onChange={(e) => setMetaPersonal({ ...metaPersonal, objetivo_usd: e.target.value })}
-              className="input w-[120px]"
-              placeholder="Ej: 3000"
-            />
-          </Field>
-          <button
-            type="button"
-            onClick={() => setMetaPersonal({ ...metaPersonal, visible: !metaPersonal.visible })}
-            className={`h-9 rounded-lg border px-3 text-[12px] font-semibold ${
-              metaPersonal.visible ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-soft"
-            }`}
-          >
-            {metaPersonal.visible ? "👁️ Visible al equipo" : "🙈 Solo para vos"}
-          </button>
-          <div className="ml-auto flex items-center gap-2.5">
+        <form onSubmit={guardarMetaPersonal} className="flex flex-col gap-3">
+          <div className="flex flex-wrap items-end gap-2.5">
+            <Field label="Objetivo (afiliaciones del mes)">
+              <input
+                type="number"
+                min={1}
+                value={metaPersonal.objetivo}
+                onChange={(e) => setMetaPersonal({ ...metaPersonal, objetivo: e.target.value })}
+                className="input w-[110px]"
+                placeholder="Ej: 5"
+              />
+            </Field>
+            <button
+              type="button"
+              onClick={() => setMetaPersonal({ ...metaPersonal, visible: !metaPersonal.visible })}
+              className={`h-9 rounded-lg border px-3 text-[12px] font-semibold ${
+                metaPersonal.visible ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-soft"
+              }`}
+            >
+              {metaPersonal.visible ? "👁️ Visible al equipo" : "🙈 Solo para vos"}
+            </button>
+          </div>
+          <div className="flex flex-wrap items-end gap-2.5 border-t border-line pt-3">
+            <Field label="Objetivo en USD del mes (opcional)">
+              <input
+                type="number"
+                min={1}
+                value={metaPersonal.objetivo_usd}
+                onChange={(e) => setMetaPersonal({ ...metaPersonal, objetivo_usd: e.target.value })}
+                className="input w-[130px]"
+                placeholder="Ej: 3000"
+              />
+            </Field>
+            <span className="pb-2 text-[12px] text-ink-faint">Contra tu comisión a cobrar del mes — se ve en el Resumen.</span>
+          </div>
+          <div className="flex items-center justify-end gap-2.5">
             {metaPersonalOk && <span className="text-[12px] font-semibold text-success">Guardado ✓</span>}
             <button type="submit" className="btn-primary" disabled={guardandoMetaPersonal}>
               {guardandoMetaPersonal ? "Guardando…" : "Guardar"}

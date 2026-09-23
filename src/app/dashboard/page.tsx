@@ -5,6 +5,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import type {
+  ActividadLog,
   Cliente,
   EventoAsistencia,
   EventoCalendario,
@@ -20,6 +21,7 @@ import type {
   TeamInvitadosRow,
   TeamMonthReportRow,
 } from "@/lib/database.types";
+import { sumarDias } from "@/lib/actividades";
 import {
   computeStreak,
   currentMonthKey,
@@ -33,6 +35,7 @@ import {
   pctChange,
   previousMonthKey,
   streakBadge,
+  todayLocalISO,
 } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import KpiCarousel from "@/components/kpi-carousel";
@@ -54,6 +57,7 @@ import PulsoDiario from "@/components/pulso-diario";
 import DesafioRankings from "@/components/desafio-rankings";
 import PlanDeHoy from "@/components/plan-de-hoy";
 import MisionesEquipo from "@/components/misiones-equipo";
+import MisionPersonalizada from "@/components/mision-personalizada";
 
 const DIAS_CLIENTE_VIEJO = 45;
 
@@ -89,6 +93,7 @@ export default function ResumenPage() {
   const [equipo, setEquipo] = useState<TeamCommissionRow[]>([]);
   const [referidos, setReferidos] = useState<Profile[]>([]);
   const [activity, setActivity] = useState<TeamActivityRow[]>([]);
+  const [misActividades14d, setMisActividades14d] = useState<ActividadLog[]>([]);
   const [avatarsMap, setAvatarsMap] = useState<Record<string, string | null>>({});
   const [loading, setLoading] = useState(true);
   const [umbralClienteViejo, setUmbralClienteViejo] = useState<number | null>(null);
@@ -165,6 +170,7 @@ export default function ResumenPage() {
       { data: metasEquipoData },
       { data: reporteData },
       { data: invitadosData },
+      { data: actividad14d },
     ] = await Promise.all([
       supabase.from("clientes").select("*"),
       supabase.from("finanzas").select("*"),
@@ -190,7 +196,9 @@ export default function ResumenPage() {
       supabase.from("metas_equipo").select("*").eq("mes", mk),
       supabase.rpc("team_month_report", { target_month: mk }),
       supabase.rpc("team_invitados_summary", { target_month: mk }),
+      supabase.from("actividad_log").select("*").eq("owner_id", user.id).gte("fecha", sumarDias(todayLocalISO(), -13)),
     ]);
+    setMisActividades14d(actividad14d ?? []);
     const prox = eventosProx?.[0] ?? null;
     setProxEvento(prox);
     let asistProx: EventoAsistencia[] = [];
@@ -296,12 +304,15 @@ export default function ResumenPage() {
 
   const sinCalificar = clientes.filter((c) => !c.calificado && !c.inactivo).length;
 
-  const clientesViejos =
-    umbralClienteViejo == null
-      ? []
-      : clientes.filter(
-          (c) => !c.calificado && !c.inactivo && c.fecha && new Date(c.fecha + "T00:00:00").getTime() < umbralClienteViejo,
-        );
+  const clientesViejos = useMemo(
+    () =>
+      umbralClienteViejo == null
+        ? []
+        : clientes.filter(
+            (c) => !c.calificado && !c.inactivo && c.fecha && new Date(c.fecha + "T00:00:00").getTime() < umbralClienteViejo,
+          ),
+    [clientes, umbralClienteViejo],
+  );
 
   const rachas = useMemo(() => {
     const byMember = new Map<string, { nombre: string; dates: string[] }>();
@@ -385,35 +396,93 @@ export default function ResumenPage() {
   })();
 
   const miRacha = rachas.find((r) => r.member_id === userId);
-  const prioridad: { emoji: string; texto: string; href?: string; cta?: string } = (() => {
+
+  const actividadSemanas = useMemo(() => {
+    const hoy = todayLocalISO();
+    const inicioActual = sumarDias(hoy, -6);
+    const inicioPrev = sumarDias(hoy, -13);
+    const finPrev = sumarDias(hoy, -7);
+    const actual = misActividades14d.filter((a) => a.fecha >= inicioActual && a.fecha <= hoy).reduce((s, a) => s + a.cantidad, 0);
+    const previa = misActividades14d.filter((a) => a.fecha >= inicioPrev && a.fecha <= finPrev).reduce((s, a) => s + a.cantidad, 0);
+    return { actual, previa };
+  }, [misActividades14d]);
+
+  const miEquipoInactivo = useMemo(() => {
+    const idsMiRed = new Set(equipo.filter((e) => e.member_id !== userId).map((e) => e.member_id));
+    return rachas.filter((r) => idsMiRed.has(r.member_id) && r.diasSinActividad != null && r.diasSinActividad >= 7);
+  }, [equipo, rachas, userId]);
+
+  const clientesViejosOrdenados = useMemo(
+    () =>
+      clientesViejos
+        .slice()
+        .sort((a, b) => (a.fecha ?? "").localeCompare(b.fecha ?? ""))
+        .slice(0, 3),
+    [clientesViejos],
+  );
+
+  type Prioridad = { titulo: string; emoji: string; texto: string; href?: string; cta?: string };
+  const prioridad: Prioridad = (() => {
     if (miRacha && miRacha.streak > 0 && (miRacha.diasSinActividad ?? 0) >= 1) {
       return {
+        titulo: "Tu mejor acción ahora",
         emoji: "🔥",
         texto: `Tu racha de ${miRacha.streak} día${miRacha.streak === 1 ? "" : "s"} está en juego: cargá algo hoy para mantenerla.`,
         href: "/dashboard/clientes",
         cta: "Cargar",
       };
     }
+    const bajaFuerte =
+      actividadSemanas.previa >= 4 && actividadSemanas.actual < actividadSemanas.previa * 0.7;
+    if (bajaFuerte) {
+      const caida = Math.round((1 - actividadSemanas.actual / actividadSemanas.previa) * 100);
+      const faltan = Math.max(1, Math.ceil(actividadSemanas.previa / 7) - actividadSemanas.actual);
+      return {
+        titulo: "Oportunidad",
+        emoji: "🚀",
+        texto: `Tu actividad bajó ${caida}% esta semana. Para mantener tu ritmo, sumá ${faltan} actividad${faltan === 1 ? "" : "es"} hoy.`,
+        href: "#plan-de-hoy",
+        cta: "Ver plan de hoy",
+      };
+    }
+    if (miEquipoInactivo.length > 0) {
+      return {
+        titulo: "Atención al equipo",
+        emoji: "👥",
+        texto: `${miEquipoInactivo.length} persona${miEquipoInactivo.length === 1 ? "" : "s"} de tu red ${miEquipoInactivo.length === 1 ? "redujo" : "redujeron"} su actividad en los últimos 7 días.`,
+        href: "/dashboard/equipo",
+        cta: "Ver equipo",
+      };
+    }
     if (proxEvento && new Date(proxEvento.fecha_hora).getTime() - new Date().getTime() < 24 * 3600 * 1000) {
-      return { emoji: "📅", texto: `Llamada grupal ${cuentaRegresiva}: ${proxEvento.titulo}.` };
+      return { titulo: "Próxima llamada", emoji: "📅", texto: `Llamada grupal ${cuentaRegresiva}: ${proxEvento.titulo}.` };
     }
     if (clientesViejos.length > 0) {
+      const nombres = clientesViejosOrdenados.map((c) => c.nombre.split(" ")[0]).join(", ");
       return {
+        titulo: "Tu mejor acción ahora",
         emoji: "⚠️",
-        texto: `${clientesViejos.length} cliente${clientesViejos.length === 1 ? "" : "s"} lleva${clientesViejos.length === 1 ? "" : "n"} más de ${DIAS_CLIENTE_VIEJO} días sin calificar. Un mensaje hoy puede destrabarlos.`,
+        texto: `Tenés ${clientesViejos.length} cliente${clientesViejos.length === 1 ? "" : "s"} sin calificar hace más de ${DIAS_CLIENTE_VIEJO} días. Si hoy contactás a ${nombres}, recuperás tus seguimientos pendientes.`,
         href: "/dashboard/clientes?viejos=1",
-        cta: "Ver",
+        cta: `Ver ${clientesViejosOrdenados.length}`,
       };
     }
     if (sinCalificar > 0) {
       return {
+        titulo: "Tu mejor acción ahora",
         emoji: "🎯",
         texto: `Tenés ${sinCalificar} cliente${sinCalificar === 1 ? "" : "s"} por calificar. Seguirlos es lo que más mueve tu comisión.`,
         href: "/dashboard/clientes",
         cta: "Ver",
       };
     }
-    return { emoji: "🌱", texto: "Estás al día. Buen momento para sumar un cliente nuevo.", href: "/dashboard/clientes", cta: "Sumar" };
+    return {
+      titulo: "Tu mejor acción ahora",
+      emoji: "🌱",
+      texto: "Estás al día. Buen momento para sumar un cliente nuevo.",
+      href: "/dashboard/clientes",
+      cta: "Sumar",
+    };
   })();
 
   const mejorRacha = useMemo(() => {
@@ -586,7 +655,7 @@ export default function ResumenPage() {
                 </span>
               </button>
               <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">Tu prioridad</div>
+                <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">{prioridad.titulo}</div>
                 <div className="text-[13px] font-medium">
                   {prioridad.emoji} {prioridad.texto}
                 </div>
@@ -638,6 +707,14 @@ export default function ResumenPage() {
           )}
 
           <PlanDeHoy />
+
+          <MisionPersonalizada
+            sinCalificar={sinCalificar}
+            totalClientes={clientes.length}
+            clientesNuevosMes={clientesNuevosMes}
+            equipoInactivoCount={miEquipoInactivo.length}
+            actividadSemanaActual={actividadSemanas.actual}
+          />
 
           <div className="mb-2 mt-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Tu negocio</div>
           <KpiCarousel className="mb-5">

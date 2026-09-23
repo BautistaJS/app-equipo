@@ -38,6 +38,27 @@ export default function NivelUpWatcher({ userId }: { userId: string }) {
     }, 180);
   }
 
+  async function compartir() {
+    if (!nivel) return;
+    const url = `/api/og/logro?emoji=${encodeURIComponent(nivel.icon)}&titulo=${encodeURIComponent(`¡Subiste a ${nivel.nombre}!`)}&texto=${encodeURIComponent("Tu constancia se nota.")}&dorado=1`;
+    try {
+      const resp = await fetch(url);
+      const blob = await resp.blob();
+      const file = new File([blob], "logro-next-level.png", { type: "image/png" });
+      if (navigator.canShare?.({ files: [file] })) {
+        await navigator.share({ files: [file], title: "NEXT LEVEL" });
+        return;
+      }
+      const a = document.createElement("a");
+      a.href = URL.createObjectURL(blob);
+      a.download = "logro-next-level.png";
+      a.click();
+      URL.revokeObjectURL(a.href);
+    } catch {
+      // si falla, la subida de nivel ya quedó registrada igual
+    }
+  }
+
   useEffect(() => {
     const ahora = new Date().getTime();
     if (ahora - ultimo.current < CADA_MS) return;
@@ -102,7 +123,10 @@ export default function NivelUpWatcher({ userId }: { userId: string }) {
             </li>
           ))}
         </ul>
-        <button type="button" onClick={cerrar} className="btn-primary mt-6 w-full" style={{ background: color, color: "#0a0a0a" }}>
+        <button type="button" onClick={compartir} className="btn-ghost mt-5 w-full border-white/25 text-white hover:bg-white/10">
+          Compartir logro
+        </button>
+        <button type="button" onClick={cerrar} className="btn-primary mt-2.5 w-full" style={{ background: color, color: "#0a0a0a" }}>
           ¡Vamos por más!
         </button>
       </div>

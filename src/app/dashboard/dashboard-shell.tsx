@@ -26,6 +26,7 @@ import RippleEffect from "@/components/ripple-effect";
 import PullToRefresh from "@/components/pull-to-refresh";
 import NivelUpWatcher from "@/components/nivel-up-watcher";
 import HitosWatcher from "@/components/hitos-watcher";
+import LogroGrande from "@/components/logro-grande";
 import NavProgress from "@/components/nav-progress";
 import BottomNav from "@/components/bottom-nav";
 import SubmitFeedback from "@/components/submit-feedback";
@@ -465,6 +466,7 @@ export default function DashboardShell({
       <PullToRefresh />
       <NivelUpWatcher userId={userId} />
       <HitosWatcher userId={userId} nombre={nombre} />
+      <LogroGrande userId={userId} />
       <BottomNav pathname={activePath} menuOpen={menuOpen} onMore={() => setMenuOpen((v) => !v)} onNavigate={setPending} />
       <SubmitFeedback />
       <QuickAddFab />
