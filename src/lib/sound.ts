@@ -81,6 +81,15 @@ function sonar(ctx: AudioContext, notas: Nota[]) {
   }
 }
 
+/** Chime de apertura: dos notas breves y limpias (La mayor) — como el sonido de
+ * arranque de cualquier app de marca, sincronizado con el splash al abrir. */
+export function playSplash() {
+  tocar([
+    { f: 1318.5, t: 0, d: 0.28, v: 0.11, tipo: "triangle" },
+    { f: 2637, t: 0.05, d: 0.5, v: 0.05, tipo: "sine" },
+  ]);
+}
+
 /** Sonido de marca: arpegio ascendente de tres notas (La mayor) — "crecimiento". Avisos y notificaciones. */
 export function playNotifSound() {
   tocar([

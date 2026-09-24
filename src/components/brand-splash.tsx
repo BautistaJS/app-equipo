@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { playSplash } from "@/lib/sound";
 
 /** Pantalla de marca breve al abrir la app (una vez por sesión, respeta reducir movimiento). */
 export default function BrandSplash() {
@@ -16,6 +17,7 @@ export default function BrandSplash() {
     }
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     setVisible(true);
+    playSplash();
     const t1 = setTimeout(() => setLeaving(true), 950);
     const t2 = setTimeout(() => setVisible(false), 1320);
     return () => {
