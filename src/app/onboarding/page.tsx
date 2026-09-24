@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/database.types";
-import LoadingSpinner from "@/components/loading-spinner";
+import { Skeleton } from "@/components/skeleton";
 import Avatar from "@/components/avatar";
 import { Search } from "lucide-react";
 
@@ -102,8 +102,14 @@ export default function OnboardingPage() {
 
   if (checking) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-bg">
-        <LoadingSpinner />
+      <main className="flex min-h-[100dvh] items-center justify-center bg-bg px-6">
+        <div className="w-full max-w-sm rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow-lift)]">
+          <Skeleton className="mx-auto mb-6 h-14 w-14 rounded-2xl" />
+          <Skeleton className="mb-4 h-10 w-full rounded-lg" />
+          <Skeleton className="mb-1.5 h-3 w-16" />
+          <Skeleton className="mb-4 h-9 w-full" />
+          <Skeleton className="h-10 w-full rounded-lg" />
+        </div>
       </main>
     );
   }
@@ -114,13 +120,19 @@ export default function OnboardingPage() {
     <main className="relative flex min-h-screen items-center justify-center overflow-hidden bg-bg px-6">
       <svg
         viewBox="0 0 800 400"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[45vh] w-full text-accent opacity-[0.07]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[45vh] w-full text-accent"
         preserveAspectRatio="none"
         aria-hidden="true"
       >
         <path
-          d="M0 320 L100 260 L200 300 L300 180 L400 220 L500 100 L600 160 L700 60 L800 120 L800 400 L0 400 Z"
+          d="M0 210 L70 140 L150 190 L230 90 L320 170 L400 60 L480 150 L570 100 L650 180 L730 110 L800 160 L800 400 L0 400 Z"
           fill="currentColor"
+          opacity="0.045"
+        />
+        <path
+          d="M0 300 L90 240 L170 290 L260 210 L340 280 L430 220 L520 290 L610 230 L700 280 L800 250 L800 400 L0 400 Z"
+          fill="currentColor"
+          opacity="0.08"
         />
       </svg>
       <div className="relative w-full max-w-sm">

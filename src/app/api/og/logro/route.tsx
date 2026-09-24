@@ -39,10 +39,22 @@ export async function GET(req: NextRequest) {
           width="1080"
           height="380"
           preserveAspectRatio="none"
-          style={{ position: "absolute", bottom: 0, left: 0, opacity: 0.12 }}
+          style={{ position: "absolute", bottom: 0, left: 0, opacity: 0.07 }}
         >
           <path
-            d="M0 320 L100 260 L200 300 L300 180 L400 220 L500 100 L600 160 L700 60 L800 120 L800 400 L0 400 Z"
+            d="M0 210 L70 140 L150 190 L230 90 L320 170 L400 60 L480 150 L570 100 L650 180 L730 110 L800 160 L800 400 L0 400 Z"
+            fill={acento}
+          />
+        </svg>
+        <svg
+          viewBox="0 0 800 400"
+          width="1080"
+          height="380"
+          preserveAspectRatio="none"
+          style={{ position: "absolute", bottom: 0, left: 0, opacity: 0.13 }}
+        >
+          <path
+            d="M0 300 L90 240 L170 290 L260 210 L340 280 L430 220 L520 290 L610 230 L700 280 L800 250 L800 400 L0 400 Z"
             fill={acento}
           />
         </svg>

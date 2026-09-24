@@ -25,8 +25,7 @@ import {
 } from "@/lib/utils";
 import KpiTile from "@/components/kpi-tile";
 import KpiCarousel from "@/components/kpi-carousel";
-import LoadingSpinner from "@/components/loading-spinner";
-import { PageSkeleton } from "@/components/skeleton";
+import { PageSkeleton, Skeleton } from "@/components/skeleton";
 import TeamTree from "@/components/team-tree";
 import TeamFeed from "@/components/team-feed";
 import EmptyState from "@/components/empty-state";
@@ -845,7 +844,11 @@ export default function EquipoPage() {
             </div>
 
             {clientesLoading ? (
-              <LoadingSpinner size={28} label="" />
+              <div className="flex flex-col gap-2.5 border-t border-line p-[18px]">
+                {Array.from({ length: 5 }).map((_, i) => (
+                  <Skeleton key={i} className="h-10 w-full" />
+                ))}
+              </div>
             ) : teamClientesFiltrados.length === 0 ? (
               <p className="border-t border-line p-6 text-center text-[13px] text-ink-faint">
                 {teamClientes.length === 0

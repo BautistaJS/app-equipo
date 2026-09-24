@@ -1181,23 +1181,61 @@ button:not(:disabled):active {
   background-attachment: fixed;
 }
 
-/* Firma visual: la silueta de montañas de la marca como motivo tenue (usa el color de texto del elemento). */
+/* Firma visual: una cordillera de dos capas (más profesional que la silueta de una
+   sola línea que había antes) — una cadena lejana, más alta y tenue, y otra cercana,
+   más baja y marcada, para dar sensación de profundidad con el mismo color plano. */
 .firma {
   position: relative;
   overflow: hidden;
   isolation: isolate;
 }
-.firma::before {
+.firma::before,
+.firma::after {
   content: "";
   position: absolute;
   inset: auto 0 0 0;
-  height: 62%;
+  height: 66%;
   background: var(--firma-color, currentColor);
-  opacity: 0.09;
-  z-index: -1;
   pointer-events: none;
-  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 400' preserveAspectRatio='none'%3E%3Cpath d='M0 320 L100 260 L200 300 L300 180 L400 220 L500 100 L600 160 L700 60 L800 120 L800 400 L0 400 Z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
-  mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 400' preserveAspectRatio='none'%3E%3Cpath d='M0 320 L100 260 L200 300 L300 180 L400 220 L500 100 L600 160 L700 60 L800 120 L800 400 L0 400 Z'/%3E%3C/svg%3E") bottom / 100% 100% no-repeat;
+  -webkit-mask-position: bottom;
+  -webkit-mask-repeat: no-repeat;
+  -webkit-mask-size: 100% 100%;
+  mask-position: bottom;
+  mask-repeat: no-repeat;
+  mask-size: 100% 100%;
+}
+.firma::after {
+  /* cadena lejana */
+  opacity: 0.055;
+  z-index: -2;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 400' preserveAspectRatio='none'%3E%3Cpath d='M0 210 L70 140 L150 190 L230 90 L320 170 L400 60 L480 150 L570 100 L650 180 L730 110 L800 160 L800 400 L0 400 Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 400' preserveAspectRatio='none'%3E%3Cpath d='M0 210 L70 140 L150 190 L230 90 L320 170 L400 60 L480 150 L570 100 L650 180 L730 110 L800 160 L800 400 L0 400 Z'/%3E%3C/svg%3E");
+}
+.firma::before {
+  /* cadena cercana */
+  opacity: 0.1;
+  z-index: -1;
+  -webkit-mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 400' preserveAspectRatio='none'%3E%3Cpath d='M0 300 L90 240 L170 290 L260 210 L340 280 L430 220 L520 290 L610 230 L700 280 L800 250 L800 400 L0 400 Z'/%3E%3C/svg%3E");
+  mask-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 800 400' preserveAspectRatio='none'%3E%3Cpath d='M0 300 L90 240 L170 290 L260 210 L340 280 L430 220 L520 290 L610 230 L700 280 L800 250 L800 400 L0 400 Z'/%3E%3C/svg%3E");
+}
+/* .section-cover ya usa su ::after para el trazo de tiza (.borde-trazo) — acá se le
+   devuelve ese pseudo-elemento entero (mayor especificidad que las dos reglas de
+   arriba juntas), así que en ese caso la cordillera lejana se resigna y queda
+   solo la cercana. */
+.firma.borde-trazo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  height: auto;
+  background: none;
+  opacity: 0.6;
+  z-index: auto;
+  -webkit-mask-image: none;
+  mask-image: none;
+  border: 2px solid currentColor;
+  border-radius: inherit;
+  pointer-events: none;
+  filter: url(#trazo-rugoso);
 }
 
 /* Pantalla de subida de nivel */
@@ -1354,20 +1392,10 @@ button:not(:disabled):active {
   }
 }
 
-/* 1) Sombras con el tinte de cada sección — usan --ink/--accent (ya resuelven
-   bien en claro y oscuro) en vez del rgba neutro fijo de las sombras base. */
-.theme-clientes,
-.theme-finanzas,
-.theme-equipo,
-.theme-rendimiento,
-.theme-calendario {
-  --shadow: 0 1px 2px color-mix(in srgb, var(--ink) 7%, transparent),
-    0 8px 22px -12px color-mix(in srgb, var(--ink) 16%, transparent),
-    0 10px 20px -14px color-mix(in srgb, var(--accent) 20%, transparent);
-  --shadow-lift: 0 6px 14px -2px color-mix(in srgb, var(--ink) 16%, transparent),
-    0 24px 40px -16px color-mix(in srgb, var(--ink) 28%, transparent),
-    0 16px 30px -14px color-mix(in srgb, var(--accent) 30%, transparent);
-}
+/* Antes cada sección (Clientes/Finanzas/Equipo/Rendimiento/Calendario) tenía su
+   propia sombra tintada con el color de esa sección — quedó más quieto visualmente
+   con una sola sombra neutra para toda la app (la de :root), como el resto de las
+   tarjetas (Home, Perfil, etc.) ya usaba. */
 
 /* 2) Shimmer de marca en los esqueletos de carga, en vez del pulso gris parejo. */
 @keyframes shimmer-marca {

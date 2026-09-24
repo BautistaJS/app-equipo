@@ -69,13 +69,19 @@ export default function LoginPage() {
       />
       <svg
         viewBox="0 0 800 400"
-        className="pointer-events-none absolute inset-x-0 bottom-0 h-[45vh] w-full text-accent opacity-[0.07]"
+        className="pointer-events-none absolute inset-x-0 bottom-0 h-[45vh] w-full text-accent"
         preserveAspectRatio="none"
         aria-hidden="true"
       >
         <path
-          d="M0 320 L100 260 L200 300 L300 180 L400 220 L500 100 L600 160 L700 60 L800 120 L800 400 L0 400 Z"
+          d="M0 210 L70 140 L150 190 L230 90 L320 170 L400 60 L480 150 L570 100 L650 180 L730 110 L800 160 L800 400 L0 400 Z"
           fill="currentColor"
+          opacity="0.045"
+        />
+        <path
+          d="M0 300 L90 240 L170 290 L260 210 L340 280 L430 220 L520 290 L610 230 L700 280 L800 250 L800 400 L0 400 Z"
+          fill="currentColor"
+          opacity="0.08"
         />
       </svg>
       <div aria-hidden="true" className="pointer-events-none absolute inset-0 overflow-hidden">
