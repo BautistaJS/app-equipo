@@ -3,7 +3,7 @@
 import { useRefreshEvent } from "@/lib/use-refresh-event";
 import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { EventoAsistencia, EventoCalendario, Profile, SolicitudLlamada } from "@/lib/database.types";
+import type { EventoAsistencia, EventoCalendario, EventoEnlace, Profile, SolicitudLlamada } from "@/lib/database.types";
 import { fmtDateTime } from "@/lib/utils";
 import { PageSkeleton } from "@/components/skeleton";
 import SectionIntro from "@/components/section-intro";
@@ -11,7 +11,7 @@ import { useToast } from "@/components/toast-provider";
 import Avatar from "@/components/avatar";
 import ProfileLink from "@/components/profile-link";
 import Tooltip from "@/components/tooltip";
-import { CalendarDays, Bell, Trash2 } from "lucide-react";
+import { CalendarDays, Bell, Trash2, Lock, Video } from "lucide-react";
 import SectionCover from "@/components/section-cover";
 import EmptyState from "@/components/empty-state";
 
@@ -29,6 +29,8 @@ export default function CalendarioPage() {
   const [solicitudes, setSolicitudes] = useState<SolicitudLlamada[]>([]);
   const [asistencias, setAsistencias] = useState<EventoAsistencia[]>([]);
   const [avatars, setAvatars] = useState<Record<string, string | null>>({});
+  const [enlaces, setEnlaces] = useState<Record<string, string>>({});
+  const [enlaceEdit, setEnlaceEdit] = useState<Record<string, string>>({});
   const [loading, setLoading] = useState(true);
 
   const [eventoForm, setEventoForm] = useState(emptyEventoForm);
@@ -67,6 +69,7 @@ export default function CalendarioPage() {
       { data: solicitudesData },
       { data: asistenciasData },
       { data: avatarRows },
+      { data: enlacesData },
     ] = await Promise.all([
       supabase.from("profiles").select("*").eq("id", user.id).maybeSingle(),
       supabase.from("profiles").select("*").eq("is_admin", true).order("nombre"),
@@ -74,6 +77,7 @@ export default function CalendarioPage() {
       supabase.from("solicitudes_llamada").select("*").order("created_at", { ascending: false }),
       supabase.from("evento_asistencia").select("*"),
       supabase.from("profiles").select("id, avatar_url"),
+      supabase.from("evento_enlaces").select("*"),
     ]);
 
     setMe(profile ?? null);
@@ -82,6 +86,7 @@ export default function CalendarioPage() {
     setSolicitudes(solicitudesData ?? []);
     setAsistencias(asistenciasData ?? []);
     setAvatars(Object.fromEntries((avatarRows ?? []).map((p) => [p.id, p.avatar_url])));
+    setEnlaces(Object.fromEntries(((enlacesData ?? []) as EventoEnlace[]).map((e) => [e.evento_id, e.enlace])));
     setLoading(false);
   }
 
@@ -155,6 +160,30 @@ export default function CalendarioPage() {
     setEventoForm(emptyEventoForm);
     notify("Llamada agendada");
     load();
+  }
+
+  async function guardarEnlace(eventoId: string) {
+    if (!me) return;
+    const valor = (enlaceEdit[eventoId] ?? enlaces[eventoId] ?? "").trim();
+    const { error } = valor
+      ? await supabase.from("evento_enlaces").upsert({ evento_id: eventoId, enlace: valor, updated_by: me.id, updated_at: new Date().toISOString() })
+      : await supabase.from("evento_enlaces").delete().eq("evento_id", eventoId);
+    if (error) {
+      notify("No pudimos guardar el enlace. Probá de nuevo.", "error");
+      return;
+    }
+    setEnlaces((prev) => {
+      const next = { ...prev };
+      if (valor) next[eventoId] = valor;
+      else delete next[eventoId];
+      return next;
+    });
+    setEnlaceEdit((prev) => {
+      const next = { ...prev };
+      delete next[eventoId];
+      return next;
+    });
+    notify(valor ? "Enlace guardado — lo ven los que confirmaron" : "Enlace quitado");
   }
 
   async function eliminarEvento(id: string) {
@@ -402,6 +431,38 @@ export default function CalendarioPage() {
                       </button>
                     </div>
                   </div>
+                  {me?.is_admin && (
+                    <div className="mt-2 flex items-center gap-1.5">
+                      <input
+                        className="input"
+                        placeholder="Enlace de la reunión (solo lo ven los que confirmaron)"
+                        value={enlaceEdit[ev.id] ?? enlaces[ev.id] ?? ""}
+                        onChange={(e) => setEnlaceEdit((prev) => ({ ...prev, [ev.id]: e.target.value }))}
+                      />
+                      <button
+                        type="button"
+                        onClick={() => guardarEnlace(ev.id)}
+                        disabled={enlaceEdit[ev.id] === undefined}
+                        className="btn-primary flex-none px-3 py-1.5 text-[12px] disabled:opacity-40"
+                      >
+                        Guardar
+                      </button>
+                    </div>
+                  )}
+                  {enlaces[ev.id] && (miRespuesta?.confirmado || me?.is_admin) ? (
+                    <a
+                      href={enlaces[ev.id]}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="btn-primary mt-2 inline-flex items-center gap-1.5 text-[13px]"
+                    >
+                      <Video size={14} strokeWidth={2} /> Entrar a la reunión
+                    </a>
+                  ) : !me?.is_admin && !miRespuesta?.confirmado ? (
+                    <p className="mt-2 flex items-center gap-1.5 text-[12px] text-ink-faint">
+                      <Lock size={12} strokeWidth={2} /> Confirmá que vas para ver el enlace de la reunión
+                    </p>
+                  ) : null}
                   {confirmados.length > 0 && (
                     <div className="mt-2 flex flex-wrap gap-1.5">
                       {confirmados.map((a) => (

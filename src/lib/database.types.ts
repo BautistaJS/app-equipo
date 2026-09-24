@@ -473,6 +473,13 @@ export type EventoEntrada = {
   created_at: string;
 };
 
+export type EventoEnlace = {
+  evento_id: string;
+  enlace: string;
+  updated_by: string | null;
+  updated_at: string;
+};
+
 export type EventoTotal = { evento_id: string; entradas: number; vendedores: number };
 
 type TableDef<Row, Insert, Update> = {
@@ -539,6 +546,11 @@ export type Database = {
         EventoEntrada,
         Partial<EventoEntrada> & { evento_id: string; owner_id: string; comprador_nombre: string },
         Partial<EventoEntrada>
+      >;
+      evento_enlaces: TableDef<
+        EventoEnlace,
+        Partial<EventoEnlace> & { evento_id: string; enlace: string },
+        Partial<EventoEnlace>
       >;
       eventos_calendario: TableDef<
         EventoCalendario,
