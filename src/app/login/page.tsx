@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
+import Wordmark from "@/components/wordmark";
 
 /** Puntitos flotantes de fondo — posiciones fijas (no random en cada render) para que no salten al re-renderizar. */
 const PARTICULAS = [
@@ -103,12 +104,8 @@ export default function LoginPage() {
       </div>
       <div className="relative w-full max-w-sm">
         <div className="mb-6 flex flex-col items-center gap-3 text-center">
-          <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-accent p-2.5 shadow-[var(--shadow-lift)]">
-            {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}
-            <img src="/loading-mark.png" alt="" className="h-full w-full object-contain" />
-          </div>
-          <h1 className="font-display text-[26px] font-semibold">NEXT LEVEL</h1>
-          <p className="text-[13px] text-ink-soft">
+          <Wordmark size="lg" orientation="stacked" gap="gap-3" iconClassName="shadow-[var(--shadow-lift)]" />
+          <p className="-mt-1 text-[13px] text-ink-soft">
             {mode === "signin" ? "Bienvenido de vuelta. Es hora de seguir creciendo." : "Sumate al equipo y empezá a crecer."}
           </p>
         </div>

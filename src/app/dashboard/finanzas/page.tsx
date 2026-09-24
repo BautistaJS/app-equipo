@@ -476,6 +476,7 @@ export default function FinanzasPage() {
         Icon={Wallet}
         title="Finanzas"
         subtitle="Ingresos, gastos, ahorros, inversiones y sueños"
+        motivo="topo"
       />
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5">

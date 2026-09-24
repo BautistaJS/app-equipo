@@ -31,6 +31,7 @@ import NavProgress from "@/components/nav-progress";
 import BottomNav from "@/components/bottom-nav";
 import SubmitFeedback from "@/components/submit-feedback";
 import { primeNotifSound } from "@/lib/sound";
+import Wordmark, { WordmarkIcon, WordmarkText } from "@/components/wordmark";
 import {
   LayoutDashboard,
   Wallet,
@@ -298,13 +299,7 @@ export default function DashboardShell({
       </svg>
       {/* Barra superior — solo mobile/tablet */}
       <div className="sticky top-0 z-30 flex items-center justify-between border-b border-line bg-surface/75 px-4 py-3 backdrop-blur-xl backdrop-saturate-150 md:hidden">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 flex-none items-center justify-center rounded-[8px] bg-accent p-1.5">
-            {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}
-            <img src="/loading-mark.png" alt="" className="h-full w-full object-contain" />
-          </div>
-          <h1 className="font-display text-[16px] font-semibold">NEXT LEVEL</h1>
-        </div>
+        <Wordmark size="sm" />
         <div className="flex items-center gap-1">
           <Tooltip label="Buscar">
             <button
@@ -347,10 +342,7 @@ export default function DashboardShell({
           >
             <div className={`mb-4 w-full border-b border-line pb-5 ${sidebarCollapsed ? "px-0" : "px-2"}`}>
               <div className={`mb-2.5 flex items-center ${sidebarCollapsed ? "flex-col gap-2" : "justify-between"}`}>
-                <div className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[9px] bg-accent p-1.5">
-                  {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}
-                  <img src="/loading-mark.png" alt="" className="h-full w-full object-contain" />
-                </div>
+                <WordmarkIcon size="md" />
                 {!sidebarCollapsed && (
                   <div className="flex items-center gap-1">
                     <ThemeToggle />
@@ -364,7 +356,7 @@ export default function DashboardShell({
                   </div>
                 )}
               </div>
-              {!sidebarCollapsed && <h1 className="font-display text-[18px] font-semibold">NEXT LEVEL</h1>}
+              {!sidebarCollapsed && <WordmarkText size="md" />}
             </div>
 
             {!sidebarCollapsed && <OnlineStrip excludeId={userId} />}
@@ -414,10 +406,7 @@ export default function DashboardShell({
             >
               <div className="mb-4 border-b border-line pb-5 px-2">
                 <div className="mb-2.5 flex items-center justify-between">
-                  <div className="flex h-[34px] w-[34px] flex-none items-center justify-center rounded-[9px] bg-accent p-1.5">
-                    {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public */}
-                    <img src="/loading-mark.png" alt="" className="h-full w-full object-contain" />
-                  </div>
+                  <WordmarkIcon size="md" />
                   <div className="flex items-center gap-1">
                     <ThemeToggle />
                     <NotificationBell
@@ -429,7 +418,7 @@ export default function DashboardShell({
                     />
                   </div>
                 </div>
-                <h1 className="font-display text-[18px] font-semibold">NEXT LEVEL</h1>
+                <WordmarkText size="md" />
               </div>
 
               <OnlineStrip excludeId={userId} />
