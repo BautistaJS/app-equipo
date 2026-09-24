@@ -9,9 +9,9 @@ import ProfileLink from "@/components/profile-link";
 import { useToast } from "@/components/toast-provider";
 
 const OPCIONES = [
-  { emoji: "🔥" as const, label: "A full" },
-  { emoji: "😅" as const, label: "Remando" },
-  { emoji: "😴" as const, label: "Tranquilo" },
+  { emoji: "🔥" as const, label: "A full con el negocio" },
+  { emoji: "😅" as const, label: "No hice mucho" },
+  { emoji: "😴" as const, label: "Descanso" },
 ];
 
 /**
@@ -68,7 +68,7 @@ export default function PulsoDiario({ userId }: { userId: string }) {
       <h3 className="mb-1 text-[15px] font-semibold">💬 ¿Cómo va tu día?</h3>
       {!mia ? (
         <>
-          <p className="mb-3.5 text-[13px] text-ink-soft">Un emoji y ya está — se lo compartís al resto del equipo.</p>
+          <p className="mb-3.5 text-[13px] text-ink-soft">Elegí una y ya está — se la compartís al resto del equipo.</p>
           <div className="flex flex-wrap gap-2">
             {OPCIONES.map((o) => (
               <button
@@ -86,7 +86,7 @@ export default function PulsoDiario({ userId }: { userId: string }) {
         </>
       ) : (
         <p className="mb-3.5 text-[13px] text-ink-soft">
-          Respondiste {mia.emoji} hoy. {otros.length > 0 ? "Así viene el resto:" : "Todavía nadie más respondió."}
+          Respondiste {mia.emoji} {OPCIONES.find((o) => o.emoji === mia.emoji)?.label} hoy. {otros.length > 0 ? "Así viene el resto:" : "Todavía nadie más respondió."}
         </p>
       )}
 
