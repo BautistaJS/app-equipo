@@ -16,7 +16,7 @@ const ITEMS = [
   { key: "reel", label: "Subir un reel", emoji: "🎬" },
   { key: "historias", label: "Subir historias/estados", emoji: "📱" },
   { key: "testimonios", label: "Testimonios en grupos de WhatsApp", emoji: "💬" },
-  { key: "seguimiento", label: "Hacer un seguimiento", emoji: "🔥" },
+  { key: "seguimiento", label: "Hacer seguimientos", emoji: "🔥" },
   { key: "estudio", label: "Estudiar al menos 30 minutos", emoji: "📚" },
   { key: "gimnasio", label: "Ir al gimnasio", emoji: "🏋️" },
 ] as const;
