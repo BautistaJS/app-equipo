@@ -39,6 +39,7 @@ import {
   Users,
   UsersRound,
   CalendarDays,
+  Ticket,
   UserCircle,
   ShieldCheck,
   Search,
@@ -55,6 +56,7 @@ const NAV = [
   { href: "/dashboard/equipo", label: "Equipo", Icon: UsersRound, destacado: true },
   { href: "/dashboard/rendimiento", label: "Rendimiento anual", Icon: TrendingUp, destacado: false },
   { href: "/dashboard/calendario", label: "Calendario", Icon: CalendarDays, destacado: false },
+  { href: "/dashboard/eventos", label: "Eventos", Icon: Ticket, destacado: false },
   { href: "/dashboard/perfil", label: "Perfil", Icon: UserCircle, destacado: false },
 ];
 

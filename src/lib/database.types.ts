@@ -448,6 +448,33 @@ export type ClienteComentario = {
 
 // Minimal shape the Supabase client needs — not the full generated schema,
 // just enough for typed table() calls in this app.
+export type Evento = {
+  id: string;
+  titulo: string;
+  descripcion: string | null;
+  lugar: string | null;
+  fecha_hora: string;
+  precio: number | null;
+  meta_entradas: number | null;
+  created_by: string;
+  created_at: string;
+};
+
+export type EventoEntrada = {
+  id: string;
+  evento_id: string;
+  owner_id: string;
+  comprador_nombre: string;
+  telefono: string | null;
+  email: string | null;
+  cantidad: number;
+  pagado: boolean;
+  notas: string | null;
+  created_at: string;
+};
+
+export type EventoTotal = { evento_id: string; entradas: number; vendedores: number };
+
 type TableDef<Row, Insert, Update> = {
   Row: Row;
   Insert: Insert;
@@ -502,6 +529,16 @@ export type Database = {
         BroadcastReaccion,
         Partial<BroadcastReaccion> & { broadcast_id: string; owner_id: string; emoji: string },
         Partial<BroadcastReaccion>
+      >;
+      eventos: TableDef<
+        Evento,
+        Partial<Evento> & { created_by: string; titulo: string; fecha_hora: string },
+        Partial<Evento>
+      >;
+      evento_entradas: TableDef<
+        EventoEntrada,
+        Partial<EventoEntrada> & { evento_id: string; owner_id: string; comprador_nombre: string },
+        Partial<EventoEntrada>
       >;
       eventos_calendario: TableDef<
         EventoCalendario,
@@ -735,6 +772,10 @@ export type Database = {
       perfil_mejor_mes: {
         Args: { target_id: string };
         Returns: { mes: string; cantidad: number }[];
+      };
+      eventos_totales: {
+        Args: Record<string, never>;
+        Returns: EventoTotal[];
       };
       perfil_tareas_recientes: {
         Args: { target_id: string; limite?: number };

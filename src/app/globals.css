@@ -142,6 +142,11 @@ body {
   --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
   --accent-ink: #ffffff;
 }
+.theme-eventos {
+  --accent: #0f8aa5;
+  --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
+  --accent-ink: #ffffff;
+}
 .theme-calendario {
   --accent: #c14f74;
   --accent-soft: color-mix(in srgb, var(--accent) 16%, var(--surface));
