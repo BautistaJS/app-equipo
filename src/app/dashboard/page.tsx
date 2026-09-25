@@ -56,7 +56,6 @@ import DesafioSemanal from "@/components/desafio-semanal";
 import PulsoDiario from "@/components/pulso-diario";
 import DesafioRankings from "@/components/desafio-rankings";
 import PlanDeHoy from "@/components/plan-de-hoy";
-import MisionesEquipo from "@/components/misiones-equipo";
 import MisionPersonalizada from "@/components/mision-personalizada";
 import DesgloseNivel from "@/components/desglose-nivel";
 import RankingGeneral from "@/components/ranking-general";
@@ -898,7 +897,6 @@ export default function ResumenPage() {
 
           {userId && <DesgloseNivel userId={userId} />}
 
-          <MisionesEquipo isAdmin={isAdmin} />
 
           <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
             <h3 className="mb-3 flex items-center gap-1.5 text-[15px] font-semibold">
