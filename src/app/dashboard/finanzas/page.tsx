@@ -27,6 +27,13 @@ import ImportIngresos from "./import-ingresos";
 import ImportIngresosCaptura from "./import-ingresos-captura";
 import { registrarIngresoCpa, registrarIngresoSpread } from "@/lib/registrar-ingreso";
 
+const DISTRIBUCION_BASE = [
+  { nombre: "Vida", pct: 40 },
+  { nombre: "Patrimonio", pct: 25 },
+  { nombre: "Negocio", pct: 20 },
+  { nombre: "Gustos", pct: 15 },
+];
+
 const TIPO_LABEL: Record<string, string> = {
   gasto: "Gasto",
   ahorro: "Ahorro",
@@ -307,6 +314,12 @@ export default function FinanzasPage() {
   const spreadPct =
     spreadForm.pctModo === "custom" ? Number(spreadForm.pctCustom) || 0 : userSettings.ahorro_pct_default;
   const spreadMontoArs = toArs(Number(spreadForm.monto) || 0, spreadForm.moneda);
+  const distribucion = userSettings.distribucion ?? null;
+  const distTotalPct = (distribucion ?? []).reduce((s, a) => s + (Number(a.pct) || 0), 0);
+  const mesActual = currentMonthKey();
+  const ingresoMesArs = ingresos.filter((i) => i.mes === mesActual).reduce((s, i) => s + Number(i.monto_ars || 0), 0);
+  const repartir = (monto: number) =>
+    (distribucion ?? []).map((a) => ({ nombre: a.nombre, monto: Math.round(monto * ((Number(a.pct) || 0) / 100) * 100) / 100 }));
   const spreadAhorroPreview = Math.round(spreadMontoArs * (spreadPct / 100) * 100) / 100;
 
   async function handleAddSpread(e: React.FormEvent) {
@@ -596,6 +609,89 @@ export default function FinanzasPage() {
                 />
               </Field>
             )}
+            <div className="col-span-2 rounded-lg border border-line p-3">
+              <label className="flex items-center gap-2 text-[13px] font-semibold text-ink-soft">
+                <input
+                  type="checkbox"
+                  className="checkbox"
+                  checked={!!distribucion}
+                  onChange={(e) => saveUserSettings({ ...userSettings, distribucion: e.target.checked ? DISTRIBUCION_BASE : null })}
+                />
+                Calcular distribución por áreas
+              </label>
+              {distribucion && (
+                <div className="mt-2.5 flex flex-col gap-2">
+                  {distribucion.map((a, idx) => (
+                    <div key={idx} className="flex items-center gap-1.5">
+                      <input
+                        className="input"
+                        value={a.nombre}
+                        onChange={(e) =>
+                          saveUserSettings({
+                            ...userSettings,
+                            distribucion: distribucion.map((x, i) => (i === idx ? { ...x, nombre: e.target.value } : x)),
+                          })
+                        }
+                      />
+                      <input
+                        type="number"
+                        min="0"
+                        max="100"
+                        className="input w-[76px] flex-none"
+                        value={a.pct}
+                        onChange={(e) =>
+                          saveUserSettings({
+                            ...userSettings,
+                            distribucion: distribucion.map((x, i) => (i === idx ? { ...x, pct: Number(e.target.value) || 0 } : x)),
+                          })
+                        }
+                      />
+                      <span className="text-[12px] text-ink-faint">%</span>
+                      <button
+                        type="button"
+                        className="icon-btn flex-none text-danger"
+                        onClick={() => saveUserSettings({ ...userSettings, distribucion: distribucion.filter((_, i) => i !== idx) })}
+                      >
+                        <Trash2 size={14} strokeWidth={2} />
+                      </button>
+                    </div>
+                  ))}
+                  <div className="flex items-center justify-between text-[12px]">
+                    <button
+                      type="button"
+                      className="font-semibold text-accent"
+                      onClick={() => saveUserSettings({ ...userSettings, distribucion: [...distribucion, { nombre: "Nueva área", pct: 0 }] })}
+                    >
+                      + Agregar área
+                    </button>
+                    <span className={distTotalPct === 100 ? "font-semibold text-success" : "font-semibold text-warn"}>
+                      Suma {distTotalPct}%{distTotalPct === 100 ? " ✓" : " — tiene que dar 100%"}
+                    </span>
+                  </div>
+                  {spreadMontoArs > 0 && (
+                    <div className="grid grid-cols-2 gap-1.5 text-[12px]">
+                      {repartir(spreadMontoArs).map((r) => (
+                        <div key={r.nombre} className="flex justify-between rounded-md bg-surface-2 px-2.5 py-1.5">
+                          <span>{r.nombre}</span>
+                          <span className="num font-semibold">${fmtMoney(r.monto)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                  <div className="border-t border-line pt-2 text-[12px] text-ink-soft">
+                    Este mes ({monthLabel(mesActual)}): ingresaron <span className="num font-semibold">${fmtMoney(ingresoMesArs)}</span>
+                    <div className="mt-1.5 grid grid-cols-2 gap-1.5">
+                      {repartir(ingresoMesArs).map((r) => (
+                        <div key={r.nombre} className="flex justify-between rounded-md bg-surface-2 px-2.5 py-1.5">
+                          <span>{r.nombre}</span>
+                          <span className="num font-semibold text-ink">${fmtMoney(r.monto)}</span>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+            </div>
             <div className="col-span-2 flex items-center justify-between rounded-lg bg-accent-soft px-3.5 py-2.5">
               <div>
                 <div className="text-[11px] font-semibold uppercase tracking-wide text-accent">

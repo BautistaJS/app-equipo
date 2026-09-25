@@ -57,6 +57,8 @@ export type UserSettings = {
   owner_id: string;
   usd_rate: number;
   ahorro_pct_default: number;
+  /** Reparto opcional de ingresos por áreas; null/undefined = desactivado. */
+  distribucion?: { nombre: string; pct: number }[] | null;
 };
 
 export type Ingreso = {
