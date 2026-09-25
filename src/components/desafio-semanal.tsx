@@ -8,14 +8,9 @@ import ActividadIcon from "@/components/actividad-icon";
 import { fmtDate, todayLocalISO } from "@/lib/utils";
 import { fireConfetti } from "@/lib/confetti";
 import ProgressBar from "@/components/progress-bar";
-import Modal from "@/components/modal";
 import { useToast } from "@/components/toast-provider";
 
 export const EVENTO_DESAFIO = "desafio-actualizado";
-
-function diasEntre(a: string, b: string) {
-  return Math.floor((new Date(b + "T00:00:00").getTime() - new Date(a + "T00:00:00").getTime()) / 86400000);
-}
 
 /** Mis desafíos: uno o varios a la vez, cada uno corre 7 días desde la fecha que elijas. */
 export default function DesafioSemanal() {
@@ -26,9 +21,7 @@ export default function DesafioSemanal() {
   const [logs, setLogs] = useState<ActividadLog[]>([]);
   const [desafios, setDesafios] = useState<Desafio[]>([]);
   const [loading, setLoading] = useState(true);
-  const [popup, setPopup] = useState(false);
   const [agregando, setAgregando] = useState(false);
-  const [agregados, setAgregados] = useState<string[]>([]);
   const [form, setForm] = useState({ tipo: "contenido", meta: "5", inicio: hoy });
 
   async function load() {
@@ -59,30 +52,9 @@ export default function DesafioSemanal() {
   }
 
   useEffect(() => {
-    load().then((r) => {
-      if (!r || r.configurado) return;
-      try {
-        const ult = window.localStorage.getItem(`desafio_popup_${r.userId}`);
-        if (!ult || diasEntre(ult, hoy) >= 7) {
-          window.scrollTo({ top: 0 });
-          setPopup(true);
-        }
-      } catch {
-        // sin localStorage no molestamos con el pop-up
-      }
-    });
+    load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  function posponer() {
-    setPopup(false);
-    setAgregados([]);
-    try {
-      if (userId && agregados.length === 0) window.localStorage.setItem(`desafio_popup_${userId}`, hoy);
-    } catch {
-      // ignorar
-    }
-  }
 
   const progreso = (d: Desafio) =>
     logs
@@ -144,7 +116,6 @@ export default function DesafioSemanal() {
       notify("No pudimos guardar el desafío. Probá de nuevo.", "error");
       return;
     }
-    setAgregados((prev) => [...prev, `${form.meta} ${actividadInfo(form.tipo).corto.toLowerCase()}`]);
     setAgregando(false);
     notify("Desafío listo 💪");
     await load();
@@ -302,22 +273,6 @@ export default function DesafioSemanal() {
         </div>
       </details>
 
-      <Modal open={popup} title="Tus desafíos de la semana" onClose={posponer} align="top">
-        <p className="mb-3 text-[13px] text-ink-soft">
-          Elegí una o más tareas y una meta. Podés empezar hoy o en otra fecha. Este aviso vuelve a los 7 días.
-        </p>
-        {agregados.length > 0 && (
-          <ul className="mb-3 flex flex-col gap-1 text-[13px] font-semibold text-success">
-            {agregados.map((a, i) => (
-              <li key={i}>✓ {a}</li>
-            ))}
-          </ul>
-        )}
-        {formDesafio}
-        <button onClick={posponer} className="mt-3 w-full rounded-lg py-2 text-center text-[13px] font-semibold text-ink-soft hover:bg-surface-2">
-          {agregados.length > 0 ? "Listo" : "Ahora no"}
-        </button>
-      </Modal>
     </section>
   );
 }
