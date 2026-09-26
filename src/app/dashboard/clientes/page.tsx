@@ -320,12 +320,16 @@ export default function ClientesPage() {
     setJustQualified(id);
     setTimeout(() => setJustQualified((cur) => (cur === id ? null : cur)), 1400);
     vibrar("exito");
-    playCalificado();
+    if (patch.mes_calificacion === currentMonthKey()) playCalificado();
     scheduleDelete(
       `${nombre} quedó calificado 🎉`,
       async () => {
         await supabase.from("clientes").update(patch).eq("id", id);
-        celebrarClienteCalificado(nombre, meNombre ?? "Alguien del equipo");
+        // Un calificado de un mes anterior (que se pasó) es una corrección, no un logro de hoy:
+        // no se festeja ni se avisa al equipo.
+        if (patch.mes_calificacion === currentMonthKey()) {
+          celebrarClienteCalificado(nombre, meNombre ?? "Alguien del equipo");
+        }
         refreshAll();
       },
       () => {
