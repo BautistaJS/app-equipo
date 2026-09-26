@@ -90,6 +90,13 @@ function OdometerNumber({ text }: { text: string }) {
   );
 }
 
+function numeroDe(display: string | number): number | null {
+  const m = String(display).match(/^([^\d-]*)(-?[\d.,]+)(.*)$/);
+  if (!m) return null;
+  const n = Number(m[2].replace(/\./g, "").replace(",", "."));
+  return Number.isNaN(n) ? null : n;
+}
+
 export default function KpiTile({
   label,
   value,
@@ -107,6 +114,18 @@ export default function KpiTile({
   recibo?: boolean;
 }) {
   const shown = useCountUp(value);
+  // Destello al cambiar el valor (estilo Apple Stocks): verde si sube, rojo suave si baja.
+  const [destello, setDestello] = useState<"up" | "down" | null>(null);
+  const previo = useRef<number | null>(numeroDe(value));
+  useEffect(() => {
+    const actual = numeroDe(value);
+    const antes = previo.current;
+    previo.current = actual;
+    if (actual == null || antes == null || actual === antes) return;
+    setDestello(actual > antes ? "up" : "down");
+    const t = setTimeout(() => setDestello(null), 1400);
+    return () => clearTimeout(t);
+  }, [value]);
   const isCompact = shown !== String(value) && /[KM]$/.test(shown);
   const valueEl = isCompact ? (
     <div
@@ -135,7 +154,7 @@ export default function KpiTile({
         e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
         e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
       }}
-      className={`spotlight flex h-full min-w-0 flex-col rounded-xl border border-line bg-surface p-4 px-[18px] shadow-[var(--shadow)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] ${destacada ? "kpi-featured" : ""} ${recibo ? "kpi-recibo" : ""}`}
+      className={`spotlight flex h-full min-w-0 flex-col rounded-xl border border-line bg-surface p-4 px-[18px] shadow-[var(--shadow)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] ${destacada ? "kpi-featured" : ""} ${destello ? `kpi-flash-${destello}` : ""} ${recibo ? "kpi-recibo" : ""}`}
     >
       {recibo && <span className="kpi-recibo-muesca kpi-recibo-muesca-top" aria-hidden="true" />}
       <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>

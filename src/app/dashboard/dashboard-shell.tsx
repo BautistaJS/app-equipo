@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
@@ -76,22 +76,55 @@ function NavLinks({
   iconOnly?: boolean;
 }) {
   const items = isAdmin ? [...NAV, NAV_ADMIN] : NAV;
+  const navRef = useRef<HTMLElement>(null);
+  const linkRefs = useRef<Record<string, HTMLAnchorElement | null>>({});
+  const [pill, setPill] = useState<{ top: number; height: number } | null>(null);
+  const [animar, setAnimar] = useState(false);
+
+  // Fondo del ítem activo que se desliza de uno a otro (como el menú de Linear).
+  useLayoutEffect(() => {
+    function medir() {
+      const el = linkRefs.current[pathname];
+      setPill(el ? { top: el.offsetTop, height: el.offsetHeight } : null);
+    }
+    medir();
+    window.addEventListener("resize", medir);
+    return () => window.removeEventListener("resize", medir);
+  }, [pathname, iconOnly, isAdmin]);
+
+  useEffect(() => {
+    const t = requestAnimationFrame(() => setAnimar(true));
+    return () => cancelAnimationFrame(t);
+  }, []);
+
   return (
-    <nav className="flex flex-col gap-0.5">
+    <nav ref={navRef} className="relative flex flex-col gap-0.5">
+      {pill && (
+        <span
+          aria-hidden="true"
+          className={`pointer-events-none absolute inset-x-0 rounded-lg bg-accent-soft ${
+            animar ? "transition-[transform,height] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)]" : ""
+          }`}
+          style={{ top: 0, height: pill.height, transform: `translateY(${pill.top}px)` }}
+        />
+      )}
       {items.map((item) => {
         const active = pathname === item.href;
         const Icon = item.Icon;
         return (
           <Link
             key={item.href}
+            ref={(el) => {
+              linkRefs.current[item.href] = el;
+            }}
             href={item.href}
             onClick={() => onNavigate?.(item.href)}
             title={iconOnly ? item.label : undefined}
-            className={`flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition ${
+            className={`relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors ${
               iconOnly ? "justify-center px-0" : ""
             } ${
               active
-                ? "bg-accent-soft text-accent"
+                ? "text-accent"
                 : item.destacado
                   ? "text-gold hover:bg-surface-2"
                   : "text-ink-soft hover:bg-surface-2 hover:text-ink"
