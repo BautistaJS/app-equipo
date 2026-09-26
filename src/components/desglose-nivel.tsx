@@ -21,6 +21,7 @@ export default function DesgloseNivel({ userId }: { userId: string }) {
     { key: "actividad", emoji: "📅", label: "Actividad combinada", valor: row.dias_combo * 5 },
     { key: "red", emoji: "👥", label: "Red", valor: row.invitados * 3 },
     { key: "logros", emoji: "🏆", label: "Logros", valor: row.insignias * 25 },
+    { key: "bonus", emoji: "⭐", label: "Bonus del equipo", valor: row.bonus ?? 0 },
   ].filter((c) => c.valor > 0);
 
   const total = Math.max(1, row.puntos);

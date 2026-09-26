@@ -321,6 +321,7 @@ export type TeamPuntosRow = {
   insignias: number;
   multiplicador: number;
   puntos: number;
+  bonus: number;
 };
 
 export type TeamPuntosMesRow = {
@@ -786,6 +787,10 @@ export type Database = {
       perfil_mejor_mes: {
         Args: { target_id: string };
         Returns: { mes: string; cantidad: number }[];
+      };
+      dar_puntos: {
+        Args: { target_id: string; p_puntos: number; p_mensaje: string };
+        Returns: undefined;
       };
       eventos_totales: {
         Args: Record<string, never>;

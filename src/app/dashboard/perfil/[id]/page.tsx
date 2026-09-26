@@ -14,6 +14,7 @@ import TarjetaInclinable from "@/components/tarjeta-inclinable";
 import Badges, { BadgeDef, BADGE_ICONS, BADGE_LABELS } from "@/components/badges";
 import { PageSkeleton } from "@/components/skeleton";
 import { useOnlinePresence } from "@/components/online-presence";
+import { useToast } from "@/components/toast-provider";
 import { ArrowLeft, Pencil } from "lucide-react";
 
 const EVENTO_ICON: Partial<Record<EventoEquipo["tipo"], string>> = {
@@ -46,6 +47,10 @@ export default function PerfilPublicoPage() {
   const [loading, setLoading] = useState(true);
   const [notFound, setNotFound] = useState(false);
   const online = useOnlinePresence();
+  const notify = useToast();
+  const [soyAdmin, setSoyAdmin] = useState(false);
+  const [ptsForm, setPtsForm] = useState({ puntos: "", mensaje: "" });
+  const [dandoPuntos, setDandoPuntos] = useState(false);
 
   async function load() {
     setLoading(true);
@@ -54,6 +59,10 @@ export default function PerfilPublicoPage() {
       data: { user },
     } = await supabase.auth.getUser();
     setMeId(user?.id ?? null);
+    if (user) {
+      const { data: yo } = await supabase.from("profiles").select("is_admin").eq("id", user.id).maybeSingle();
+      setSoyAdmin(!!yo?.is_admin);
+    }
 
     const [{ data: target }, { data: activity }, { data: puntosData }, { data: mejorMesData }, { data: tareasData }, { data: eventosData }] =
       await Promise.all([
@@ -117,6 +126,34 @@ export default function PerfilPublicoPage() {
     setMejorMes(mm ? { label: monthLabel(mm.mes), count: mm.cantidad } : null);
 
     setLoading(false);
+  }
+
+  async function darPuntos(e: React.FormEvent) {
+    e.preventDefault();
+    const puntos = Math.trunc(Number(ptsForm.puntos));
+    if (!profile || !puntos) return;
+    setDandoPuntos(true);
+    const mensaje = ptsForm.mensaje.trim();
+    const { error } = await supabase.rpc("dar_puntos", { target_id: profile.id, p_puntos: puntos, p_mensaje: mensaje });
+    setDandoPuntos(false);
+    if (error) {
+      notify("No pudimos dar los puntos. Probá de nuevo.", "error");
+      return;
+    }
+    const avisar = await fetch("/api/push/notify", {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        scope: "privado",
+        titulo: puntos > 0 ? `⭐ Recibiste +${puntos} puntos` : `Se te descontaron ${Math.abs(puntos)} puntos`,
+        cuerpo: mensaje || "Un admin te dio puntos para el ranking.",
+        targetIds: [profile.id],
+      }),
+    }).catch(() => null);
+    if (!avisar?.ok) notify("Los puntos se dieron, pero no pudimos enviar el aviso.", "info");
+    notify(`${puntos > 0 ? "+" : ""}${puntos} puntos para ${profile.nombre} ⭐`);
+    setPtsForm({ puntos: "", mensaje: "" });
+    load();
   }
 
   useEffect(() => {
@@ -282,6 +319,38 @@ export default function PerfilPublicoPage() {
         </h3>
         <Badges badges={badges} size="lg" />
       </div>
+
+      {soyAdmin && (
+        <form onSubmit={darPuntos} className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+          <h3 className="mb-0.5 text-[15px] font-semibold">⭐ Dar puntos a {profile.nombre.split(" ")[0]}</h3>
+          <p className="mb-3 text-[12px] text-ink-soft">
+            Suman al ranking del mes y a su nivel. Le llega una notificación con tu mensaje (usá un número negativo para descontar).
+          </p>
+          <div className="flex flex-col gap-2.5">
+            <input
+              required
+              type="number"
+              step="1"
+              className="input"
+              placeholder="Puntos (ej: 50)"
+              value={ptsForm.puntos}
+              onChange={(e) => setPtsForm({ ...ptsForm, puntos: e.target.value })}
+            />
+            <textarea
+              rows={2}
+              className="input resize-none"
+              placeholder="Mensaje para él/ella (ej: ¡Gran trabajo con el evento!)"
+              value={ptsForm.mensaje}
+              onChange={(e) => setPtsForm({ ...ptsForm, mensaje: e.target.value })}
+            />
+            <div className="flex justify-end">
+              <button type="submit" className="btn-primary" disabled={dandoPuntos}>
+                {dandoPuntos ? "Enviando…" : "Dar puntos"}
+              </button>
+            </div>
+          </div>
+        </form>
+      )}
 
       <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">Última actividad</h3>
