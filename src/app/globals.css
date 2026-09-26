@@ -1846,14 +1846,3 @@ button:not(:disabled):active {
   .tarjeta-inclinable { transform: none !important; }
   .tarjeta-brillo { display: none; }
 }
-
-/* Símbolo de moneda y unidad de los montos grandes: más chicos y apagados. */
-.kpi-afijo {
-  font-size: 0.55em;
-  font-weight: 600;
-  opacity: 0.55;
-  margin: 0 0.12em;
-  vertical-align: 0.32em;
-  letter-spacing: 0;
-  -webkit-text-fill-color: currentColor;
-}
