@@ -84,3 +84,9 @@ const ESTILOS: Record<string, NivelEstilo> = {
 export function nivelEstilo(n: Nivel | null): NivelEstilo | null {
   return n ? (ESTILOS[n.nombre] ?? null) : null;
 }
+
+/** Altura de la cordillera de marca según el nivel: cuanto más alto el nivel, más alta la montaña. */
+export function altoCordillera(nivel: Nivel | null | undefined): string {
+  const alto: Record<string, number> = { Novato: 48, Bronce: 56, Plata: 65, Oro: 76, Diamante: 88 };
+  return `${(nivel && alto[nivel.nombre]) || 66}%`;
+}

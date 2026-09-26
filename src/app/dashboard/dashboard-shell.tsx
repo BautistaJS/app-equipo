@@ -447,7 +447,7 @@ export default function DashboardShell({
           )}
         </div>
 
-        <main className="min-w-0 flex-1 overflow-x-clip px-4 pb-28 pt-6 md:px-10 md:py-8"><NivelesProvider>{children}</NivelesProvider></main>
+        <main className="min-w-0 flex-1 overflow-x-clip px-4 pb-28 pt-6 md:px-10 md:py-8"><NivelesProvider meId={userId}>{children}</NivelesProvider></main>
       </div>
 
       <GlobalSearch />

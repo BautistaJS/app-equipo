@@ -6,7 +6,7 @@ import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import type { EventoEquipo, Profile } from "@/lib/database.types";
 import NivelEmblem from "@/components/nivel-emblem";
-import { nivelEstilo, nivelForPuntos } from "@/lib/niveles";
+import { altoCordillera, nivelEstilo, nivelForPuntos } from "@/lib/niveles";
 import { computeStreak, fmtDate, lastSeenLabel, longestStreakInWindow, monthLabel } from "@/lib/utils";
 import { actividadInfo } from "@/lib/actividades";
 import Avatar from "@/components/avatar";
@@ -164,6 +164,7 @@ export default function PerfilPublicoPage() {
         className="firma mb-5 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]"
         style={{
           ["--firma-color" as string]: nivelEstilo(nivelForPuntos(puntos).actual)?.color ?? "var(--accent)",
+          ["--firma-alto" as string]: altoCordillera(nivelForPuntos(puntos).actual),
           ...(profile.accent_color ? { borderTop: `3px solid ${profile.accent_color}` } : {}),
           ...(nivelEstilo(nivelForPuntos(puntos).actual)
             ? {

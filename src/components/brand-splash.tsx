@@ -18,8 +18,8 @@ export default function BrandSplash() {
     if (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
     setVisible(true);
     playSplash();
-    const t1 = setTimeout(() => setLeaving(true), 950);
-    const t2 = setTimeout(() => setVisible(false), 1320);
+    const t1 = setTimeout(() => setLeaving(true), 1350);
+    const t2 = setTimeout(() => setVisible(false), 1720);
     return () => {
       clearTimeout(t1);
       clearTimeout(t2);
@@ -31,8 +31,9 @@ export default function BrandSplash() {
   return (
     <div className={`brand-splash ${leaving ? "brand-splash-out" : ""}`} aria-hidden>
       <div className="brand-splash-mark">
-        {/* eslint-disable-next-line @next/next/no-img-element -- ícono local en /public, animación de marca */}
-        <img src="/icon.png" alt="" />
+        <div className="brand-splash-draw">
+          <span className="brand-splash-glyph" />
+        </div>
       </div>
       <div className="brand-splash-word">NEXT LEVEL</div>
     </div>

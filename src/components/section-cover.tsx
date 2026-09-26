@@ -2,6 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import type { LucideIcon } from "lucide-react";
+import { useMiNivel } from "@/components/niveles-context";
+import { altoCordillera } from "@/lib/niveles";
 
 /**
  * Portada de sección: franja con el color de la sección (var(--accent)) y un ícono
@@ -30,6 +32,7 @@ export default function SectionCover({
   const ref = useRef<HTMLDivElement>(null);
   const watermarkRef = useRef<SVGSVGElement>(null);
   const [compacta, setCompacta] = useState(false);
+  const miNivel = useMiNivel();
 
   useEffect(() => {
     const el = ref.current;
@@ -69,7 +72,11 @@ export default function SectionCover({
       </div>
       <div className="section-cover-wrap mb-6">
         <div className="section-cover-glow" aria-hidden="true" />
-        <div ref={ref} className={`section-cover borde-trazo ${motivo === "topo" ? "firma-topo" : "firma"}`}>
+        <div
+          ref={ref}
+          className={`section-cover borde-trazo ${motivo === "topo" ? "firma-topo" : "firma"}`}
+          style={{ ["--firma-alto" as string]: altoCordillera(miNivel) }}
+        >
         <Icon ref={watermarkRef} aria-hidden="true" className="section-cover-watermark" strokeWidth={1.5} />
         <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex min-w-0 items-center gap-3.5">

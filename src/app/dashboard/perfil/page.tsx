@@ -7,7 +7,7 @@ import { createClient } from "@/lib/supabase/client";
 import type { Profile, TeamPuntosRow } from "@/lib/database.types";
 import { computeStreak, currentMonthKey, fmtDate, longestStreakInWindow, monthLabel } from "@/lib/utils";
 import NivelEmblem from "@/components/nivel-emblem";
-import { nivelEstilo, nivelForPuntos } from "@/lib/niveles";
+import { altoCordillera, nivelEstilo, nivelForPuntos } from "@/lib/niveles";
 import { fireConfetti } from "@/lib/confetti";
 import { celebrarRecordPersonal, logInsigniaEvento } from "@/lib/celebrations";
 import StreakFlame from "@/components/streak-flame";
@@ -401,6 +401,7 @@ export default function PerfilPage() {
         className="firma mb-5 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]"
         style={{
           ["--firma-color" as string]: nivelEstilo(nivelForPuntos(puntos).actual)?.color ?? "var(--accent)",
+          ["--firma-alto" as string]: altoCordillera(nivelForPuntos(puntos).actual),
           ...(profile.accent_color ? { borderTop: `3px solid ${profile.accent_color}` } : {}),
           ...(nivelEstilo(nivelForPuntos(puntos).actual)
             ? {

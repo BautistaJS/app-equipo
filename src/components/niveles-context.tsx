@@ -9,9 +9,10 @@ const PuntosCtx = createContext<Record<string, number>>({});
 const DesgloseCtx = createContext<Record<string, TeamPuntosRow>>({});
 /** ProfileLink publica acá el id de la persona, así cualquier Avatar adentro sabe de quién es. */
 export const NivelIdCtx = createContext<string | null>(null);
+const MiIdCtx = createContext<string | null>(null);
 
 /** Carga los puntos de todo el equipo una vez, para pintar el nivel de cada persona donde aparezca. */
-export function NivelesProvider({ children }: { children: React.ReactNode }) {
+export function NivelesProvider({ children, meId = null }: { children: React.ReactNode; meId?: string | null }) {
   const [map, setMap] = useState<Record<string, number>>({});
   const [desglose, setDesglose] = useState<Record<string, TeamPuntosRow>>({});
 
@@ -24,9 +25,11 @@ export function NivelesProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   return (
-    <PuntosCtx.Provider value={map}>
-      <DesgloseCtx.Provider value={desglose}>{children}</DesgloseCtx.Provider>
-    </PuntosCtx.Provider>
+    <MiIdCtx.Provider value={meId}>
+      <PuntosCtx.Provider value={map}>
+        <DesgloseCtx.Provider value={desglose}>{children}</DesgloseCtx.Provider>
+      </PuntosCtx.Provider>
+    </MiIdCtx.Provider>
   );
 }
 
@@ -56,4 +59,12 @@ export function useDesgloseDe(id?: string | null): TeamPuntosRow | null {
   const uid = id ?? ctxId;
   if (!uid || !map[uid]) return null;
   return map[uid];
+}
+
+/** Nivel de quien está usando la app (para cosas que dependen de "mi" nivel, como la altura de la cordillera). */
+export function useMiNivel(): Nivel | null {
+  const map = useContext(PuntosCtx);
+  const meId = useContext(MiIdCtx);
+  if (!meId || map[meId] == null) return null;
+  return nivelForPuntos(map[meId]).actual;
 }
