@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { startTransition, useEffect, useState, ViewTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { todayLocalISO } from "@/lib/utils";
 import { EVENTO_DESAFIO } from "@/components/desafio-semanal";
@@ -9,7 +9,7 @@ import { useToast } from "@/components/toast-provider";
 
 const AUTO_KEYS = new Set(["cliente_nuevo", "partner_nuevo"]);
 
-const ITEMS = [
+export const PLAN_ITEMS = [
   { key: "cliente_nuevo", label: "Cargar un cliente nuevo", emoji: "📇" },
   { key: "partner_nuevo", label: "Sumar un partner nuevo a tu equipo", emoji: "🤝" },
   { key: "contenido", label: "Grabar contenido", emoji: "🎥" },
@@ -20,6 +20,20 @@ const ITEMS = [
   { key: "estudio", label: "Estudiar al menos 30 minutos", emoji: "📚" },
   { key: "gimnasio", label: "Ir al gimnasio", emoji: "🏋️" },
 ] as const;
+const ITEMS = PLAN_ITEMS;
+
+/** Qué tareas del plan ya están hechas hoy (actividad_log + clientes + partners). */
+export async function cargarPlanHoy(supabase: ReturnType<typeof createClient>, userId: string, hoy: string) {
+  const [{ data: logs }, { count: clientesHoy }, { data: partners }] = await Promise.all([
+    supabase.from("actividad_log").select("tipo").eq("owner_id", userId).eq("fecha", hoy),
+    supabase.from("clientes").select("id", { count: "exact", head: true }).eq("owner_id", userId).eq("fecha", hoy),
+    supabase.from("profiles").select("created_at").eq("referred_by", userId),
+  ]);
+  const set = new Set((logs ?? []).map((l) => l.tipo));
+  if ((clientesHoy ?? 0) > 0) set.add("cliente_nuevo");
+  if ((partners ?? []).some((p) => p.created_at.slice(0, 10) === hoy)) set.add("partner_nuevo");
+  return set;
+}
 
 /** Plan de hoy: un puñado de tareas chicas y concretas, tildadas solas a partir de
  * lo que ya cargaste hoy (actividad_log + clientes) — sin checklist manual aparte. */
@@ -37,14 +51,7 @@ export default function PlanDeHoy() {
     } = await supabase.auth.getUser();
     if (!user) return;
     setUserId(user.id);
-    const [{ data: logs }, { count: clientesHoy }, { data: partners }] = await Promise.all([
-      supabase.from("actividad_log").select("tipo").eq("owner_id", user.id).eq("fecha", hoy),
-      supabase.from("clientes").select("id", { count: "exact", head: true }).eq("owner_id", user.id).eq("fecha", hoy),
-      supabase.from("profiles").select("created_at").eq("referred_by", user.id),
-    ]);
-    const set = new Set((logs ?? []).map((l) => l.tipo));
-    if ((clientesHoy ?? 0) > 0) set.add("cliente_nuevo");
-    if ((partners ?? []).some((p) => p.created_at.slice(0, 10) === hoy)) set.add("partner_nuevo");
+    const set = await cargarPlanHoy(supabase, user.id, hoy);
     setHechos(set);
   }
 
@@ -67,7 +74,7 @@ export default function PlanDeHoy() {
     const next = new Set(hechos);
     next.add(key);
     if (next.size === ITEMS.length) fireConfetti();
-    setHechos(next);
+    startTransition(() => setHechos(next));
     window.dispatchEvent(new Event(EVENTO_DESAFIO));
   }
 
@@ -80,25 +87,28 @@ export default function PlanDeHoy() {
         <span className="num text-[13px] font-semibold text-accent">{completadas}/{ITEMS.length} completadas</span>
       </div>
       <div className="flex flex-col gap-1.5">
-        {ITEMS.map((item) => {
+        {[...ITEMS].sort((x, y) => Number(hechos.has(x.key)) - Number(hechos.has(y.key))).map((item) => {
           const hecho = hechos.has(item.key);
           const esManual = !AUTO_KEYS.has(item.key);
           return (
-            <button
-              key={item.key}
-              type="button"
-              disabled={hecho || !esManual || cargando === item.key}
-              onClick={() => marcar(item.key)}
-              className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-[13px] transition ${
-                hecho
-                  ? "border-line bg-success-soft/40 text-ink-soft"
-                  : "border-line hover:bg-surface-2"
-              } ${esManual && !hecho ? "cursor-pointer" : "cursor-default"}`}
-            >
-              <input type="checkbox" checked={hecho} readOnly className="checkbox pointer-events-none flex-none" />
-              <span className="flex-none">{item.emoji}</span>
-              <span className={`flex-1 font-medium ${hecho ? "line-through" : ""}`}>{item.label}</span>
-            </button>
+            <ViewTransition key={item.key} name={`plan-${item.key}`} share="plan-item">
+              <button
+                type="button"
+                disabled={hecho || !esManual || cargando === item.key}
+                onClick={() => marcar(item.key)}
+                className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors ${
+                  hecho ? "border-line bg-success-soft/40 text-ink-soft" : "border-line hover:bg-surface-2"
+                } ${esManual && !hecho ? "cursor-pointer" : "cursor-default"}`}
+              >
+                <span className={`plan-check ${hecho ? "is-on" : ""}`} aria-hidden="true">
+                  <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
+                    <path d="M3.5 8.5l3 3 6-7" />
+                  </svg>
+                </span>
+                <span className="flex-none">{item.emoji}</span>
+                <span className={`plan-label flex-1 font-medium ${hecho ? "is-done" : ""}`}>{item.label}</span>
+              </button>
+            </ViewTransition>
           );
         })}
       </div>

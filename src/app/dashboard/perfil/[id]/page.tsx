@@ -10,6 +10,7 @@ import { altoCordillera, nivelEstilo, nivelForPuntos } from "@/lib/niveles";
 import { computeStreak, fmtDate, lastSeenLabel, longestStreakInWindow, monthLabel } from "@/lib/utils";
 import { actividadInfo } from "@/lib/actividades";
 import Avatar from "@/components/avatar";
+import TarjetaInclinable from "@/components/tarjeta-inclinable";
 import Badges, { BadgeDef, BADGE_ICONS, BADGE_LABELS } from "@/components/badges";
 import { PageSkeleton } from "@/components/skeleton";
 import { useOnlinePresence } from "@/components/online-presence";
@@ -160,7 +161,7 @@ export default function PerfilPublicoPage() {
         <ArrowLeft size={15} /> Volver
       </Link>
 
-      <div
+      <TarjetaInclinable
         className="firma mb-5 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]"
         style={{
           ["--firma-color" as string]: nivelEstilo(nivelForPuntos(puntos).actual)?.color ?? "var(--accent)",
@@ -273,7 +274,7 @@ export default function PerfilPublicoPage() {
             )}
           </div>
         </div>
-      </div>
+      </TarjetaInclinable>
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-2 text-[15px] font-semibold">

@@ -56,6 +56,7 @@ import DesafioSemanal from "@/components/desafio-semanal";
 import PulsoDiario from "@/components/pulso-diario";
 import DesafioRankings from "@/components/desafio-rankings";
 import PlanDeHoy from "@/components/plan-de-hoy";
+import AnillosHoy from "@/components/anillos-hoy";
 import MisionPersonalizada from "@/components/mision-personalizada";
 import DesgloseNivel from "@/components/desglose-nivel";
 import RankingGeneral from "@/components/ranking-general";
@@ -682,19 +683,28 @@ export default function ResumenPage() {
           <div className="mb-5 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
             <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
               <div className="flex items-center gap-3">
-                <button
-                  type="button"
-                  onClick={() => setRachaAbierta((v) => !v)}
-                  className="flex flex-none items-center gap-2.5 rounded-lg bg-accent-soft px-3 py-2 text-accent transition hover:opacity-80"
-                >
-                  <span className="text-[20px] leading-none">🔥</span>
-                  <span className="text-left">
-                    <span className="block text-[10px] font-semibold uppercase tracking-wide opacity-80">Racha</span>
-                    <span className="num block text-[18px] font-bold leading-none">
-                      {miRacha?.streak ?? 0} día{(miRacha?.streak ?? 0) === 1 ? "" : "s"}
-                    </span>
-                  </span>
-                </button>
+                {userId && (
+                  <AnillosHoy
+                    userId={userId}
+                    racha={miRacha?.streak ?? 0}
+                    siguienteHito={siguienteHitoRacha}
+                    abierto={rachaAbierta}
+                    onToggle={() => setRachaAbierta((v) => !v)}
+                    objetivo={
+                      metaPersonal?.objetivo_usd
+                        ? {
+                            pct: Math.min(100, (ingresoTotalMesUsd / metaPersonal.objetivo_usd) * 100),
+                            detalle: `US$${fmtMoney(ingresoTotalMesUsd)} de US$${fmtMoney(metaPersonal.objetivo_usd)}`,
+                          }
+                        : metaPersonal
+                          ? {
+                              pct: Math.min(100, (cargadosMes / metaPersonal.objetivo) * 100),
+                              detalle: `${cargadosMes} de ${metaPersonal.objetivo} afiliaciones`,
+                            }
+                          : null
+                    }
+                  />
+                )}
                 {prioridad.href && (
                   <Link href={prioridad.href} className="btn-primary flex-none sm:hidden">
                     {prioridad.cta} →
@@ -726,33 +736,6 @@ export default function ResumenPage() {
               </div>
             )}
           </div>
-
-          {metaPersonal?.objetivo_usd ? (
-            <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
-              <div className="mb-1.5 flex items-center justify-between">
-                <h3 className="text-[13px] font-semibold uppercase tracking-wide text-ink-faint">Objetivo del mes</h3>
-                <span className="num text-[13px] font-semibold text-accent">
-                  {Math.min(100, Math.round((ingresoTotalMesUsd / metaPersonal.objetivo_usd) * 100))}%
-                </span>
-              </div>
-              <ProgressBar pct={Math.min(100, Math.round((ingresoTotalMesUsd / metaPersonal.objetivo_usd) * 100))} />
-              <div className="mt-1.5 text-[12px] text-ink-soft">
-                US${fmtMoney(ingresoTotalMesUsd)} de US${fmtMoney(metaPersonal.objetivo_usd)}
-                {ingresoTotalMesUsd < metaPersonal.objetivo_usd &&
-                  ` — te faltan US$${fmtMoney(metaPersonal.objetivo_usd - ingresoTotalMesUsd)}`}
-              </div>
-            </div>
-          ) : (
-            userId && (
-              <Link
-                href="/dashboard/perfil?ir=meta"
-                className="mb-5 flex items-center justify-between rounded-xl border border-dashed border-line bg-surface px-4 py-3 text-[13px] text-ink-soft shadow-[var(--shadow)] hover:bg-surface-2"
-              >
-                <span>Todavía no te pusiste un objetivo en USD para este mes</span>
-                <span className="flex-none font-semibold text-accent">Definirlo →</span>
-              </Link>
-            )
-          )}
 
           <PlanDeHoy />
 

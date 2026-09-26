@@ -16,6 +16,7 @@ import ProgressBar from "@/components/progress-bar";
 import { getExistingPushSubscription, pushSupported, subscribeToPush, unsubscribeFromPush } from "@/lib/push";
 import { notifSoundEnabled, playNotifSound, setNotifSoundEnabled } from "@/lib/sound";
 import Avatar from "@/components/avatar";
+import TarjetaInclinable from "@/components/tarjeta-inclinable";
 import AvatarUpload from "@/components/avatar-upload";
 import CoverUpload from "@/components/cover-upload";
 import DesgloseNivel from "@/components/desglose-nivel";
@@ -397,7 +398,7 @@ export default function PerfilPage() {
       {tab === "publico" && (
       <>
       <DesgloseNivel userId={profile.id} />
-      <div
+      <TarjetaInclinable
         className="firma mb-5 overflow-hidden rounded-xl border border-line bg-surface shadow-[var(--shadow)]"
         style={{
           ["--firma-color" as string]: nivelEstilo(nivelForPuntos(puntos).actual)?.color ?? "var(--accent)",
@@ -583,7 +584,7 @@ export default function PerfilPage() {
           </div>
           </form>
         </div>
-      </div>
+      </TarjetaInclinable>
       </>
       )}
 

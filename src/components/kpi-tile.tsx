@@ -107,6 +107,12 @@ export default function KpiTile({
   recibo?: boolean;
 }) {
   const shown = useCountUp(value);
+  // Estilo Stripe/Mercury: el símbolo ($, US$) y la unidad (M, K, %) van más chicos y apagados
+  // para que el número protagonice.
+  const partes = shown.match(/^([^\d-]*)(-?[\d.,]+)(.*)$/);
+  const prefijo = partes?.[1] ?? "";
+  const cuerpo = partes ? partes[2] : shown;
+  const sufijo = partes?.[3] ?? "";
   const isCompact = shown !== String(value) && /[KM]$/.test(shown);
   const valueEl = isCompact ? (
     <div
@@ -119,13 +125,17 @@ export default function KpiTile({
         WebkitTextFillColor: "transparent",
       }}
     >
-      {shown}
+      {prefijo && <span className="kpi-afijo">{prefijo}</span>}
+      {cuerpo}
+      {sufijo && <span className="kpi-afijo">{sufijo}</span>}
     </div>
   ) : (
     // El degradé con background-clip:text no atraviesa los rodillos del odómetro (son
     // transforms anidados) — acá va color sólido en vez de degradé, mismo peso visual.
     <div className="num min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-display text-[26px] font-bold leading-none tracking-tight text-ink sm:text-[40px]">
-      <OdometerNumber text={shown} />
+      {prefijo && <span className="kpi-afijo">{prefijo}</span>}
+      <OdometerNumber text={partes ? cuerpo : shown} />
+      {sufijo && <span className="kpi-afijo">{sufijo}</span>}
     </div>
   );
   return (

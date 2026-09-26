@@ -37,6 +37,7 @@ export default function StreakCountdownBanner() {
   const [hora, setHora] = useState(new Date().getHours());
   const [restante, setRestante] = useState(horasYMinRestantes());
   const [ready, setReady] = useState(false);
+  const [expandido, setExpandido] = useState(false);
 
   useEffect(() => {
     let cancelado = false;
@@ -64,15 +65,42 @@ export default function StreakCountdownBanner() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  if (!ready || cargoHoy || streak === 0 || hora < HORA_DESDE) return null;
+  const visible = ready && !cargoHoy && streak > 0 && hora >= HORA_DESDE;
+
+  // Como la Dynamic Island: al aparecer se expande sola unos segundos y después se contrae a una píldora.
+  useEffect(() => {
+    if (!visible) return;
+    const abrir = setTimeout(() => setExpandido(true), 400);
+    const cerrar = setTimeout(() => setExpandido(false), 6500);
+    return () => {
+      clearTimeout(abrir);
+      clearTimeout(cerrar);
+    };
+  }, [visible]);
+
+  if (!visible) return null;
 
   return (
-    <div className="fixed inset-x-0 bottom-[calc(58px+env(safe-area-inset-bottom))] z-[54] md:bottom-0 flex items-center justify-center gap-2.5 border-t border-line bg-warn-soft px-4 py-2 text-[13px] font-semibold text-warn">
-      <RelojArena pct={pctTranscurrido()} />
-      <span>
-        Te quedan {restante.h}h {restante.m}min para no perder tu racha de {streak} día{streak === 1 ? "" : "s"} — cargá
-        algo hoy.
-      </span>
+    <div className="pointer-events-none fixed inset-x-0 bottom-[calc(66px+env(safe-area-inset-bottom))] z-[54] flex justify-center px-3 md:bottom-4">
+      <button
+        type="button"
+        onClick={() => setExpandido((v) => !v)}
+        aria-expanded={expandido}
+        className="pointer-events-auto flex items-center gap-2 overflow-hidden rounded-full border border-warn/40 bg-warn-soft px-3 py-2 text-[13px] font-semibold text-warn shadow-[var(--shadow-lift)] transition-[max-width] duration-500 ease-[cubic-bezier(0.16,1,0.3,1)]"
+        style={{ maxWidth: expandido ? "min(100%, 560px)" : "132px" }}
+      >
+        <RelojArena pct={pctTranscurrido()} />
+        {expandido ? (
+          <span className="text-left leading-snug">
+            Te quedan {restante.h}h {restante.m}min para no perder tu racha de {streak} día{streak === 1 ? "" : "s"} — cargá
+            algo hoy.
+          </span>
+        ) : (
+          <span className="num whitespace-nowrap">
+            {restante.h}h {restante.m}m
+          </span>
+        )}
+      </button>
     </div>
   );
 }
