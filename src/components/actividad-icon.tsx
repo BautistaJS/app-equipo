@@ -1,4 +1,4 @@
-import { Video, Clapperboard, Smartphone, MessageCircle, Flame, BookOpen, Dumbbell, type LucideIcon } from "lucide-react";
+import { Video, Clapperboard, Smartphone, MessageCircle, Send, Flame, BookOpen, Dumbbell, type LucideIcon } from "lucide-react";
 import type { ActividadKey } from "@/lib/actividades";
 
 const ICONOS: Record<ActividadKey, LucideIcon> = {
@@ -6,6 +6,7 @@ const ICONOS: Record<ActividadKey, LucideIcon> = {
   reel: Clapperboard,
   historias: Smartphone,
   testimonios: MessageCircle,
+  presentaciones: Send,
   seguimiento: Flame,
   estudio: BookOpen,
   gimnasio: Dumbbell,

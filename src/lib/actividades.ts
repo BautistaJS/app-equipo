@@ -3,6 +3,7 @@ export type ActividadKey =
   | "reel"
   | "historias"
   | "testimonios"
+  | "presentaciones"
   | "seguimiento"
   | "estudio"
   | "gimnasio";
@@ -14,6 +15,7 @@ export const ACTIVIDADES: { key: ActividadKey; label: string; corto: string; emo
   { key: "reel", label: "Subir un reel", corto: "Reels subidos", emoji: "🎬" },
   { key: "historias", label: "Subir historias/estados", corto: "Historias subidas", emoji: "📱" },
   { key: "testimonios", label: "Testimonios en grupos de WhatsApp", corto: "Testimonios", emoji: "💬" },
+  { key: "presentaciones", label: "Enviar presentaciones de negocio", corto: "Presentaciones enviadas", emoji: "📤" },
   { key: "seguimiento", label: "Seguimiento a un cliente", corto: "Seguimientos", emoji: "🔥" },
   { key: "estudio", label: "Estudiar al menos 30 minutos", corto: "Sesiones de estudio", emoji: "📚" },
   { key: "gimnasio", label: "Ir al gimnasio", corto: "Días de gimnasio", emoji: "🏋️" },

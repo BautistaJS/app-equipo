@@ -367,6 +367,7 @@ export type MisionTipo =
   | "seguimiento"
   | "estudio"
   | "gimnasio"
+  | "presentaciones"
   | "clientes_nuevos"
   | "calificados";
 
