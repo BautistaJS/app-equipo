@@ -33,6 +33,7 @@ import BottomNav from "@/components/bottom-nav";
 import SubmitFeedback from "@/components/submit-feedback";
 import { primeNotifSound } from "@/lib/sound";
 import Wordmark, { WordmarkIcon, WordmarkText } from "@/components/wordmark";
+import FondoParallax from "@/components/fondo-parallax";
 import {
   LayoutDashboard,
   Wallet,
@@ -324,6 +325,7 @@ export default function DashboardShell({
     <ToastProvider>
     <OnlinePresenceProvider userId={userId} nombre={nombre} avatarUrl={avatar}>
     <div className="min-h-screen">
+      <FondoParallax />
       {/* Filtro de rugosidad para .borde-trazo (bordes con textura de pincel) — se define una sola vez acá. */}
       <svg width="0" height="0" className="absolute" aria-hidden="true">
         <filter id="trazo-rugoso">

@@ -36,7 +36,7 @@ export default function Podio({ items, premios }: { items: Item[]; premios?: (st
           return (
             <div key={it.member_id} className="flex min-w-0 flex-1 flex-col items-center">
               <ProfileLink id={it.member_id} className="flex min-w-0 flex-col items-center gap-1">
-                <div className="relative">
+                <div className="relative tvos-relieve">
                   {primero && (
                     <span className="absolute -top-5 left-1/2 -translate-x-1/2 text-[22px] drop-shadow" aria-hidden="true">
                       👑
@@ -50,7 +50,7 @@ export default function Podio({ items, premios }: { items: Item[]; premios?: (st
                 <span className="mt-1 max-w-full truncate text-[13px] font-semibold">{it.nombre.split(" ")[0]}</span>
               </ProfileLink>
               <span className="num text-[13px] font-bold" style={{ color: "var(--gold)" }}>
-                ⭐ {it.puntos.toLocaleString("es-AR")}
+                ⭐ <span className="num-enfoca">{it.puntos.toLocaleString("es-AR")}</span>
               </span>
               {premios?.[pos] && (
                 <span className="mb-2 mt-1 max-w-full truncate rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold" title={premios[pos]!}>

@@ -31,29 +31,37 @@ export default function SectionCover({
 }) {
   const ref = useRef<HTMLDivElement>(null);
   const watermarkRef = useRef<SVGSVGElement>(null);
+  const miniRef = useRef<HTMLDivElement>(null);
   const [compacta, setCompacta] = useState(false);
   const miNivel = useMiNivel();
 
-  useEffect(() => {
-    const el = ref.current;
-    if (!el) return;
-    const obs = new IntersectionObserver(
-      ([e]) => setCompacta(!e.isIntersecting && e.boundingClientRect.top < 0),
-      { rootMargin: "-64px 0px 0px 0px" },
-    );
-    obs.observe(el);
-    return () => obs.disconnect();
-  }, []);
-
-  // Profundidad sutil: el ícono de fondo se mueve más lento que el resto al scrollear.
+  // Traspaso entre el título grande y la barra mini: en vez de un corte seco cuando
+  // el header sale de pantalla, los dos se desenfocan/cruzan en simultáneo con el scroll
+  // (como el header de apple.com) — el ícono de fondo sigue moviéndose más lento (parallax).
   useEffect(() => {
     const el = ref.current;
     const wm = watermarkRef.current;
-    if (!el || !wm) return;
+    const mini = miniRef.current;
+    if (!el) return;
+    const reduce = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
     function update() {
-      if (!el || !wm) return;
+      if (!el) return;
       const top = el.getBoundingClientRect().top;
-      wm.style.transform = `translateY(${top * -0.06}px)`;
+      if (wm) wm.style.transform = `translateY(${top * -0.06}px)`;
+      if (reduce) {
+        setCompacta(top < -64);
+        return;
+      }
+      const progress = Math.min(1, Math.max(0, -top / 90));
+      el.style.opacity = String(1 - progress);
+      el.style.filter = progress > 0.02 ? `blur(${(progress * 5).toFixed(1)}px)` : "";
+      if (mini) {
+        mini.style.opacity = String(progress);
+        mini.style.transform = progress > 0.02 ? "none" : "translateY(-110%)";
+        mini.style.filter = progress < 0.98 ? `blur(${((1 - progress) * 5).toFixed(1)}px)` : "";
+        mini.style.pointerEvents = progress > 0.5 ? "auto" : "none";
+      }
+      setCompacta(progress > 0.5);
     }
     update();
     window.addEventListener("scroll", update, { passive: true });
@@ -65,7 +73,7 @@ export default function SectionCover({
   return (
     <>
       <div className="section-mini-wrap" aria-hidden={!compacta}>
-        <div className={`section-mini ${compacta ? "is-on" : ""}`}>
+        <div ref={miniRef} className={`section-mini ${compacta ? "is-on" : ""}`}>
           <Icon size={16} strokeWidth={2.2} />
           <span className="truncate">{textoMini}</span>
         </div>

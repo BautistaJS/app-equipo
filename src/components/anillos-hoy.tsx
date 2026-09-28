@@ -94,13 +94,13 @@ export default function AnillosHoy({
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 flex-none rounded-full" style={{ background: COLORES.plan }} />
           <span className="text-ink-faint">Plan de hoy</span>
-          <span className="num font-semibold">{hechos}/{PLAN_ITEMS.length}</span>
+          <span className="num num-enfoca font-semibold">{hechos}/{PLAN_ITEMS.length}</span>
         </span>
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 flex-none rounded-full" style={{ background: COLORES.objetivo }} />
           <span className="text-ink-faint">Objetivo</span>
           {objetivo ? (
-            <span className="num font-semibold" title={objetivo.detalle}>{Math.round(objetivo.pct)}%</span>
+            <span className="num num-enfoca font-semibold" title={objetivo.detalle}>{Math.round(objetivo.pct)}%</span>
           ) : (
             <Link href="/dashboard/perfil?ir=meta" className="font-semibold text-accent">Definirlo →</Link>
           )}
@@ -108,7 +108,7 @@ export default function AnillosHoy({
         <span className="flex items-center gap-1.5">
           <span className="h-2 w-2 flex-none rounded-full" style={{ background: COLORES.racha }} />
           <span className="text-ink-faint">Racha</span>
-          <span className="num font-semibold">{racha} día{racha === 1 ? "" : "s"}</span>
+          <span className="num num-enfoca font-semibold">{racha} día{racha === 1 ? "" : "s"}</span>
         </span>
         {objetivo && <span className="text-[11px] text-ink-faint">{objetivo.detalle}</span>}
       </div>
