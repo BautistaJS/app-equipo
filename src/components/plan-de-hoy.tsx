@@ -5,6 +5,7 @@ import { createClient } from "@/lib/supabase/client";
 import { todayLocalISO } from "@/lib/utils";
 import { EVENTO_DESAFIO } from "@/components/desafio-semanal";
 import { fireConfetti } from "@/lib/confetti";
+import { vibrar } from "@/lib/haptics";
 import { useToast } from "@/components/toast-provider";
 
 const AUTO_KEYS = new Set(["cliente_nuevo", "partner_nuevo"]);
@@ -74,7 +75,12 @@ export default function PlanDeHoy() {
     }
     const next = new Set(hechos);
     next.add(key);
-    if (next.size === ITEMS.length) fireConfetti();
+    if (next.size === ITEMS.length) {
+      vibrar("exito");
+      fireConfetti();
+    } else {
+      vibrar("toque");
+    }
     startTransition(() => setHechos(next));
     window.dispatchEvent(new Event(EVENTO_DESAFIO));
   }

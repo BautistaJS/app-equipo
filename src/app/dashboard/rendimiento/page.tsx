@@ -251,7 +251,7 @@ export default function RendimientoAnualPage() {
         <PageSkeleton />
       ) : (
         <>
-          <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+          <div className="glow-card mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
             <h3 className="mb-3 text-[15px] font-semibold">
               Resultados generales <span className="font-normal text-ink-faint">— todos los años</span>
             </h3>
@@ -280,14 +280,14 @@ export default function RendimientoAnualPage() {
             />
           </KpiCarousel>
 
-          <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+          <div className="glow-card mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
             <h3 className="mb-3 text-[15px] font-semibold">Progreso del ingreso por mes</h3>
             <p className="mb-3 -mt-2 text-[12px] text-ink-soft">Los gastos se ven en el detalle de abajo, en &ldquo;División por mes&rdquo;.</p>
             <TradingLineChart data={chartData} />
           </div>
 
           {fechasAnio.length > 0 && (
-            <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+            <div className="glow-card mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
               <h3 className="mb-3 text-[15px] font-semibold">Actividad — {year} de un vistazo</h3>
               <ActivityHeatmap
                 dates={fechasAnio}
@@ -299,7 +299,7 @@ export default function RendimientoAnualPage() {
             </div>
           )}
 
-          <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+          <div className="glow-card rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
             <div className="border-b border-line p-[18px]">
               <h3 className="text-[15px] font-semibold">División por mes — {year}</h3>
               <div className="mt-0.5 text-[12px] text-ink-soft">

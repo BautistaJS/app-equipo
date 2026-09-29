@@ -915,7 +915,10 @@ export default function FinanzasPage() {
                       <Td className="num" style={{ color: "var(--danger)" }}>
                         ${fmtMoney(r.gasto)}
                       </Td>
-                      <Td className="num" style={{ color: r.saldo >= 0 ? "var(--success)" : "var(--danger)" }}>
+                      <Td
+                        className={`num ${r.saldo < 0 ? "num-negativo" : ""}`}
+                        style={{ color: r.saldo >= 0 ? "var(--success)" : "var(--danger)" }}
+                      >
                         ${fmtMoney(r.saldo)}
                       </Td>
                     </tr>
@@ -939,7 +942,10 @@ export default function FinanzasPage() {
                   <div className="mt-1 text-[12px]">
                     <span style={{ color: "var(--danger)" }}>Gastos ${fmtMoney(r.gasto)}</span>
                     {" · "}
-                    <span style={{ color: r.saldo >= 0 ? "var(--success)" : "var(--danger)" }}>
+                    <span
+                      className={r.saldo < 0 ? "num-negativo" : ""}
+                      style={{ color: r.saldo >= 0 ? "var(--success)" : "var(--danger)" }}
+                    >
                       Saldo ${fmtMoney(r.saldo)}
                     </span>
                   </div>
@@ -1403,7 +1409,13 @@ function FragmentDia({
           <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-0.5">
             <span className="text-[12px] font-semibold text-ink">{fmtDate(g.fecha)}</span>
             <span className="text-[11px] text-ink-faint">
-              Ese día: ${fmtMoney(g.totalDia)} · Acumulado: ${fmtMoney(g.acumulado)}
+              Ese día: ${fmtMoney(g.totalDia)} ·{" "}
+              <span
+                className={g.acumulado < 0 ? "num-negativo" : ""}
+                style={g.acumulado < 0 ? { color: "var(--danger)" } : undefined}
+              >
+                Acumulado: ${fmtMoney(g.acumulado)}
+              </span>
             </span>
           </div>
         </td>

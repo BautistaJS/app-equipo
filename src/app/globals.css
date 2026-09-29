@@ -228,6 +228,77 @@ body {
   }
 }
 
+/* Luz ambiental que sigue el cursor (ver CardGlowTracker) — a diferencia de
+   .tarjeta-inclinable (perfil), esta NO inclina la tarjeta, solo ilumina donde
+   está el mouse. --gx/--gy los pone el tracker global en JS. */
+.glow-card {
+  position: relative;
+  overflow: hidden;
+}
+.glow-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  background: radial-gradient(320px circle at var(--gx, 50%) var(--gy, 50%), color-mix(in srgb, var(--accent) 13%, transparent), transparent 65%);
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+.glow-card:hover::before {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce), (pointer: coarse) {
+  .glow-card::before {
+    display: none;
+  }
+}
+
+/* Un número que pasa a negativo "respira" una vez al aparecer (no en loop, para no
+   ser alarmante) — le da peso al dato sin ser solo texto rojo estático. */
+@keyframes num-respira {
+  0% {
+    opacity: 1;
+  }
+  30% {
+    opacity: 0.35;
+  }
+  100% {
+    opacity: 1;
+  }
+}
+.num-negativo {
+  animation: num-respira 1.1s ease-in-out 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .num-negativo {
+    animation: none;
+  }
+}
+
+/* Relleno de barra de progreso (ver ProgressBar) — mientras no está completa, el
+   degradé "fluye" hacia adelante en vez de quedar estático, como si avanzara solo
+   hacia la meta (Duolingo/Headspace). Al llegar a 100% se queda quieto. */
+.barra-progreso-fill {
+  background: linear-gradient(90deg, var(--accent) 0%, color-mix(in srgb, var(--accent) 70%, #fff) 50%, var(--accent) 100%);
+}
+.barra-progreso-liquida {
+  background-size: 220% 100%;
+  animation: barra-fluir 2.2s linear infinite;
+}
+@keyframes barra-fluir {
+  from {
+    background-position: 0% 0;
+  }
+  to {
+    background-position: -220% 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .barra-progreso-liquida {
+    animation: none;
+  }
+}
+
 /* Colores de acento por sección — se pisan localmente, todo lo que ya usa
    var(--accent)/var(--accent-soft)/var(--accent-ink) (tiles, botones,
    bordes) los hereda automáticamente sin tocar esos componentes. */

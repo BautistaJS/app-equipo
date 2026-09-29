@@ -434,7 +434,7 @@ export default function EquipoPage() {
               </button>
             </div>
           ) : (
-          <div className="card-accent-top mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+          <div className="glow-card card-accent-top mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
             <div className="flex flex-wrap items-center justify-between gap-2 border-b border-line p-[18px]">
               <div>
                 <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
@@ -578,7 +578,7 @@ export default function EquipoPage() {
           {tab === "actividad" && (
           <>
           {todos.length > 0 && (
-            <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+            <div className="glow-card mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
                 <h3 className="text-[15px] font-semibold">Estado del equipo</h3>
                 <div className="mt-0.5 text-[12px] text-ink-soft">Quién está conectado ahora y cuándo se conectó cada uno por última vez</div>
@@ -630,7 +630,7 @@ export default function EquipoPage() {
           )}
 
           {metasPersonales.length > 0 && (
-            <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+            <div className="glow-card mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
                 <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
                   <Target size={16} strokeWidth={2} /> Metas personales del equipo
@@ -671,7 +671,7 @@ export default function EquipoPage() {
           {tab === "red" && (
           <>
           {me && (
-            <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+            <div className="glow-card mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
               <h3 className="mb-3 text-[15px] font-semibold">Árbol del equipo</h3>
               <TeamTree rootId={me.id} rootNombre={me.nombre} rootAvatar={me.avatar_url} rows={rows} avatars={avatars} />
             </div>
@@ -682,7 +682,7 @@ export default function EquipoPage() {
           {tab === "actividad" && (
           <>
           {mejorasSemana.length > 0 && (
-            <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+            <div className="glow-card mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
                 <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
                   <TrendingUp size={16} strokeWidth={2} /> Quién mejoró más esta semana
@@ -731,7 +731,7 @@ export default function EquipoPage() {
           {tab === "red" && (
           <>
           <div>
-            <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+            <div className="glow-card rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
               <div className="border-b border-line p-[18px]">
                 <h3 className="text-[15px] font-semibold">Comisión por nivel</h3>
               </div>
@@ -761,7 +761,7 @@ export default function EquipoPage() {
             </div>
           </div>
 
-          <div className="mt-4 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+          <div className="glow-card mt-4 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
             <div className="border-b border-line p-[18px]">
               <h3 className="text-[15px] font-semibold">Miembros del equipo</h3>
               <div className="mt-0.5 text-[12px] text-ink-soft">
@@ -814,7 +814,7 @@ export default function EquipoPage() {
           )}
 
           {tab === "clientes" && (
-          <div className="mt-4 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+          <div className="glow-card mt-4 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
             <div className="border-b border-line p-[18px]">
               <h3 className="text-[15px] font-semibold">Clientes del equipo — vista jerárquica</h3>
               <div className="mt-0.5 text-[12px] text-ink-soft">

@@ -202,6 +202,7 @@ export const CATEGORIAS_GASTO = [
   "Apps / Suscripciones",
   "Servicios",
   "Transporte",
+  "Lavar ropa",
   "Loreley",
   "Otros",
 ];
