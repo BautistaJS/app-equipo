@@ -98,8 +98,26 @@ function NavLinks({
     return () => cancelAnimationFrame(t);
   }, []);
 
+  // Magnetismo estilo Dock de macOS: el ítem bajo el cursor (y sus vecinos, con menos
+  // fuerza) se agranda levemente. Solo mouse — en touch no hay hover continuo.
+  function onMouseMove(e: React.MouseEvent) {
+    if (window.matchMedia?.("(pointer: coarse), (prefers-reduced-motion: reduce)").matches) return;
+    for (const el of Object.values(linkRefs.current)) {
+      if (!el) continue;
+      const r = el.getBoundingClientRect();
+      const dist = Math.abs(e.clientY - (r.top + r.height / 2));
+      const escala = 1 + Math.max(0, 1 - dist / 65) * 0.12;
+      el.style.transform = `scale(${escala.toFixed(3)})`;
+    }
+  }
+  function onMouseLeaveNav() {
+    for (const el of Object.values(linkRefs.current)) {
+      if (el) el.style.transform = "";
+    }
+  }
+
   return (
-    <nav ref={navRef} className="relative flex flex-col gap-0.5">
+    <nav ref={navRef} onMouseMove={onMouseMove} onMouseLeave={onMouseLeaveNav} className="relative flex flex-col gap-0.5">
       {pill && (
         <span
           aria-hidden="true"
@@ -121,7 +139,7 @@ function NavLinks({
             href={item.href}
             onClick={() => onNavigate?.(item.href)}
             title={iconOnly ? item.label : undefined}
-            className={`relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors ${
+            className={`nav-link-magnet relative flex items-center gap-2.5 rounded-lg px-2.5 py-2 text-[13px] font-medium transition-colors ${
               iconOnly ? "justify-center px-0" : ""
             } ${
               active
@@ -259,6 +277,24 @@ export default function DashboardShell({
     };
     if (unreadCount > 0) nav.setAppBadge?.(unreadCount).catch(() => {});
     else nav.clearAppBadge?.().catch(() => {});
+  }, [notifs]);
+
+  // Contador de no leídas en el título de la pestaña (como Gmail/Slack) — solo
+  // mientras la pestaña perdió el foco, para traer a la gente de vuelta sin sonido.
+  useEffect(() => {
+    const tituloBase = document.title.replace(/^\(\d+\)\s*/, "");
+    function actualizar() {
+      const unreadCount = notifs.filter((n) => !n.leido).length;
+      document.title = document.hasFocus() || unreadCount === 0 ? tituloBase : `(${unreadCount}) ${tituloBase}`;
+    }
+    actualizar();
+    window.addEventListener("focus", actualizar);
+    window.addEventListener("blur", actualizar);
+    return () => {
+      window.removeEventListener("focus", actualizar);
+      window.removeEventListener("blur", actualizar);
+      document.title = tituloBase;
+    };
   }, [notifs]);
 
   useEffect(() => {

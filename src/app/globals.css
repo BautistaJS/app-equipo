@@ -620,6 +620,24 @@ body {
   animation: scale-out var(--dur-fast) ease both;
 }
 
+/* Mazo de cartas de toasts (ver ToastProvider): cuando el de adelante se cierra,
+   los de atrás "suben" con resorte a su nuevo lugar en la pila. */
+.toast-stack {
+  transition: transform 0.3s var(--ease-spring), opacity 0.3s ease;
+}
+@media (prefers-reduced-motion: reduce) {
+  .toast-stack {
+    transition: none;
+  }
+}
+
+/* Ítems del sidebar (ver NavLinks): transform-origin a la izquierda para que el
+   agrandado tipo Dock "crezca" desde el borde fijo del riel, no desde el centro. */
+.nav-link-magnet {
+  transform-origin: left center;
+  transition: transform 0.15s ease-out;
+}
+
 /* Salida: los paneles se cierran con el mismo lenguaje que entran (más rápido). */
 .modal-backdrop[data-closing] {
   animation: fade-out var(--dur-fast) ease both;
