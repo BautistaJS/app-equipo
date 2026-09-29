@@ -9,6 +9,7 @@ import { fmtDate } from "@/lib/utils";
 import { Bell } from "lucide-react";
 import Tooltip from "@/components/tooltip";
 import { agruparNotificaciones, destinoNotificacion, enPestana, type PestanaNotif } from "@/lib/notif-destino";
+import ScrollEdgeBlur from "@/components/scroll-edge-blur";
 
 /** Agenda tipo Google Calendar / Calendario de la app: agrupa por Hoy / Ayer /
  * Esta semana / Antes, para distinguir lo nuevo de lo viejo de un vistazo. */
@@ -45,6 +46,7 @@ export default function NotificationBell({
   const [activating, setActivating] = useState(false);
   const [pestana, setPestana] = useState<PestanaNotif>("todas");
   const rootRef = useRef<HTMLDivElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     setPermission(pushSupported() ? Notification.permission : "unsupported");
@@ -141,7 +143,8 @@ export default function NotificationBell({
             </div>
           )}
 
-          <div className="max-h-[360px] overflow-y-auto">
+          <div ref={scrollRef} className="max-h-[360px] overflow-y-auto">
+            <ScrollEdgeBlur targetRef={scrollRef} />
             {items.length === 0 ? (
               <p className="p-4 text-center text-[13px] text-ink-faint">Sin notificaciones.</p>
             ) : (

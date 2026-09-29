@@ -30,6 +30,7 @@ export default function BrandSplash() {
 
   return (
     <div className={`brand-splash ${leaving ? "brand-splash-out" : ""}`} aria-hidden>
+      <div className="grano-cine" />
       <div className="brand-splash-mark">
         <div className="brand-splash-draw">
           <span className="brand-splash-glyph" />

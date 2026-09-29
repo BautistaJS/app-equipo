@@ -1,7 +1,8 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
+import ScrollEdgeBlur from "@/components/scroll-edge-blur";
 
 /**
  * Se dibuja en document.body (portal): si una página tiene un ancestro con
@@ -22,6 +23,7 @@ export default function Modal({
   children: React.ReactNode;
 }) {
   const [visible, setVisible] = useState(open);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     if (open) {
@@ -46,7 +48,10 @@ export default function Modal({
     >
       <div className="modal-panel flex max-h-[88dvh] w-full max-w-[420px] flex-col rounded-2xl border border-line bg-surface p-6 shadow-[var(--shadow-lift)]">
         <h3 className="flex-none font-display text-[18px] font-semibold">{title}</h3>
-        <div className="mt-4 overflow-y-auto">{children}</div>
+        <div ref={scrollRef} className="mt-4 overflow-y-auto">
+          <ScrollEdgeBlur targetRef={scrollRef} />
+          {children}
+        </div>
       </div>
     </div>,
     document.body,

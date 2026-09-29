@@ -86,6 +86,7 @@ export default function SectionCover({
           style={{ ["--firma-alto" as string]: altoCordillera(miNivel) }}
         >
         <Icon ref={watermarkRef} aria-hidden="true" className="section-cover-watermark" strokeWidth={1.5} />
+        <div className="grano-cine" aria-hidden="true" />
         <div className="relative flex flex-wrap items-center justify-between gap-x-4 gap-y-3">
           <div className="flex min-w-0 items-center gap-3.5">
             <span className="section-cover-badge">

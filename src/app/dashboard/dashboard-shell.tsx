@@ -29,6 +29,7 @@ import HitosWatcher from "@/components/hitos-watcher";
 import LogroGrande from "@/components/logro-grande";
 import TutorialPopup from "@/components/tutorial-popup";
 import NavProgress from "@/components/nav-progress";
+import PageSweep from "@/components/page-sweep";
 import BottomNav from "@/components/bottom-nav";
 import SubmitFeedback from "@/components/submit-feedback";
 import { primeNotifSound } from "@/lib/sound";
@@ -488,6 +489,7 @@ export default function DashboardShell({
       <CelebrationToast />
       <StreakCountdownBanner />
       <NavProgress />
+      <PageSweep />
       <PullToRefresh />
       <NivelUpWatcher userId={userId} />
       <HitosWatcher userId={userId} nombre={nombre} />

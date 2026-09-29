@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import type { Cliente, Profile } from "@/lib/database.types";
 import Avatar from "@/components/avatar";
+import ScrollEdgeBlur from "@/components/scroll-edge-blur";
 
 type Item = {
   id: string;
@@ -43,6 +44,7 @@ export default function GlobalSearch() {
   const [active, setActive] = useState(0);
   const [temaOscuro, setTemaOscuro] = useState(false);
   const inputRef = useRef<HTMLInputElement>(null);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     function onKeydown(e: KeyboardEvent) {
@@ -214,7 +216,8 @@ export default function GlobalSearch() {
           placeholder="Buscar o hacer algo: cliente, sección, acción…"
           className="w-full border-b border-line bg-transparent px-4 py-3.5 text-[15px] outline-none"
         />
-        <div className="max-h-[340px] overflow-y-auto p-1.5">
+        <div ref={scrollRef} className="max-h-[340px] overflow-y-auto p-1.5">
+          <ScrollEdgeBlur targetRef={scrollRef} />
           {results.length === 0 ? (
             <p className="p-4 text-center text-[13px] text-ink-faint">Sin resultados.</p>
           ) : (

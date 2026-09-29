@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { EventoEquipo, EventoReaccion } from "@/lib/database.types";
 import EmptyState from "@/components/empty-state";
 import { aplaudirA } from "@/lib/celebrations";
+import ScrollEdgeBlur from "@/components/scroll-edge-blur";
 
 const TIPO_ICON: Record<EventoEquipo["tipo"], string> = {
   cliente_nuevo: "🎉",
@@ -31,6 +32,7 @@ export default function TeamFeed({ meId }: { meId: string }) {
   const [eventos, setEventos] = useState<EventoEquipo[]>([]);
   const [reacciones, setReacciones] = useState<EventoReaccion[]>([]);
   const [loading, setLoading] = useState(true);
+  const scrollRef = useRef<HTMLDivElement>(null);
 
   async function load() {
     const [{ data: ev }, { data: reacc }] = await Promise.all([
@@ -80,12 +82,13 @@ export default function TeamFeed({ meId }: { meId: string }) {
           Clientes nuevos, calificados, subidas de nivel, récords de racha e insignias — aplaudí al que quieras y le llega el aviso
         </div>
       </div>
-      <div className="max-h-[380px] overflow-y-auto">
+      <div ref={scrollRef} className="max-h-[380px] overflow-y-auto">
+        <ScrollEdgeBlur targetRef={scrollRef} />
         {eventos.length === 0 ? (
           <EmptyState variant="inbox" title="Todavía no hay logros para mostrar" />
         ) : (
-          eventos.map((ev) => (
-            <div key={ev.id} className="flex items-start gap-2.5 border-t border-line p-[18px] first:border-t-0">
+          eventos.map((ev, i) => (
+            <div key={ev.id} className={`flex items-start gap-2.5 p-[18px] ${i === 0 ? "" : "border-t border-line"}`}>
               <span className="text-[18px]">{TIPO_ICON[ev.tipo]}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">

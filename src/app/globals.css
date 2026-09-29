@@ -139,6 +139,95 @@ body {
   background: radial-gradient(color-mix(in srgb, var(--ink) 7%, transparent) 1px, transparent 1.3px) 0 0 / 24px 24px;
 }
 
+/* Blur en el borde superior de listas con scroll (ver ScrollEdgeBlur) — sticky con
+   altura 0 y un margen negativo para "flotar" sobre el contenido sin ocupar espacio
+   propio; solo se hace visible cuando el contenedor ya está scrolleado. */
+.scroll-edge-blur {
+  position: sticky;
+  top: 0;
+  z-index: 5;
+  height: 22px;
+  margin-bottom: -22px;
+  pointer-events: none;
+  backdrop-filter: blur(5px);
+  -webkit-backdrop-filter: blur(5px);
+  mask-image: linear-gradient(to bottom, black, transparent);
+  -webkit-mask-image: linear-gradient(to bottom, black, transparent);
+  opacity: 0;
+  transition: opacity 0.2s ease;
+}
+.scroll-edge-blur.is-visible {
+  opacity: 1;
+}
+@media (prefers-reduced-motion: reduce) {
+  .scroll-edge-blur {
+    transition: none;
+  }
+}
+
+/* Barrido de color al navegar entre secciones (ver PageSweep) — cruza la pantalla
+   antes de mostrar el contenido nuevo, en vez de un corte seco. */
+.page-sweep {
+  position: fixed;
+  inset: 0;
+  z-index: 90;
+  pointer-events: none;
+}
+.page-sweep-in {
+  animation: pageSweepIn 190ms var(--ease-out) forwards;
+  transform-origin: left;
+}
+.page-sweep-out {
+  animation: pageSweepOut 190ms var(--ease-out) forwards;
+  transform-origin: right;
+}
+@keyframes pageSweepIn {
+  from {
+    transform: scaleX(0);
+  }
+  to {
+    transform: scaleX(1);
+  }
+}
+@keyframes pageSweepOut {
+  from {
+    transform: scaleX(1);
+  }
+  to {
+    transform: scaleX(0);
+  }
+}
+
+/* Grano de película muy sutil para momentos "hero" (portada de sección, splash) —
+   estilo Headspace/Calm: textura animada, no un gradiente perfectamente liso.
+   Va como hijo absoluto de un contenedor con position:relative, NUNCA como
+   pseudo-elemento — .section-cover y .firma ya se pelean por ::before/::after. */
+.grano-cine {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='90' height='90'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/%3E%3CfeColorMatrix type='matrix' values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 0.4 0'/%3E%3C/filter%3E%3Crect width='100%25' height='100%25' filter='url(%23g)'/%3E%3C/svg%3E");
+  opacity: 0.05;
+  mix-blend-mode: overlay;
+  animation: granoMover 0.5s steps(2) infinite;
+}
+@keyframes granoMover {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(-1.5%, 1%);
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .grano-cine {
+    animation: none;
+  }
+}
+
 /* Colores de acento por sección — se pisan localmente, todo lo que ya usa
    var(--accent)/var(--accent-soft)/var(--accent-ink) (tiles, botones,
    bordes) los hereda automáticamente sin tocar esos componentes. */
@@ -176,6 +265,8 @@ body {
 /* Movimiento: una sola familia de curvas y tiempos para toda la app. */
 :root {
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  /* Con leve rebote — para que un botón "vuelva" con resorte en vez de solo desacelerar. */
+  --ease-spring: cubic-bezier(0.34, 1.56, 0.64, 1);
   --dur-fast: 0.15s;
   --dur-base: 0.25s;
   --dur-slow: 0.4s;
@@ -561,11 +652,13 @@ tr,
 
 /* Mini "zoom" al clickear cualquier botón, aunque no use .btn-primary/.btn-ghost/
    .icon-btn (pestañas de filtro, toggles, etc.) — esas clases ya tienen su propio
-   :active más específico, así que esto solo completa lo que falta. */
+   :active más específico, así que esto solo completa lo que falta. Baja rápido
+   (feedback táctil inmediato) y vuelve con resorte, como un botón físico de iOS. */
 button:not(:disabled) {
-  transition: transform 0.12s ease;
+  transition: transform 0.3s var(--ease-spring);
 }
 button:not(:disabled):active {
+  transition: transform 0.08s ease-out;
   transform: scale(var(--press));
 }
 
@@ -586,7 +679,10 @@ button:not(:disabled):active {
   button {
     transition: none;
   }
-  button:active {
+  button:active,
+  .btn-primary:active,
+  .btn-ghost:active,
+  .icon-btn:active {
     transform: none;
   }
 }
@@ -629,12 +725,13 @@ button:not(:disabled):active {
     font-weight: 600;
     transition:
       filter 0.12s ease,
-      transform 0.12s ease;
+      transform 0.3s var(--ease-spring);
   }
   .btn-primary:hover {
     filter: brightness(1.06);
   }
   .btn-primary:active {
+    transition: transform 0.08s ease-out;
     transform: scale(var(--press));
   }
   .btn-ghost {
@@ -645,12 +742,14 @@ button:not(:disabled):active {
     padding: 0.5625rem 1rem;
     font-size: 0.8125rem;
     font-weight: 600;
+    transition: transform 0.3s var(--ease-spring);
   }
   .btn-ghost:hover {
     background: var(--surface-2);
     color: var(--ink);
   }
   .btn-ghost:active {
+    transition: transform 0.08s ease-out;
     transform: scale(var(--press));
   }
   .icon-btn {
@@ -665,13 +764,14 @@ button:not(:disabled):active {
     transition:
       background-color 0.15s ease,
       color 0.15s ease,
-      transform 0.12s ease;
+      transform 0.3s var(--ease-spring);
   }
   .icon-btn:hover {
     background: var(--surface-2);
     color: var(--ink);
   }
   .icon-btn:active {
+    transition: transform 0.08s ease-out;
     transform: scale(var(--press));
   }
 }
