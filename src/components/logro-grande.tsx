@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import { usePathname } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
-import { onCalificadoCelebration, onCelebration } from "@/lib/celebrations";
+import { onCalificadoCelebration, onCelebration, onPuntosRegaloCelebration } from "@/lib/celebrations";
 import { fireConfetti } from "@/lib/confetti";
 import { playCalificado, playNotifSound } from "@/lib/sound";
 import { vibrar } from "@/lib/haptics";
@@ -36,6 +36,19 @@ export default function LogroGrande({ userId }: { userId: string }) {
         vibrar("logro");
         playCalificado();
         fireConfetti(3200);
+      }),
+      onPuntosRegaloCelebration(({ puntos, mensaje, ownerId }) => {
+        if (ownerId !== userId || puntos <= 0) return;
+        setLogro({
+          emoji: "🎁",
+          titulo: "¡Te regalaron puntos!",
+          cuerpo: mensaje || "Un admin te dio puntos para el ranking.",
+          puntos,
+          dorado: true,
+        });
+        vibrar("logro");
+        playCalificado();
+        fireConfetti(2600);
       }),
     ];
     return () => offs.forEach((off) => off());

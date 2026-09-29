@@ -234,6 +234,30 @@ export async function celebrarAporteMeta(
   }
 }
 
+/** Cartel en vivo para quien recibe puntos de regalo de un admin — privado (no se
+ * loguea en el feed público del equipo, a diferencia de cliente nuevo/calificado). */
+export async function celebrarPuntosRegalo(destinoId: string, puntos: number, mensaje: string) {
+  try {
+    const { channel, readyPromise } = ensureSendChannel();
+    await readyPromise;
+    await channel.send({ type: "broadcast", event: "puntos_regalo", payload: { puntos, mensaje, ownerId: destinoId } });
+  } catch {
+    // Si falla el cartel en vivo, el push privado que ya se mandó alcanza igual.
+  }
+}
+
+export function onPuntosRegaloCelebration(cb: (payload: { puntos: number; mensaje: string; ownerId: string | null }) => void) {
+  const supabase = createClient();
+  const ch = supabase.channel(TOPIC);
+  ch.on("broadcast", { event: "puntos_regalo" }, ({ payload }) => {
+    cb(payload as { puntos: number; mensaje: string; ownerId: string | null });
+  });
+  ch.subscribe();
+  return () => {
+    supabase.removeChannel(ch);
+  };
+}
+
 export function onNivelCelebration(
   cb: (payload: { ownerNombre: string; nivelNombre: string; nivelIcon: string; ownerId: string | null }) => void,
 ) {

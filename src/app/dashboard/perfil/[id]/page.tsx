@@ -15,6 +15,7 @@ import Badges, { BadgeDef, BADGE_ICONS, BADGE_LABELS } from "@/components/badges
 import { PageSkeleton } from "@/components/skeleton";
 import { useOnlinePresence } from "@/components/online-presence";
 import { useToast } from "@/components/toast-provider";
+import { celebrarPuntosRegalo } from "@/lib/celebrations";
 import { ArrowLeft, Pencil } from "lucide-react";
 
 const EVENTO_ICON: Partial<Record<EventoEquipo["tipo"], string>> = {
@@ -151,6 +152,7 @@ export default function PerfilPublicoPage() {
       }),
     }).catch(() => null);
     if (!avisar?.ok) notify("Los puntos se dieron, pero no pudimos enviar el aviso.", "info");
+    if (puntos > 0) celebrarPuntosRegalo(profile.id, puntos, mensaje);
     notify(`${puntos > 0 ? "+" : ""}${puntos} puntos para ${profile.nombre} ⭐`);
     setPtsForm({ puntos: "", mensaje: "" });
     load();
