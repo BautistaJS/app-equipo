@@ -225,7 +225,7 @@ export default function PerfilPublicoPage() {
             <div className="relative -mt-12 flex-none rounded-full ring-4 ring-surface">
               <Avatar nombre={profile.nombre} url={profile.avatar_url} size={72} userId={profile.id} blurUp />
               {isOnline && (
-                <span className="absolute bottom-1 right-1 h-3.5 w-3.5 rounded-full border-2 border-surface bg-success" />
+                <span className="punto-en-linea absolute bottom-1 right-1 h-3.5 w-3.5 rounded-full border-2 border-surface bg-success" />
               )}
             </div>
             {esUnoMismo && (
@@ -245,7 +245,7 @@ export default function PerfilPublicoPage() {
           </div>
 
           <div className={`mt-0.5 flex items-center gap-1.5 text-[12px] font-semibold ${isOnline ? "text-success" : "text-ink-faint"}`}>
-            <span className={`h-1.5 w-1.5 rounded-full ${isOnline ? "bg-success" : "bg-ink-faint"}`} />
+            <span className={`h-1.5 w-1.5 rounded-full ${isOnline ? "punto-en-linea bg-success" : "bg-ink-faint"}`} />
             {isOnline ? "En línea ahora" : lastSeenLabel(profile.last_seen)}
           </div>
 

@@ -595,7 +595,7 @@ export default function EquipoPage() {
                         <span className="relative flex-none">
                           <Avatar nombre={p.nombre} url={p.avatar_url} size={26} frame={frame} />
                           {isOnline && (
-                            <span className="absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-success" />
+                            <span className="punto-en-linea absolute -bottom-0.5 -right-0.5 h-2.5 w-2.5 rounded-full border-2 border-surface bg-success" />
                           )}
                         </span>
                         <span className="min-w-0 flex-1">

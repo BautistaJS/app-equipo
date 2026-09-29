@@ -299,6 +299,59 @@ body {
   }
 }
 
+/* Punto "en línea" con anillo que pulsa (Slack/Discord) — un solo span con
+   ::after en vez de duplicar el patrón de 2 spans en cada lugar que lo usa. */
+.punto-en-linea {
+  position: relative;
+  display: inline-block;
+}
+.punto-en-linea::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: 999px;
+  background: var(--success);
+  animation: punto-pulso 1.8s ease-out infinite;
+}
+@keyframes punto-pulso {
+  from {
+    transform: scale(1);
+    opacity: 0.55;
+  }
+  to {
+    transform: scale(2.4);
+    opacity: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .punto-en-linea::after {
+    display: none;
+  }
+}
+
+/* Brillo que barre una insignia desbloqueada al aparecer en la galería (una sola
+   vez, no en loop — el tile necesita overflow:hidden para recortar la franja). */
+.badge-brillo::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: linear-gradient(115deg, transparent 40%, color-mix(in srgb, var(--accent) 55%, #fff) 50%, transparent 60%);
+  transform: translateX(-150%);
+  animation: badge-shine 1.1s ease-out 1;
+  pointer-events: none;
+}
+@keyframes badge-shine {
+  to {
+    transform: translateX(150%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .badge-brillo::after {
+    animation: none;
+    display: none;
+  }
+}
+
 /* Colores de acento por sección — se pisan localmente, todo lo que ya usa
    var(--accent)/var(--accent-soft)/var(--accent-ink) (tiles, botones,
    bordes) los hereda automáticamente sin tocar esos componentes. */
