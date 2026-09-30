@@ -127,6 +127,9 @@ export default function LogroGrande({ userId }: { userId: string }) {
       role="dialog"
       aria-label={logro.titulo}
     >
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <span className="page-sweep-glow" style={{ animationDuration: "900ms" }} />
+      </div>
       <div className="nivel-up-card flex w-full max-w-[380px] flex-col items-center text-center text-white">
         <div className="mb-4 text-[96px] leading-none">{logro.emoji}</div>
         <h2 className="font-display text-[32px] font-bold leading-tight" style={{ color }}>

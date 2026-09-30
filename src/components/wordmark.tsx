@@ -1,3 +1,7 @@
+"use client";
+
+import { useEffect, useState } from "react";
+
 /** Lockup de marca: ícono + "NEXT LEVEL" con el mismo tamaño/trazo/tracking en
  * todos los lugares donde aparece (antes cada pantalla tenía su propia mezcla
  * suelta de ícono + <h1> con tipografía distinta). */
@@ -28,9 +32,19 @@ const MARK_PAD: Record<WordmarkSize, number> = { sm: 6, md: 6, lg: 10 };
 
 export function WordmarkIcon({ size = "md", className = "" }: { size?: WordmarkSize; className?: string }) {
   const box = MARK_BOX[size];
+  // Saludo chiquito: si el splash completo ya se vio esta sesión (no va a volver a
+  // aparecer), el ícono del sidebar/topbar tiene un pulso de glow único al montar —
+  // en la primerísima carga (splash a punto de mostrarse) todavía no está marcado,
+  // así que ahí no pulsa y no compite con el splash grande.
+  const [saludo, setSaludo] = useState(false);
+  useEffect(() => {
+    try {
+      if (sessionStorage.getItem("splash_seen")) setSaludo(true);
+    } catch {}
+  }, []);
   return (
     <div
-      className={`flex flex-none items-center justify-center bg-accent ${className}`}
+      className={`flex flex-none items-center justify-center bg-accent ${saludo ? "wordmark-icon-saludo" : ""} ${className}`}
       style={{ width: box, height: box, borderRadius: MARK_RADIUS[size], padding: MARK_PAD[size] }}
     >
       {/* eslint-disable-next-line @next/next/no-img-element -- logo local en /public, muchos tamaños fijos */}

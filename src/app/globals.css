@@ -253,6 +253,28 @@ body {
   }
 }
 
+/* Saludo del ícono de marca al montar (ver WordmarkIcon) — un pulso de glow único,
+   más chico que el splash completo, para cuando ese ya se vio esta sesión. */
+.wordmark-icon-saludo {
+  animation: wordmark-saludo 900ms ease-out both;
+}
+@keyframes wordmark-saludo {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--accent) 55%, transparent);
+  }
+  60% {
+    box-shadow: 0 0 14px 4px color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 0 transparent;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wordmark-icon-saludo {
+    animation: none;
+  }
+}
+
 /* Grano de película muy sutil para momentos "hero" (portada de sección, splash) —
    estilo Headspace/Calm: textura animada, no un gradiente perfectamente liso.
    Va como hijo absoluto de un contenedor con position:relative, NUNCA como

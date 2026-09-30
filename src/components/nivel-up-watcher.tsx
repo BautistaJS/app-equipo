@@ -101,6 +101,9 @@ export default function NivelUpWatcher({ userId }: { userId: string }) {
       role="dialog"
       aria-label={`Subiste a ${nivel.nombre}`}
     >
+      <div className="pointer-events-none absolute inset-0 overflow-hidden" aria-hidden="true">
+        <span className="page-sweep-glow" style={{ animationDuration: "900ms" }} />
+      </div>
       <div className="nivel-up-card flex w-full max-w-[380px] flex-col items-center text-center text-white">
         <div className="relative mb-5 flex h-44 w-44 items-center justify-center">
           <span className="nivel-up-rayos" style={{ ["--c" as string]: color }} />
