@@ -3,15 +3,17 @@
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
 
-const DURACION_MS = 300;
 const DURACION_MOTIVO_MS = 620;
+const DURACION_SALIDA_MS = 240;
 
 /** Transición al cambiar de sección: en vez de un corte seco o un velo de color
  * plano, un flash suave con un brillo diagonal (como el intro de una transmisión
  * en vivo) y el isotipo de la marca apareciendo con glow en el centro — mismo
- * mecanismo de máscara que brand-splash.tsx, pero mucho más corto. Se dispara al
- * detectar el click (no espera a que Next termine de navegar) y se retira recién
- * cuando el pathname ya cambió, así tapa cualquier demora real de la navegación. */
+ * mecanismo de máscara que brand-splash.tsx. Se dispara al detectar el click (no
+ * espera a que Next termine de navegar). La marca siempre completa su animación
+ * entera (aparece, brilla, se apaga) antes de empezar a revelar la página nueva —
+ * si la navegación tarda más que eso, la pantalla se queda cubierta esperando en
+ * vez de cortar la animación a la mitad. */
 export default function PageSweep() {
   const pathname = usePathname();
   const [fase, setFase] = useState<"idle" | "entrando" | "saliendo">("idle");
@@ -32,7 +34,7 @@ export default function PageSweep() {
 
   useEffect(() => {
     if (fase === "idle") return;
-    const falta = Math.max(0, DURACION_MS - (Date.now() - inicioRef.current));
+    const falta = Math.max(0, DURACION_MOTIVO_MS - (Date.now() - inicioRef.current));
     const t = window.setTimeout(() => setFase("saliendo"), falta);
     return () => window.clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -40,7 +42,7 @@ export default function PageSweep() {
 
   useEffect(() => {
     if (fase !== "saliendo") return;
-    const t = window.setTimeout(() => setFase("idle"), DURACION_MS);
+    const t = window.setTimeout(() => setFase("idle"), DURACION_SALIDA_MS);
     return () => window.clearTimeout(t);
   }, [fase]);
 

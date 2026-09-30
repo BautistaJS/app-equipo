@@ -183,7 +183,7 @@ body {
   animation: pageSweepFade 160ms ease-out forwards;
 }
 .page-sweep-out {
-  animation: pageSweepFade 220ms ease-in forwards reverse;
+  animation: pageSweepFade 240ms ease-in forwards reverse;
 }
 @keyframes pageSweepFade {
   from {
