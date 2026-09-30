@@ -165,36 +165,91 @@ body {
   }
 }
 
-/* Barrido de color al navegar entre secciones (ver PageSweep) — cruza la pantalla
-   antes de mostrar el contenido nuevo, en vez de un corte seco. */
+/* Transición al navegar entre secciones (ver PageSweep) — flash suave con un brillo
+   diagonal y el isotipo de la marca con glow en el centro, en vez de un corte seco
+   O un velo sólido de un color fuerte (versión anterior, descartada por Bau). */
 .page-sweep {
   position: fixed;
   inset: 0;
   z-index: 90;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
   pointer-events: none;
+  background: var(--bg);
 }
 .page-sweep-in {
-  animation: pageSweepIn 190ms var(--ease-out) forwards;
-  transform-origin: left;
+  animation: pageSweepFade 160ms ease-out forwards;
 }
 .page-sweep-out {
-  animation: pageSweepOut 190ms var(--ease-out) forwards;
-  transform-origin: right;
+  animation: pageSweepFade 220ms ease-in forwards reverse;
 }
-@keyframes pageSweepIn {
+@keyframes pageSweepFade {
   from {
-    transform: scaleX(0);
+    opacity: 0;
   }
   to {
-    transform: scaleX(1);
+    opacity: 1;
   }
 }
-@keyframes pageSweepOut {
+.page-sweep-glow {
+  position: absolute;
+  inset: -30% -70%;
+  background: linear-gradient(
+    100deg,
+    transparent 42%,
+    color-mix(in srgb, var(--accent) 45%, #fff) 50%,
+    transparent 58%
+  );
+  transform: translateX(-55%);
+  opacity: 0.55;
+  animation-name: pageSweepGlow;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: forwards;
+}
+@keyframes pageSweepGlow {
   from {
-    transform: scaleX(1);
+    transform: translateX(-55%);
   }
   to {
-    transform: scaleX(0);
+    transform: translateX(55%);
+  }
+}
+.page-sweep-mark {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  background: var(--accent);
+  -webkit-mask: url("/loading-mark.png") center / contain no-repeat;
+  mask: url("/loading-mark.png") center / contain no-repeat;
+  opacity: 0;
+  animation-name: pageSweepMark;
+  animation-timing-function: ease-in-out;
+  animation-fill-mode: forwards;
+}
+@keyframes pageSweepMark {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+    filter: drop-shadow(0 0 0 transparent);
+  }
+  45% {
+    opacity: 1;
+    transform: scale(1);
+    filter: drop-shadow(0 0 12px color-mix(in srgb, var(--accent) 65%, transparent));
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.92);
+    filter: drop-shadow(0 0 0 transparent);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-sweep-glow,
+  .page-sweep-mark {
+    animation: none;
+    opacity: 0;
   }
 }
 
