@@ -27,6 +27,7 @@ import PullToRefresh from "@/components/pull-to-refresh";
 import NivelUpWatcher from "@/components/nivel-up-watcher";
 import HitosWatcher from "@/components/hitos-watcher";
 import LogroGrande from "@/components/logro-grande";
+import CambioMesWatcher from "@/components/cambio-mes-watcher";
 import TutorialPopup from "@/components/tutorial-popup";
 import NavProgress from "@/components/nav-progress";
 import PageSweep from "@/components/page-sweep";
@@ -362,6 +363,7 @@ export default function DashboardShell({
   return (
     <ToastProvider>
     <OnlinePresenceProvider userId={userId} nombre={nombre} avatarUrl={avatar}>
+    <NivelesProvider meId={userId}>
     <div className="min-h-screen">
       <FondoParallax />
       {/* Filtro de rugosidad para .borde-trazo (bordes con textura de pincel) — se define una sola vez acá. */}
@@ -518,7 +520,7 @@ export default function DashboardShell({
           )}
         </div>
 
-        <main className="min-w-0 flex-1 overflow-x-clip px-4 pb-28 pt-6 md:px-10 md:py-8"><NivelesProvider meId={userId}>{children}</NivelesProvider></main>
+        <main className="min-w-0 flex-1 overflow-x-clip px-4 pb-28 pt-6 md:px-10 md:py-8">{children}</main>
       </div>
 
       <GlobalSearch />
@@ -532,6 +534,7 @@ export default function DashboardShell({
       <NivelUpWatcher userId={userId} />
       <HitosWatcher userId={userId} nombre={nombre} />
       <LogroGrande userId={userId} />
+      <CambioMesWatcher userId={userId} />
       <TutorialPopup userId={userId} />
       <BottomNav pathname={activePath} menuOpen={menuOpen} onMore={() => setMenuOpen((v) => !v)} onNavigate={setPending} />
       <SubmitFeedback />
@@ -543,6 +546,7 @@ export default function DashboardShell({
         onNew={(n) => setNotifs((prev) => (prev.some((p) => p.id === n.id) ? prev : [n, ...prev]))}
       />
     </div>
+    </NivelesProvider>
     </OnlinePresenceProvider>
     </ToastProvider>
   );
