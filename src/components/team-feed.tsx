@@ -32,6 +32,7 @@ export default function TeamFeed({ meId }: { meId: string }) {
   const [eventos, setEventos] = useState<EventoEquipo[]>([]);
   const [reacciones, setReacciones] = useState<EventoReaccion[]>([]);
   const [loading, setLoading] = useState(true);
+  const [nuevoId, setNuevoId] = useState<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
 
   async function load() {
@@ -48,7 +49,14 @@ export default function TeamFeed({ meId }: { meId: string }) {
     load();
     const ch = supabase
       .channel("eventos_equipo_changes")
-      .on("postgres_changes", { event: "INSERT", schema: "public", table: "eventos_equipo" }, () => load())
+      .on("postgres_changes", { event: "INSERT", schema: "public", table: "eventos_equipo" }, (payload) => {
+        load();
+        const id = (payload.new as EventoEquipo | undefined)?.id;
+        if (id) {
+          setNuevoId(id);
+          setTimeout(() => setNuevoId((cur) => (cur === id ? null : cur)), 1500);
+        }
+      })
       .subscribe();
     return () => {
       supabase.removeChannel(ch);
@@ -88,7 +96,10 @@ export default function TeamFeed({ meId }: { meId: string }) {
           <EmptyState variant="inbox" title="Todavía no hay logros para mostrar" />
         ) : (
           eventos.map((ev, i) => (
-            <div key={ev.id} className={`flex items-start gap-2.5 p-[18px] ${i === 0 ? "" : "border-t border-line"}`}>
+            <div
+              key={ev.id}
+              className={`flex items-start gap-2.5 p-[18px] ${i === 0 ? "" : "border-t border-line"} ${ev.id === nuevoId ? "tarjeta-flash" : ""}`}
+            >
               <span className="text-[18px]">{TIPO_ICON[ev.tipo]}</span>
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">

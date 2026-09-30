@@ -129,6 +129,45 @@ export function playNivel() {
   ]);
 }
 
+/** Silbido breve al cruzar de sección (coherente con el brillo diagonal de la
+ * transición de página) — un barrido de frecuencia, no notas fijas como el resto. */
+export function playWhoosh() {
+  if (!notifSoundEnabled()) return;
+  try {
+    const AudioCtxClass = getAudioCtxClass();
+    if (!AudioCtxClass) return;
+    const ctx = sharedCtx ?? new AudioCtxClass();
+    if (ctx.state === "suspended") {
+      ctx.resume().then(() => sonarWhoosh(ctx));
+      return;
+    }
+    sonarWhoosh(ctx);
+  } catch {
+    // Silencioso si el navegador bloquea audio sin interacción previa del usuario.
+  }
+}
+
+function sonarWhoosh(ctx: AudioContext) {
+  try {
+    const now = ctx.currentTime;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = "sine";
+    osc.frequency.setValueAtTime(420, now);
+    osc.frequency.exponentialRampToValueAtTime(1600, now + 0.22);
+    gain.gain.setValueAtTime(0, now);
+    gain.gain.linearRampToValueAtTime(0.05, now + 0.03);
+    gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.26);
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(now);
+    osc.stop(now + 0.3);
+    if (ctx !== sharedCtx) setTimeout(() => ctx.close(), 600);
+  } catch {
+    // Silencioso si el navegador bloquea audio sin interacción previa del usuario.
+  }
+}
+
 /** Cierre de mes: un acorde de La mayor que se abre despacio y cierra con una nota alta. */
 export function playCierreMes() {
   tocar([

@@ -68,6 +68,7 @@ export default function ActivityHeatmap({
   for (let i = 0; i < cells.length; i += 7) cols.push(cells.slice(i, i + 7));
 
   const hoverCell = hover ? cells.find((c) => c.date === hover) : null;
+  const hoyIso = isoDate(new Date());
 
   return (
     <div className="relative">
@@ -79,7 +80,7 @@ export default function ActivityHeatmap({
                 key={c.date}
                 onMouseEnter={() => setHover(c.date)}
                 onMouseLeave={() => setHover((h) => (h === c.date ? null : h))}
-                className="h-[11px] w-[11px] flex-none rounded-[2.5px]"
+                className={`h-[11px] w-[11px] flex-none rounded-[2.5px] ${c.date === hoyIso ? "heatmap-celda-hoy" : ""}`}
                 style={{ background: colorFor(c.count) }}
               />
             ))}

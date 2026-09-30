@@ -10,6 +10,8 @@ type Item = {
   puntos: number;
   /** Puntos de nivel de toda la vida, para el emblema — si no se pasa, usa `puntos`. */
   nivelPuntos?: number;
+  /** Cuánto cambió el puesto desde la última visita (positivo = subió puestos, negativo = bajó) — solo se calcula para "vos". */
+  cambio?: number;
 };
 
 const MEDALLAS = [
@@ -49,8 +51,19 @@ export default function Podio({ items, premios }: { items: Item[]; premios?: (st
                 </div>
                 <span className="mt-1 max-w-full truncate text-[13px] font-semibold">{it.nombre.split(" ")[0]}</span>
               </ProfileLink>
-              <span className="num text-[13px] font-bold" style={{ color: "var(--gold)" }}>
-                ⭐ <span className="num-enfoca">{it.puntos.toLocaleString("es-AR")}</span>
+              <span className="flex items-center gap-1">
+                <span className="num text-[13px] font-bold" style={{ color: "var(--gold)" }}>
+                  ⭐ <span className="num-enfoca">{it.puntos.toLocaleString("es-AR")}</span>
+                </span>
+                {!!it.cambio && (
+                  <span
+                    className={`text-[11px] font-bold ${it.cambio > 0 ? "text-success" : "text-danger"}`}
+                    title={it.cambio > 0 ? `Subiste ${it.cambio} puesto${it.cambio === 1 ? "" : "s"}` : `Bajaste ${-it.cambio} puesto${it.cambio === -1 ? "" : "s"}`}
+                  >
+                    {it.cambio > 0 ? "▲" : "▼"}
+                    {Math.abs(it.cambio)}
+                  </span>
+                )}
               </span>
               {premios?.[pos] && (
                 <span className="mb-2 mt-1 max-w-full truncate rounded-full bg-white/10 px-2 py-0.5 text-[11px] font-semibold" title={premios[pos]!}>

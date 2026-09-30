@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState } from "react";
 import { usePathname } from "next/navigation";
+import { playWhoosh } from "@/lib/sound";
 
 const DURACION_MOTIVO_MS = 620;
 const DURACION_SALIDA_MS = 240;
@@ -27,6 +28,7 @@ export default function PageSweep() {
       if (!href || !href.startsWith("/dashboard") || href === window.location.pathname) return;
       inicioRef.current = Date.now();
       setFase("entrando");
+      playWhoosh();
     }
     document.addEventListener("click", onClick, true);
     return () => document.removeEventListener("click", onClick, true);

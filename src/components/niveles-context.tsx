@@ -68,3 +68,8 @@ export function useMiNivel(): Nivel | null {
   if (!meId || map[meId] == null) return null;
   return nivelForPuntos(map[meId]).actual;
 }
+
+/** Id de quien está usando la app — para comparar "mi" fila contra las demás (ej. cambio de puesto en el ranking). */
+export function useMiId(): string | null {
+  return useContext(MiIdCtx);
+}

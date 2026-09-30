@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { RefreshCw } from "lucide-react";
 import { EVENTO_REFRESCAR } from "@/lib/use-refresh-event";
 import { vibrar } from "@/lib/haptics";
 
@@ -72,11 +71,9 @@ export default function PullToRefresh() {
       className="pointer-events-none fixed inset-x-0 top-[57px] z-[35] flex justify-center md:hidden"
       style={{ transform: `translateY(${Math.min(dy, 90) - 40}px)` }}
     >
-      <span className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface text-accent shadow-[var(--shadow-lift)]">
-        <RefreshCw
-          size={16}
-          strokeWidth={2.4}
-          className={cargando ? "animate-spin" : ""}
+      <span className="flex h-9 w-9 items-center justify-center rounded-full border border-line bg-surface shadow-[var(--shadow-lift)]">
+        <span
+          className={`pull-refresh-mark ${cargando ? "is-cargando" : ""}`}
           style={cargando ? undefined : { transform: `rotate(${dy * 3}deg)`, opacity: Math.min(1, dy / UMBRAL) }}
         />
       </span>

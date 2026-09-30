@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { TeamPuntosMesRow } from "@/lib/database.types";
 import { nivelEstilo, nivelForPuntos } from "@/lib/niveles";
+import { useMiId } from "@/components/niveles-context";
 import { currentMonthKey, monthLabel } from "@/lib/utils";
 import Podio from "@/components/podio";
 import Avatar from "@/components/avatar";
@@ -51,7 +52,9 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
   const supabase = createClient();
   const notify = useToast();
   const mk = currentMonthKey();
+  const meId = useMiId();
   const [puntos, setPuntos] = useState<TeamPuntosMesRow[]>([]);
+  const [miCambio, setMiCambio] = useState(0);
   const [nivelPuntos, setNivelPuntos] = useState<Record<string, number>>({});
   const [premios, setPremios] = useState<Record<number, string>>({});
   const [loading, setLoading] = useState(true);
@@ -80,6 +83,27 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // Flecha de cambio de puesto (ver Podio) desde la última vez que viste el
+  // ranking este mes — se guarda por mes porque el ranking arranca de cero cada uno.
+  useEffect(() => {
+    if (!meId || puntos.length === 0) return;
+    const miIndex = puntos.findIndex((p) => p.member_id === meId);
+    if (miIndex === -1) return;
+    const puestoActual = miIndex + 1;
+    const clave = `ranking_puesto_${mk}_${meId}`;
+    try {
+      const previoStr = localStorage.getItem(clave);
+      localStorage.setItem(clave, String(puestoActual));
+      if (previoStr != null) {
+        const previo = Number(previoStr);
+        if (previo !== puestoActual) setMiCambio(previo - puestoActual);
+      }
+    } catch {
+      // Si localStorage falla, simplemente no se muestra la flecha.
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [puntos, meId]);
 
   async function guardarPremios(e: React.FormEvent) {
     e.preventDefault();
@@ -211,7 +235,11 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
       )}
 
       <Podio
-        items={puntos.map((r) => ({ ...r, nivelPuntos: nivelPuntos[r.member_id] ?? r.puntos }))}
+        items={puntos.map((r) => ({
+          ...r,
+          nivelPuntos: nivelPuntos[r.member_id] ?? r.puntos,
+          cambio: r.member_id === meId ? miCambio : undefined,
+        }))}
         premios={premiosArr}
       />
       <div className="flex flex-col">
@@ -240,8 +268,19 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
                     <NivelEmblem nombre={nivelReal.nombre} size={18} />
                   </span>
                 </ProfileLink>
-                <span className="num flex-none text-[13px] font-bold" style={{ color: "var(--gold)" }}>
-                  ⭐ {r.puntos.toLocaleString("es-AR")}
+                <span className="flex flex-none items-center gap-1">
+                  <span className="num text-[13px] font-bold" style={{ color: "var(--gold)" }}>
+                    ⭐ {r.puntos.toLocaleString("es-AR")}
+                  </span>
+                  {r.member_id === meId && !!miCambio && (
+                    <span
+                      className={`text-[11px] font-bold ${miCambio > 0 ? "text-success" : "text-danger"}`}
+                      title={miCambio > 0 ? `Subiste ${miCambio} puesto${miCambio === 1 ? "" : "s"}` : `Bajaste ${-miCambio} puesto${miCambio === -1 ? "" : "s"}`}
+                    >
+                      {miCambio > 0 ? "▲" : "▼"}
+                      {Math.abs(miCambio)}
+                    </span>
+                  )}
                 </span>
               </div>
             );
