@@ -873,7 +873,14 @@ tr,
    .icon-btn (pestañas de filtro, toggles, etc.) — esas clases ya tienen su propio
    :active más específico, así que esto solo completa lo que falta. Baja rápido
    (feedback táctil inmediato) y vuelve con resorte, como un botón físico de iOS. */
+/* Chrome/Safari no ponen mano al pasar el mouse sobre un <button> a menos que se
+   pida explícito (Firefox sí, por eso a veces pasa desapercibido) — sin esto
+   cualquier botón nuevo se siente "no clickeable" aunque funcione. */
+button:disabled {
+  cursor: not-allowed;
+}
 button:not(:disabled) {
+  cursor: pointer;
   transition: transform 0.3s var(--ease-spring);
 }
 button:not(:disabled):active {
