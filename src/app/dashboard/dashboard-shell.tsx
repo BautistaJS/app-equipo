@@ -28,6 +28,7 @@ import NivelUpWatcher from "@/components/nivel-up-watcher";
 import HitosWatcher from "@/components/hitos-watcher";
 import LogroGrande from "@/components/logro-grande";
 import CambioMesWatcher from "@/components/cambio-mes-watcher";
+import FaviconNivel from "@/components/favicon-nivel";
 import TutorialPopup from "@/components/tutorial-popup";
 import NavProgress from "@/components/nav-progress";
 import PageSweep from "@/components/page-sweep";
@@ -535,6 +536,7 @@ export default function DashboardShell({
       <HitosWatcher userId={userId} nombre={nombre} />
       <LogroGrande userId={userId} />
       <CambioMesWatcher userId={userId} />
+      <FaviconNivel />
       <TutorialPopup userId={userId} />
       <BottomNav pathname={activePath} menuOpen={menuOpen} onMore={() => setMenuOpen((v) => !v)} onNavigate={setPending} />
       <SubmitFeedback />
