@@ -440,6 +440,13 @@ export default function FinanzasPage() {
   const totalPorTipo = (tipo: string) =>
     finanzas.filter((f) => f.tipo === tipo).reduce((s, f) => s + Number(f.monto || 0), 0);
 
+  // Los gastos son un flujo del mes (no tiene sentido acumular "gastos de toda la
+  // vida" a la vista), a diferencia de ahorro/inversión/sueños que SÍ son un monto
+  // acumulado a propósito (financian las metas puntuales con lo ahorrado hasta ahora).
+  const gastosDelMes = finanzas
+    .filter((f) => f.tipo === "gasto" && monthKey(f.fecha) === currentMonthKey())
+    .reduce((s, f) => s + Number(f.monto || 0), 0);
+
   const ahorroSinAsignar = totalPorTipo("ahorro") - totalPorTipo("sueno");
 
   const gastosPorCategoria = useMemo(() => {
@@ -1032,7 +1039,7 @@ export default function FinanzasPage() {
       </form>
 
       <KpiCarousel className="mb-5">
-        <KpiTile label="Total gastos" value={"$" + fmtMoney(totalPorTipo("gasto"))} />
+        <KpiTile label="Gastos del mes" value={"$" + fmtMoney(gastosDelMes)} />
         <KpiTile label="Total ahorros" value={"$" + fmtMoney(totalPorTipo("ahorro"))} />
         <KpiTile label="Total inversión" value={"$" + fmtMoney(totalPorTipo("inversion"))} />
         <KpiTile label="Total sueños" value={"$" + fmtMoney(totalPorTipo("sueno"))} />
