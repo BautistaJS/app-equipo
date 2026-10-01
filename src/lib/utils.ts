@@ -19,8 +19,12 @@ export function fmtCompact(n: number | null | undefined) {
     return `${texto}M`;
   }
   if (abs >= 10_000) {
-    const miles = Math.trunc((n / 1000) * 10) / 10;
-    const texto = miles.toLocaleString("es-AR", { maximumFractionDigits: 1 });
+    // De 100k para arriba el decimal lo hace más ancho sin sumar nada útil (202,5k
+    // vs 202k) y es lo que se cortaba en la tarjeta — ahí se trunca directo a entero.
+    const conDecimal = abs < 100_000;
+    const factor = conDecimal ? 10 : 1;
+    const miles = Math.trunc((n / 1000) * factor) / factor;
+    const texto = miles.toLocaleString("es-AR", { maximumFractionDigits: conDecimal ? 1 : 0 });
     return `${texto}k`;
   }
   return fmtMoney(n);
