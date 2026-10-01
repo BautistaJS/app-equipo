@@ -6,12 +6,12 @@ import Tooltip from "@/components/tooltip";
 
 export type Trend = { pct: number; goodDirection?: "up" | "down" };
 
-const COMPACT_FROM = 1_000_000;
+const COMPACT_FROM = 10_000;
 
 /** Anima el valor mostrado de un número a otro (o desde 0 al montar), preservando
- * cualquier prefijo/sufijo no numérico (ej. "US$", "%"). Números grandes (1M+) se
- * animan directo en formato abreviado (1.2M), no dígito por dígito. Si el valor no
- * matchea un patrón numérico, se muestra tal cual, sin animar. */
+ * cualquier prefijo/sufijo no numérico (ej. "US$", "%"). Números grandes (10k+) se
+ * animan directo en formato abreviado (90,2k / 1,2M), no dígito por dígito. Si el
+ * valor no matchea un patrón numérico, se muestra tal cual, sin animar. */
 function useCountUp(display: string | number) {
   const [shown, setShown] = useState(() => String(display));
   const prevRef = useRef<number | null>(null);

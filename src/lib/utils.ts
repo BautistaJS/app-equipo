@@ -7,15 +7,23 @@ export function fmtMoney(n: number | null | undefined) {
   return Number(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 }
 
-/** Números grandes abreviados (1.2M) en vez de todos los dígitos — solo a partir
- * de 1 millón, para no perder precisión útil en cifras más chicas del día a día. */
+/** Números grandes abreviados (90,2k / 1,2M) en vez de todos los dígitos — a partir
+ * de 10 mil, para que no se corten en las tarjetas de KPI. El decimal se trunca
+ * (no redondea) para que, por ejemplo, 90.280 dé "90,2k" y no "90,3k". */
 export function fmtCompact(n: number | null | undefined) {
   if (n == null || Number.isNaN(n)) return "—";
   const abs = Math.abs(n);
-  if (abs < 1_000_000) return fmtMoney(n);
-  const millones = n / 1_000_000;
-  const texto = millones.toLocaleString("es-AR", { maximumFractionDigits: abs >= 10_000_000 ? 0 : 1 });
-  return `${texto}M`;
+  if (abs >= 1_000_000) {
+    const millones = n / 1_000_000;
+    const texto = millones.toLocaleString("es-AR", { maximumFractionDigits: abs >= 10_000_000 ? 0 : 1 });
+    return `${texto}M`;
+  }
+  if (abs >= 10_000) {
+    const miles = Math.trunc((n / 1000) * 10) / 10;
+    const texto = miles.toLocaleString("es-AR", { maximumFractionDigits: 1 });
+    return `${texto}k`;
+  }
+  return fmtMoney(n);
 }
 
 /** $X, o (X) entre paréntesis si es negativo — estilo contable, más claro que solo el signo "-". */
