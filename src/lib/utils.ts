@@ -25,8 +25,13 @@ export function fmtMoneySigned(n: number | null | undefined, prefix = "$") {
   return n < 0 ? `(${formatted})` : formatted;
 }
 
+/** Mes actual en horario local (YYYY-MM) — igual que todayLocalISO, toISOString()
+ * se adelanta de mes apenas pasan las 21hs en Argentina (UTC-3) los últimos días
+ * del mes, lo que rompía cosas como el aviso de cambio de mes mostrándose horas
+ * antes de que el mes realmente terminara. */
 export function currentMonthKey() {
-  return new Date().toISOString().slice(0, 7);
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 }
 
 /** Fecha de hoy en horario local (YYYY-MM-DD) — a diferencia de toISOString(), no se

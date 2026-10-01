@@ -40,7 +40,10 @@ export default function CambioMesWatcher({ userId }: { userId: string }) {
     } catch {
       return;
     }
-    if (visto === null || visto === actual) return;
+    // Comparación por texto (no solo "distinto"): con formato YYYY-MM ordena
+    // cronológicamente. Si `visto` quedó mal guardado por el bug de huso horario
+    // (ver currentMonthKey) y apunta a un mes futuro, esto evita festejar "hacia atrás".
+    if (visto === null || visto >= actual) return;
     setMes(actual);
     vibrar("logro");
     playCierreMes();
