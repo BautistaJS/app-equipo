@@ -11,9 +11,16 @@ import Avatar from "@/components/avatar";
 import ProfileLink from "@/components/profile-link";
 import NivelEmblem from "@/components/nivel-emblem";
 import { useToast } from "@/components/toast-provider";
-import { Trophy } from "lucide-react";
+import { Trophy, ChevronLeft, ChevronRight } from "lucide-react";
 
 const VENTANA_RAFAGA_MS = 10 * 60 * 1000;
+
+/** Suma/resta `delta` meses a una clave YYYY-MM, para navegar el ranking de meses anteriores. */
+function shiftMonth(key: string, delta: number): string {
+  const [y, m] = key.split("-").map(Number);
+  const d = new Date(y, m - 1 + delta, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
 
 /** Encadena timestamps consecutivos separados por menos de `VENTANA_RAFAGA_MS`
  * y devuelve el tamaño de la cadena más larga (y cuándo arrancó) — una forma
@@ -51,7 +58,9 @@ type AuditoriaFila = { member_id: string; nombre: string; total: number; max: nu
 export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
   const supabase = createClient();
   const notify = useToast();
-  const mk = currentMonthKey();
+  const mesActual = currentMonthKey();
+  const [mk, setMk] = useState(mesActual);
+  const viendoActual = mk === mesActual;
   const meId = useMiId();
   const [puntos, setPuntos] = useState<TeamPuntosMesRow[]>([]);
   const [miCambio, setMiCambio] = useState(0);
@@ -80,14 +89,18 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
   }
 
   useEffect(() => {
+    setLoading(true);
+    setAuditando(false);
+    setAuditoria(null);
+    setEditando(false);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [mk]);
 
   // Flecha de cambio de puesto (ver Podio) desde la última vez que viste el
   // ranking este mes — se guarda por mes porque el ranking arranca de cero cada uno.
   useEffect(() => {
-    if (!meId || puntos.length === 0) return;
+    if (!meId || puntos.length === 0 || !viendoActual) return;
     const miIndex = puntos.findIndex((p) => p.member_id === meId);
     if (miIndex === -1) return;
     const puestoActual = miIndex + 1;
@@ -156,28 +169,64 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
     setCargandoAuditoria(false);
   }
 
-  if (loading || puntos.every((p) => p.puntos === 0)) return null;
+  if (loading) return null;
+  const sinActividad = puntos.every((p) => p.puntos === 0);
+  // Recién arrancó el mes actual y todavía no hay actividad: no vale la pena
+  // mostrar la tarjeta vacía por defecto. Si ya navegaste a otro mes (viendoActual
+  // es false), sí se muestra aunque esté vacío, para no esconder la navegación.
+  if (viendoActual && sinActividad) return null;
 
   const premiosArr = [premios[1], premios[2], premios[3]];
 
   return (
     <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
       <div className="flex items-center justify-between gap-2 border-b border-line p-[18px]">
-        <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
-          <Trophy size={15} strokeWidth={2} /> Ranking del mes
-          <span className="font-normal text-ink-faint">— {monthLabel(mk)}</span>
-        </h3>
+        <div className="flex items-center gap-1">
+          <button
+            type="button"
+            onClick={() => setMk((m) => shiftMonth(m, -1))}
+            className="icon-btn flex-none"
+            aria-label="Mes anterior"
+            title="Mes anterior"
+          >
+            <ChevronLeft size={15} strokeWidth={2} />
+          </button>
+          <h3 className="flex items-center gap-1.5 text-[15px] font-semibold">
+            <Trophy size={15} strokeWidth={2} /> Ranking {viendoActual ? "del mes" : "de"}
+            <span className="font-normal text-ink-faint">— {monthLabel(mk)}</span>
+          </h3>
+          <button
+            type="button"
+            onClick={() => setMk((m) => shiftMonth(m, 1))}
+            disabled={viendoActual}
+            className="icon-btn flex-none disabled:opacity-30"
+            aria-label="Mes siguiente"
+            title="Mes siguiente"
+          >
+            <ChevronRight size={15} strokeWidth={2} />
+          </button>
+        </div>
         {isAdmin && (
           <div className="flex flex-none items-center gap-3">
             <button type="button" onClick={toggleAuditoria} className="text-[12px] font-semibold text-accent">
               {auditando ? "Cerrar" : "🔍 Auditoría"}
             </button>
-            <button type="button" onClick={() => setEditando((v) => !v)} className="text-[12px] font-semibold text-accent">
-              {editando ? "Cancelar" : "🎁 Premios"}
-            </button>
+            {viendoActual && (
+              <button type="button" onClick={() => setEditando((v) => !v)} className="text-[12px] font-semibold text-accent">
+                {editando ? "Cancelar" : "🎁 Premios"}
+              </button>
+            )}
           </div>
         )}
       </div>
+      {!viendoActual && (
+        <p className="border-b border-line bg-surface-2 px-[18px] py-2 text-[11px] text-ink-soft">
+          Viendo el resultado final de {monthLabel(mk)} — así quedó cuando terminó el mes, para repartir los premios.
+        </p>
+      )}
+      {sinActividad && (
+        <p className="px-[18px] py-6 text-center text-[13px] text-ink-faint">Sin actividad registrada ese mes.</p>
+      )}
 
       {auditando && (
         <div className="border-b border-line p-[18px]">
@@ -234,6 +283,8 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
         </form>
       )}
 
+      {!sinActividad && (
+      <>
       <Podio
         items={puntos.map((r) => ({
           ...r,
@@ -291,6 +342,8 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
         +5 combinar cargas el mismo día · +3 por invitado · +3 por tarea del plan de hoy · +1 por aporte a una meta
         puntual · +50 por cumplir una meta personal.
       </p>
+      </>
+      )}
     </div>
   );
 }
