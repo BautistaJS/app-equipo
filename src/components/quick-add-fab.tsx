@@ -199,8 +199,14 @@ export default function QuickAddFab() {
         )}
         <button
           onClick={() => setMenuOpen((v) => !v)}
-          className="flex h-14 w-14 items-center justify-center rounded-full text-white shadow-[var(--shadow-lift)] transition-transform active:scale-95"
-          style={{ background: "var(--brand-gradient)" }}
+          className="flex h-14 w-14 items-center justify-center rounded-full text-white transition-[transform,box-shadow] duration-200 ease-out active:scale-95"
+          style={{
+            background: "var(--brand-gradient)",
+            transform: menuOpen ? "translateY(-3px)" : "none",
+            boxShadow: menuOpen
+              ? "0 16px 32px -8px rgba(0,0,0,0.42), 0 6px 14px -4px rgba(0,0,0,0.3)"
+              : "var(--shadow-lift)",
+          }}
           title="Cargar algo rápido"
         >
           {/* Un "+" girado 45° ya dibuja una X — así el ícono gira en vez de saltar de uno a otro. */}

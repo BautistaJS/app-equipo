@@ -15,7 +15,7 @@ import ActivityHeatmap from "@/components/activity-heatmap";
 import SectionIntro from "@/components/section-intro";
 import SectionCover from "@/components/section-cover";
 import ScrollFade from "@/components/scroll-fade";
-import { Pencil, TrendingUp } from "lucide-react";
+import { Pencil, TrendingUp, ChevronLeft, ChevronRight } from "lucide-react";
 import ImportRendimiento from "./import-excel";
 import ExportPdf from "./export-pdf";
 
@@ -227,13 +227,29 @@ export default function RendimientoAnualPage() {
         subtitle="Mes a mes, todo el año. Los meses sin carga día a día podés completarlos a mano o importarlos."
         actions={
           <>
-            <select value={year} onChange={(e) => setYear(Number(e.target.value))} className="input w-auto">
-              {years.map((y) => (
-                <option key={y} value={y}>
-                  {y}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-1">
+              <button
+                type="button"
+                onClick={() => setYear((y) => years[years.indexOf(y) + 1] ?? y)}
+                disabled={years.indexOf(year) >= years.length - 1}
+                className="icon-btn flex-none disabled:opacity-30"
+                aria-label="Año anterior"
+                title="Año anterior"
+              >
+                <ChevronLeft size={15} strokeWidth={2} />
+              </button>
+              <span className="num w-[52px] text-center text-[13px] font-semibold">{year}</span>
+              <button
+                type="button"
+                onClick={() => setYear((y) => years[years.indexOf(y) - 1] ?? y)}
+                disabled={years.indexOf(year) <= 0}
+                className="icon-btn flex-none disabled:opacity-30"
+                aria-label="Año siguiente"
+                title="Año siguiente"
+              >
+                <ChevronRight size={15} strokeWidth={2} />
+              </button>
+            </div>
             <ExportPdf
               year={year}
               filas={filas}

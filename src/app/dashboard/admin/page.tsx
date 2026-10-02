@@ -452,30 +452,35 @@ export default function AdminPage() {
             <EmptyState variant="inbox" title="Todavía no se envió ningún mensaje" />
           ) : (
             historial.map((b) => (
-              <div key={b.id} className="border-t border-line p-[18px] first:border-t-0">
-                <div className="mb-0.5 flex items-center justify-between gap-2">
-                  <span className="text-[13px] font-semibold">{b.titulo}</span>
-                  <span className="flex-none text-[11px] text-ink-faint">{fmtDate(b.created_at.slice(0, 10))}</span>
-                </div>
-                <p className="text-[13px] text-ink-soft">{b.cuerpo}</p>
-                <div className="mt-1.5 flex items-center justify-between gap-2">
-                  <p className="text-[11px] text-ink-faint">Enviado por {b.from_nombre}</p>
-                  <div className="flex items-center gap-1">
-                    {REACCION_EMOJIS.map((emoji) => {
-                      const delMensaje = reacciones.filter((r) => r.broadcast_id === b.id && r.emoji === emoji);
-                      const mia = me && delMensaje.some((r) => r.owner_id === me.id);
-                      return (
-                        <button
-                          key={emoji}
-                          onClick={() => toggleReaccion(b.id, emoji)}
-                          className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
-                            mia ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-faint hover:bg-surface-2"
-                          }`}
-                        >
-                          {emoji} {delMensaje.length > 0 && delMensaje.length}
-                        </button>
-                      );
-                    })}
+              <div key={b.id} className="flex items-start gap-2.5 border-t border-line p-[18px] first:border-t-0">
+                <Avatar nombre={b.from_nombre} url={null} userId={b.from_id} size={28} />
+                <div className="min-w-0 flex-1">
+                  <div className="rounded-2xl rounded-tl-sm bg-surface-2 px-3.5 py-2.5">
+                    <div className="mb-0.5 flex items-center justify-between gap-2">
+                      <span className="text-[13px] font-semibold">{b.titulo}</span>
+                      <span className="flex-none text-[11px] text-ink-faint">{fmtDate(b.created_at.slice(0, 10))}</span>
+                    </div>
+                    <p className="text-[13px] text-ink-soft">{b.cuerpo}</p>
+                  </div>
+                  <div className="mt-1.5 flex items-center justify-between gap-2">
+                    <p className="text-[11px] text-ink-faint">{b.from_nombre}</p>
+                    <div className="flex items-center gap-1">
+                      {REACCION_EMOJIS.map((emoji) => {
+                        const delMensaje = reacciones.filter((r) => r.broadcast_id === b.id && r.emoji === emoji);
+                        const mia = me && delMensaje.some((r) => r.owner_id === me.id);
+                        return (
+                          <button
+                            key={emoji}
+                            onClick={() => toggleReaccion(b.id, emoji)}
+                            className={`flex items-center gap-1 rounded-full border px-2 py-0.5 text-[11px] font-semibold transition-colors ${
+                              mia ? "border-accent bg-accent-soft text-accent" : "border-line text-ink-faint hover:bg-surface-2"
+                            }`}
+                          >
+                            {emoji} {delMensaje.length > 0 && delMensaje.length}
+                          </button>
+                        );
+                      })}
+                    </div>
                   </div>
                 </div>
               </div>

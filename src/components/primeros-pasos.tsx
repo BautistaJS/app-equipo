@@ -20,7 +20,13 @@ const K_NOTIFS = "pp_notifs";
 export default function PrimerosPasos({ userId, tieneClientes }: { userId: string; tieneClientes: boolean }) {
   const supabase = createClient();
   const [visible, setVisible] = useState(false);
+  const [closing, setClosing] = useState(false);
   const [hechos, setHechos] = useState({ cliente: false, notifs: false, nivel: false });
+
+  function cerrarConAnimacion() {
+    setClosing(true);
+    setTimeout(() => setVisible(false), 320);
+  }
 
   async function guardar(claves: string[]) {
     const { data } = await supabase.from("profiles").select("tours_seen").eq("id", userId).maybeSingle();
@@ -78,7 +84,7 @@ export default function PrimerosPasos({ userId, tieneClientes }: { userId: strin
     const siguen = { ...hechos, nivel: true };
     setHechos(siguen);
     if (siguen.cliente && siguen.notifs) {
-      setVisible(false);
+      cerrarConAnimacion();
       await guardar([K_NIVEL, FIN]);
     } else {
       await guardar([K_NIVEL]);
@@ -86,7 +92,7 @@ export default function PrimerosPasos({ userId, tieneClientes }: { userId: strin
   }
 
   function ocultar() {
-    setVisible(false);
+    cerrarConAnimacion();
     guardar([FIN]);
   }
 
@@ -100,7 +106,7 @@ export default function PrimerosPasos({ userId, tieneClientes }: { userId: strin
   const cantidad = pasos.filter((p) => p.ok).length;
 
   return (
-    <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+    <div className={`mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)] ${closing ? "pp-fold" : ""}`}>
       <div className="mb-2.5 flex items-start justify-between gap-2">
         <div>
           <h3 className="text-[15px] font-semibold">Tus primeros pasos</h3>

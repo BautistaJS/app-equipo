@@ -2329,3 +2329,44 @@ button:not(:disabled):active {
     animation: none;
   }
 }
+
+/* Fundido breve al cambiar de tema (ver ThemeToggle) — gana por un instante sobre
+   las transiciones propias de cada elemento para que todo el cambio de color se
+   sienta parejo, en vez de un corte seco. */
+html.tema-transicion,
+html.tema-transicion * {
+  transition: background-color 280ms ease, color 280ms ease, border-color 280ms ease, box-shadow 280ms ease,
+    fill 280ms ease, stroke 280ms ease !important;
+}
+
+/* "Primeros pasos" se pliega al completarse en vez de desaparecer de golpe (ver
+   PrimerosPasos) — max-height generoso (cubre el contenido real) para que se note
+   el colapso en vez de solo achicarse de una. */
+.pp-fold {
+  animation: pp-fold 320ms ease forwards;
+  transform-origin: top;
+  overflow: hidden;
+}
+@keyframes pp-fold {
+  from {
+    opacity: 1;
+    transform: scaleY(1);
+    max-height: 400px;
+    margin-bottom: 1.25rem;
+  }
+  to {
+    opacity: 0;
+    transform: scaleY(0.85);
+    max-height: 0;
+    margin-bottom: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+    border-width: 0;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pp-fold {
+    animation: none;
+    display: none;
+  }
+}

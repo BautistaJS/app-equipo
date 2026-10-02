@@ -22,7 +22,14 @@ export default function ThemeToggle() {
   function toggle() {
     const next: Theme = (theme ?? getSystemTheme()) === "dark" ? "light" : "dark";
     setTheme(next);
-    document.documentElement.setAttribute("data-theme", next);
+    const html = document.documentElement;
+    // Fundido breve en vez de un corte seco al cambiar de tema — se saca solo
+    // apenas termina, así no queda transicionando todo para siempre.
+    if (!window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) {
+      html.classList.add("tema-transicion");
+      window.setTimeout(() => html.classList.remove("tema-transicion"), 320);
+    }
+    html.setAttribute("data-theme", next);
     localStorage.setItem("theme", next);
   }
 
