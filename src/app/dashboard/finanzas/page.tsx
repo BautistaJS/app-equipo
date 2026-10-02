@@ -9,7 +9,7 @@ import DensityToggle from "@/components/density-toggle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Finanza, Ingreso, Meta, TeamIncomeRow, UserSettings } from "@/lib/database.types";
-import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, monthKey, monthLabel } from "@/lib/utils";
+import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, iconoCategoria, monthKey, monthLabel } from "@/lib/utils";
 import { Wallet, Trash2, Pencil, GripVertical } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
@@ -993,13 +993,20 @@ export default function FinanzasPage() {
           />
         </Field>
         <Field label="Categoría">
-          <input
-            list={form.tipo === "sueno" ? "metas-titulos" : "categorias"}
-            value={form.categoria}
-            onChange={(e) => setForm({ ...form, categoria: e.target.value })}
-            className="input"
-            placeholder={form.tipo === "sueno" ? "Nombre de la meta…" : "Ej: Verdulería…"}
-          />
+          <div className="relative">
+            {form.tipo !== "sueno" && form.categoria.trim() && (
+              <span className="pointer-events-none absolute left-2.5 top-1/2 -translate-y-1/2" aria-hidden="true">
+                {iconoCategoria(form.categoria)}
+              </span>
+            )}
+            <input
+              list={form.tipo === "sueno" ? "metas-titulos" : "categorias"}
+              value={form.categoria}
+              onChange={(e) => setForm({ ...form, categoria: e.target.value })}
+              className={`input ${form.tipo !== "sueno" && form.categoria.trim() ? "pl-8" : ""}`}
+              placeholder={form.tipo === "sueno" ? "Nombre de la meta…" : "Ej: Verdulería…"}
+            />
+          </div>
           <datalist id="categorias">
             {CATEGORIAS_GASTO.map((c) => (
               <option key={c} value={c} />
@@ -1448,7 +1455,16 @@ function FilaMovimiento({
       <Td>
         <TipoBadge tipo={f.tipo} />
       </Td>
-      <Td className="text-ink-faint">{f.categoria || "—"}</Td>
+      <Td className="text-ink-faint">
+        {f.categoria ? (
+          <span className="flex items-center gap-1.5">
+            <span aria-hidden="true">{iconoCategoria(f.categoria)}</span>
+            {f.categoria}
+          </span>
+        ) : (
+          "—"
+        )}
+      </Td>
       <Td className="font-semibold">{f.descripcion}</Td>
       <Td className="num font-semibold" style={{ color: TIPO_MONTO_COLOR[f.tipo] }}>
         ${fmtMoney(f.monto)}

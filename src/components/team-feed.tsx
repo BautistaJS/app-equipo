@@ -33,7 +33,15 @@ export default function TeamFeed({ meId }: { meId: string }) {
   const [reacciones, setReacciones] = useState<EventoReaccion[]>([]);
   const [loading, setLoading] = useState(true);
   const [nuevoId, setNuevoId] = useState<string | null>(null);
+  const [, setTick] = useState(0);
   const scrollRef = useRef<HTMLDivElement>(null);
+
+  // "hace 2 min" quedaba congelado así hasta el próximo evento en vivo — con esto
+  // se recalcula solo cada 30s mientras la pantalla sigue abierta.
+  useEffect(() => {
+    const id = setInterval(() => setTick((t) => t + 1), 30_000);
+    return () => clearInterval(id);
+  }, []);
 
   async function load() {
     const [{ data: ev }, { data: reacc }] = await Promise.all([

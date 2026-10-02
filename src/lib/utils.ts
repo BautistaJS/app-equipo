@@ -207,6 +207,57 @@ export function streakBadge(streak: number): string {
   return "";
 }
 
+export const CATEGORIA_ICON: Record<string, string> = {
+  "Renta / Alquiler": "🏠",
+  Supermercado: "🛒",
+  Verdulería: "🥬",
+  "Pollo / Carne": "🍗",
+  Dietética: "💊",
+  "Cuidado personal": "🧴",
+  Publicidad: "📣",
+  "Salidas a comer": "🍽️",
+  "Apps / Suscripciones": "📱",
+  Servicios: "💡",
+  Transporte: "🚗",
+  "Lavar ropa": "👕",
+  Loreley: "🧹",
+  Otros: "📦",
+};
+
+/** Ícono de una categoría de gasto — exacto si coincide con el catálogo, si no
+ * busca una palabra clave en el texto (para categorías escritas a mano que no
+ * están en la lista), y si no matchea nada usa el de "Otros". */
+export function iconoCategoria(categoria: string | null | undefined): string {
+  if (!categoria) return CATEGORIA_ICON.Otros;
+  if (CATEGORIA_ICON[categoria]) return CATEGORIA_ICON[categoria];
+  const texto = categoria.toLowerCase();
+  const claves: [string, string][] = [
+    ["renta", "🏠"],
+    ["alquil", "🏠"],
+    ["super", "🛒"],
+    ["verdul", "🥬"],
+    ["pollo", "🍗"],
+    ["carne", "🍗"],
+    ["dieteti", "💊"],
+    ["farmac", "💊"],
+    ["personal", "🧴"],
+    ["public", "📣"],
+    ["comer", "🍽️"],
+    ["restaur", "🍽️"],
+    ["app", "📱"],
+    ["suscrip", "📱"],
+    ["servici", "💡"],
+    ["luz", "💡"],
+    ["gas", "💡"],
+    ["transp", "🚗"],
+    ["nafta", "🚗"],
+    ["uber", "🚗"],
+    ["ropa", "👕"],
+  ];
+  const match = claves.find(([clave]) => texto.includes(clave));
+  return match ? match[1] : CATEGORIA_ICON.Otros;
+}
+
 export const CATEGORIAS_GASTO = [
   "Renta / Alquiler",
   "Supermercado",
