@@ -8,8 +8,8 @@ import MonthStrip from "@/components/month-strip";
 import DensityToggle from "@/components/density-toggle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Finanza, Ingreso, Meta, TeamIncomeRow, UserSettings } from "@/lib/database.types";
-import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, iconoCategoria, monthKey, monthLabel } from "@/lib/utils";
+import type { Finanza, Ingreso, Meta, RetiroAhorro, TeamIncomeRow, UserSettings } from "@/lib/database.types";
+import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, iconoCategoria, monthKey, monthLabel, todayLocalISO } from "@/lib/utils";
 import { Wallet, Trash2, Pencil, GripVertical } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
@@ -98,6 +98,14 @@ export default function FinanzasPage() {
   const [asignarMonto, setAsignarMonto] = useState("");
   const [asignando, setAsignando] = useState(false);
 
+  const [retiros, setRetiros] = useState<RetiroAhorro[]>([]);
+  const [retiroForm, setRetiroForm] = useState({ origen: "ahorro", monto: "", descripcion: "" });
+  const [retirando, setRetirando] = useState(false);
+  const [devolviendoId, setDevolviendoId] = useState<string | null>(null);
+  const [devolverMonto, setDevolverMonto] = useState("");
+  const [devolviendo, setDevolviendo] = useState(false);
+  const [verDevueltos, setVerDevueltos] = useState(false);
+
   const [form, setForm] = useState<{
     tipo: "gasto" | "ahorro" | "inversion" | "sueno";
     fecha: string;
@@ -158,6 +166,10 @@ export default function FinanzasPage() {
     setMetas(metasData ?? []);
     setUserSettings(settingsObj);
     setLoading(false);
+
+    // Aparte del resto: si todavía no se corrió la migración 063, esto falla sin romper la pantalla.
+    const { data: ret } = await supabase.from("retiros_ahorro").select("*").order("created_at", { ascending: false });
+    setRetiros(ret ?? []);
 
     saveCache(cacheKey, { finanzas: fin ?? [], ingresos: ing ?? [], metas: metasData ?? [], userSettings: settingsObj });
   }
@@ -283,6 +295,71 @@ export default function FinanzasPage() {
     setAsignando(false);
     setAsignandoId(null);
     notify(`Asignaste $${fmtMoney(Number(asignarMonto))} a "${m.titulo}"`);
+    load();
+  }
+
+  async function registrarRetiro(e: React.FormEvent) {
+    e.preventDefault();
+    const monto = Number(retiroForm.monto);
+    if (!userId || !monto || monto <= 0 || !retiroForm.descripcion.trim()) return;
+    const meta = retiroForm.origen === "ahorro" ? null : metasConProgreso.find((m) => m.id === retiroForm.origen);
+    const disponible = meta ? meta.ahorrado : ahorroSinAsignar;
+    if (monto > disponible) {
+      notify(`Ahí solo hay $${fmtMoney(disponible)} disponibles.`, "error");
+      return;
+    }
+    setRetirando(true);
+    const { error } = await supabase.from("retiros_ahorro").insert({
+      owner_id: userId,
+      fecha: todayLocalISO(),
+      monto,
+      meta_id: meta ? meta.id : null,
+      descripcion: retiroForm.descripcion.trim(),
+    });
+    setRetirando(false);
+    if (error) {
+      notify(
+        /retiros_ahorro/.test(error.message) ? "Falta activar esta función en la base (migración 063)." : "No pudimos registrar el retiro. Probá de nuevo.",
+        "error",
+      );
+      return;
+    }
+    setRetiroForm({ origen: retiroForm.origen, monto: "", descripcion: "" });
+    notify(`Retiro registrado: $${fmtMoney(monto)}`);
+    load();
+  }
+
+  function abrirDevolver(r: RetiroAhorro) {
+    setDevolviendoId(r.id);
+    setDevolverMonto(String(pendienteDe(r)));
+  }
+
+  async function confirmarDevolver(r: RetiroAhorro) {
+    const monto = Number(devolverMonto);
+    const pend = pendienteDe(r);
+    if (!monto || monto <= 0) return;
+    if (monto > pend) {
+      notify(`Solo falta devolver $${fmtMoney(pend)}.`, "error");
+      return;
+    }
+    setDevolviendo(true);
+    const { error } = await supabase
+      .from("retiros_ahorro")
+      .update({ devuelto: Number(r.devuelto) + monto })
+      .eq("id", r.id);
+    setDevolviendo(false);
+    if (error) {
+      notify("No pudimos registrar la devolución. Probá de nuevo.", "error");
+      return;
+    }
+    setDevolviendoId(null);
+    notify(monto >= pend ? "Devuelto completo" : `Devolviste $${fmtMoney(monto)}`);
+    load();
+  }
+
+  async function eliminarRetiro(r: RetiroAhorro) {
+    if (!confirm(`¿Borrar el retiro "${r.descripcion}"? Lo que quedaba pendiente vuelve a contar como ahorro.`)) return;
+    await supabase.from("retiros_ahorro").delete().eq("id", r.id);
     load();
   }
 
@@ -447,7 +524,10 @@ export default function FinanzasPage() {
     .filter((f) => f.tipo === "gasto" && monthKey(f.fecha) === currentMonthKey())
     .reduce((s, f) => s + Number(f.monto || 0), 0);
 
-  const ahorroSinAsignar = totalPorTipo("ahorro") - totalPorTipo("sueno");
+  // Retiros: plata que sacaste del ahorro (general o de una meta) y todavía no devolviste.
+  const pendGeneral = retiros.filter((r) => !r.meta_id).reduce((a, r) => a + pendienteDe(r), 0);
+  const pendMeta = retiros.filter((r) => r.meta_id).reduce((a, r) => a + pendienteDe(r), 0);
+  const ahorroSinAsignar = totalPorTipo("ahorro") - totalPorTipo("sueno") - pendGeneral;
 
   const gastosPorCategoria = useMemo(() => {
     const map = new Map<string, number>();
@@ -463,16 +543,14 @@ export default function FinanzasPage() {
   }, [finanzas]);
   const maxGastoCategoria = Math.max(1, ...gastosPorCategoria.map((c) => c.monto));
 
-  const metasConProgreso = useMemo(
-    () =>
-      metas.map((m) => {
-        const ahorrado = finanzas
-          .filter((f) => f.tipo === "sueno" && f.categoria === m.titulo)
-          .reduce((s, f) => s + Number(f.monto || 0), 0);
-        return { ...m, ahorrado, pct: Math.min(100, Math.round((ahorrado / m.monto_objetivo) * 100)) };
-      }),
-    [metas, finanzas],
-  );
+  const metasConProgreso = metas.map((m) => {
+    const pendMetaActual = retiros.filter((r) => r.meta_id === m.id).reduce((a, r) => a + pendienteDe(r), 0);
+    const ahorrado = Math.max(
+      0,
+      finanzas.filter((f) => f.tipo === "sueno" && f.categoria === m.titulo).reduce((s, f) => s + Number(f.monto || 0), 0) - pendMetaActual,
+    );
+    return { ...m, ahorrado, pct: Math.min(100, Math.round((ahorrado / m.monto_objetivo) * 100)) };
+  });
 
   const spreadEntries = ingresos.filter((i) => i.tipo === "spread").sort((a, b) => (b.fecha < a.fecha ? -1 : 1));
   const cpaEntries = ingresos.filter((i) => i.tipo === "cpa").sort((a, b) => (b.mes < a.mes ? -1 : 1));
@@ -1047,9 +1125,9 @@ export default function FinanzasPage() {
 
       <KpiCarousel className="mb-5">
         <KpiTile label="Gastos del mes" value={"$" + fmtMoney(gastosDelMes)} />
-        <KpiTile label="Total ahorros" value={"$" + fmtMoney(totalPorTipo("ahorro"))} />
+        <KpiTile label="Total ahorros" value={"$" + fmtMoney(totalPorTipo("ahorro") - pendGeneral - pendMeta)} />
         <KpiTile label="Total inversión" value={"$" + fmtMoney(totalPorTipo("inversion"))} />
-        <KpiTile label="Total sueños" value={"$" + fmtMoney(totalPorTipo("sueno"))} />
+        <KpiTile label="Total sueños" value={"$" + fmtMoney(totalPorTipo("sueno") - pendMeta)} />
       </KpiCarousel>
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
@@ -1155,6 +1233,136 @@ export default function FinanzasPage() {
               </div>
             ))}
           </div>
+        )}
+      </div>
+
+      <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+        <h3 className="mb-1 text-[15px] font-semibold">Retiros del ahorro</h3>
+        <p className="mb-1 text-[12px] text-ink-soft">
+          Si sacás plata de tu ahorro o de una meta para gastarla y la vas a devolver, registralo acá: de dónde la
+          sacaste, cuánto y en qué la gastaste. Queda pendiente hasta que toques &ldquo;Devolver&rdquo;.
+        </p>
+        {pendGeneral + pendMeta > 0 && (
+          <p className="mb-3 text-[12px] font-semibold text-warn">Pendiente de devolver: ${fmtMoney(pendGeneral + pendMeta)}</p>
+        )}
+
+        <form onSubmit={registrarRetiro} className="mb-3 mt-3 grid grid-cols-1 gap-2.5 sm:grid-cols-[1.2fr_150px_1.6fr_auto]">
+          <Field label="De dónde sacaste">
+            <select
+              value={retiroForm.origen}
+              onChange={(e) => setRetiroForm({ ...retiroForm, origen: e.target.value })}
+              className="input"
+            >
+              <option value="ahorro">Ahorro sin asignar (${fmtMoney(ahorroSinAsignar)})</option>
+              {metasConProgreso.map((m) => (
+                <option key={m.id} value={m.id}>
+                  {m.titulo} (${fmtMoney(m.ahorrado)})
+                </option>
+              ))}
+            </select>
+          </Field>
+          <Field label="Cuánto">
+            <input
+              type="number"
+              step="0.01"
+              min="0"
+              value={retiroForm.monto}
+              onChange={(e) => setRetiroForm({ ...retiroForm, monto: e.target.value })}
+              placeholder="Monto"
+              required
+              className="input"
+            />
+          </Field>
+          <Field label="En qué lo gastaste">
+            <input
+              value={retiroForm.descripcion}
+              onChange={(e) => setRetiroForm({ ...retiroForm, descripcion: e.target.value })}
+              placeholder="Ej: Arreglo del auto"
+              required
+              className="input"
+            />
+          </Field>
+          <div className="flex items-end">
+            <button type="submit" disabled={retirando} className="btn-primary w-full sm:w-auto">
+              {retirando ? "Guardando…" : "Registrar retiro"}
+            </button>
+          </div>
+        </form>
+
+        {retiros.length === 0 ? (
+          <p className="text-[13px] text-ink-faint">Todavía no registraste retiros.</p>
+        ) : (
+          <>
+            {retiros
+              .filter((r) => pendienteDe(r) > 0)
+              .map((r) => (
+                <div key={r.id} className="flex flex-col gap-2 border-t border-line py-3 sm:flex-row sm:items-center sm:justify-between">
+                  <div className="min-w-0">
+                    <div className="text-[13px] font-semibold">{r.descripcion}</div>
+                    <div className="text-[12px] text-ink-soft">
+                      {r.meta_id ? metas.find((m) => m.id === r.meta_id)?.titulo ?? "Meta eliminada" : "Ahorro sin asignar"} ·{" "}
+                      {fmtDate(r.fecha)} · Retiraste ${fmtMoney(r.monto)}
+                      {Number(r.devuelto) > 0 ? ` · ya devolviste $${fmtMoney(r.devuelto)}` : ""}
+                    </div>
+                    <div className="num text-[12px] font-semibold text-warn">Falta devolver ${fmtMoney(pendienteDe(r))}</div>
+                  </div>
+                  {devolviendoId === r.id ? (
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        max={pendienteDe(r)}
+                        value={devolverMonto}
+                        onChange={(e) => setDevolverMonto(e.target.value)}
+                        className="input w-[130px]"
+                        autoFocus
+                      />
+                      <button
+                        onClick={() => confirmarDevolver(r)}
+                        disabled={devolviendo}
+                        className="btn-primary flex-none px-2.5 py-1.5 text-[12px]"
+                      >
+                        OK
+                      </button>
+                      <button onClick={() => setDevolviendoId(null)} className="btn-ghost flex-none px-2.5 py-1.5 text-[12px]">
+                        ✕
+                      </button>
+                    </div>
+                  ) : (
+                    <div className="flex items-center gap-1.5">
+                      <button onClick={() => abrirDevolver(r)} className="btn-primary px-3 py-1.5 text-[12px]">
+                        Devolver
+                      </button>
+                      <Tooltip label="Borrar retiro">
+                        <button onClick={() => eliminarRetiro(r)} className="icon-btn flex-none text-danger">
+                          <Trash2 size={14} strokeWidth={2} />
+                        </button>
+                      </Tooltip>
+                    </div>
+                  )}
+                </div>
+              ))}
+            {retiros.some((r) => pendienteDe(r) === 0) && (
+              <div className="border-t border-line pt-3">
+                <button onClick={() => setVerDevueltos((v) => !v)} className="text-[12px] font-semibold text-accent">
+                  {verDevueltos ? "Ocultar devueltos" : `Ver devueltos (${retiros.filter((r) => pendienteDe(r) === 0).length})`}
+                </button>
+                {verDevueltos &&
+                  retiros
+                    .filter((r) => pendienteDe(r) === 0)
+                    .map((r) => (
+                      <div key={r.id} className="mt-2 flex items-center justify-between gap-2 text-[12px] text-ink-soft">
+                        <span className="min-w-0 truncate">
+                          {r.descripcion} · {r.meta_id ? metas.find((m) => m.id === r.meta_id)?.titulo ?? "Meta eliminada" : "Ahorro sin asignar"} ·{" "}
+                          {fmtDate(r.fecha)}
+                        </span>
+                        <span className="num flex-none font-semibold text-success">Devuelto ${fmtMoney(r.monto)}</span>
+                      </div>
+                    ))}
+              </div>
+            )}
+          </>
         )}
       </div>
 
@@ -1368,6 +1576,10 @@ export default function FinanzasPage() {
       <UndoToast label={toast} onUndo={undo} />
     </section>
   );
+}
+
+function pendienteDe(r: RetiroAhorro) {
+  return Math.max(0, Number(r.monto) - Number(r.devuelto));
 }
 
 function Field({

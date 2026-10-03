@@ -169,6 +169,17 @@ export type Meta = {
   created_at: string;
 };
 
+export type RetiroAhorro = {
+  id: string;
+  owner_id: string;
+  fecha: string;
+  monto: number;
+  meta_id: string | null;
+  descripcion: string;
+  devuelto: number;
+  created_at: string;
+};
+
 export type Broadcast = {
   id: string;
   from_id: string;
@@ -525,6 +536,11 @@ export type Database = {
         Meta,
         Partial<Meta> & { owner_id: string; titulo: string; monto_objetivo: number },
         Partial<Meta>
+      >;
+      retiros_ahorro: TableDef<
+        RetiroAhorro,
+        Partial<RetiroAhorro> & { owner_id: string; monto: number; descripcion: string },
+        Partial<RetiroAhorro>
       >;
       cliente_comentarios: TableDef<
         ClienteComentario,
