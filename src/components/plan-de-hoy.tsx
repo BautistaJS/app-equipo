@@ -1,6 +1,6 @@
 "use client";
 
-import { startTransition, useEffect, useState, ViewTransition } from "react";
+import { startTransition, useEffect, useRef, useState, ViewTransition } from "react";
 import { createClient } from "@/lib/supabase/client";
 import { todayLocalISO } from "@/lib/utils";
 import { EVENTO_DESAFIO } from "@/components/desafio-semanal";
@@ -24,6 +24,23 @@ export const PLAN_ITEMS = [
 ] as const;
 const ITEMS = PLAN_ITEMS;
 
+/** Tareas clave: si pasan más de DIAS_AVISO días sin hacerlas, el plan avisa. */
+const IMPORTANTES = new Set(["presentaciones", "seguimiento", "contenido", "reel", "testimonios", "historias"]);
+const DIAS_AVISO = 2;
+const VENTANA_DIAS = 60;
+
+function isoDiasAtras(dias: number) {
+  const d = new Date();
+  d.setDate(d.getDate() - dias);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
+function diasEntre(desdeISO: string, hastaISO: string) {
+  const a = new Date(`${desdeISO}T00:00:00`).getTime();
+  const b = new Date(`${hastaISO}T00:00:00`).getTime();
+  return Math.round((b - a) / 86_400_000);
+}
+
 /** Qué tareas del plan ya están hechas hoy (actividad_log + clientes + partners). */
 export async function cargarPlanHoy(supabase: ReturnType<typeof createClient>, userId: string, hoy: string) {
   const [{ data: logs }, { count: clientesHoy }, { data: partners }] = await Promise.all([
@@ -45,7 +62,10 @@ export default function PlanDeHoy() {
   const hoy = todayLocalISO();
   const [userId, setUserId] = useState<string | null>(null);
   const [hechos, setHechos] = useState<Set<string>>(new Set());
-  const [cargando, setCargando] = useState<string | null>(null);
+  // Última fecha en que se hizo cada tarea importante (null = ninguna en la ventana).
+  const [ultimas, setUltimas] = useState<Record<string, string | null> | null>(null);
+  // Tildes optimistas todavía sin confirmar en la base: la recarga no los pisa.
+  const pendientes = useRef<Set<string>>(new Set());
 
   async function load() {
     const {
@@ -53,8 +73,23 @@ export default function PlanDeHoy() {
     } = await supabase.auth.getUser();
     if (!user) return;
     setUserId(user.id);
-    const set = await cargarPlanHoy(supabase, user.id, hoy);
+    const [set, { data: recientes }] = await Promise.all([
+      cargarPlanHoy(supabase, user.id, hoy),
+      supabase
+        .from("actividad_log")
+        .select("tipo, fecha")
+        .eq("owner_id", user.id)
+        .in("tipo", Array.from(IMPORTANTES))
+        .gte("fecha", isoDiasAtras(VENTANA_DIAS))
+        .order("fecha", { ascending: false }),
+    ]);
+    pendientes.current.forEach((k) => set.add(k));
     setHechos(set);
+    const ult: Record<string, string | null> = Object.fromEntries(Array.from(IMPORTANTES).map((k) => [k, null]));
+    for (const r of recientes ?? []) {
+      if (r.fecha && (ult[r.tipo] == null || r.fecha > ult[r.tipo]!)) ult[r.tipo] = r.fecha;
+    }
+    setUltimas(ult);
   }
 
   useEffect(() => {
@@ -65,25 +100,38 @@ export default function PlanDeHoy() {
   }, []);
 
   async function marcar(key: string) {
-    if (!userId || AUTO_KEYS.has(key) || hechos.has(key)) return;
-    setCargando(key);
-    const { error } = await supabase.from("actividad_log").insert({ owner_id: userId, tipo: key, cantidad: 1, fecha: hoy });
-    setCargando(null);
-    if (error) {
-      notify("No pudimos registrar. Probá de nuevo.", "error");
-      return;
-    }
-    const next = new Set(hechos);
-    next.add(key);
-    if (next.size === ITEMS.length) {
+    if (!userId || AUTO_KEYS.has(key) || hechos.has(key) || pendientes.current.has(key)) return;
+    // Optimista: se tilda al instante (sin esperar la red) y se revierte si falla.
+    pendientes.current.add(key);
+    if (new Set([...hechos, ...pendientes.current]).size === ITEMS.length) {
       vibrar("exito");
       fireConfetti();
     } else {
       vibrar("toque");
     }
-    startTransition(() => setHechos(next));
+    startTransition(() => setHechos((prev) => new Set(prev).add(key)));
+    const { error } = await supabase.from("actividad_log").insert({ owner_id: userId, tipo: key, cantidad: 1, fecha: hoy });
+    pendientes.current.delete(key);
+    if (error) {
+      setHechos((prev) => {
+        const rev = new Set(prev);
+        rev.delete(key);
+        return rev;
+      });
+      notify("No pudimos registrar. Probá de nuevo.", "error");
+      return;
+    }
     window.dispatchEvent(new Event(EVENTO_DESAFIO));
   }
+
+  // Tareas importantes sin hacer hace más de DIAS_AVISO días (las de hoy ya hechas no cuentan).
+  const atrasadas = ITEMS.filter((i) => IMPORTANTES.has(i.key) && ultimas && !hechos.has(i.key))
+    .map((i) => {
+      const ult = ultimas![i.key];
+      return { item: i, dias: ult ? diasEntre(ult, hoy) : null };
+    })
+    .filter((x) => x.dias === null || x.dias > DIAS_AVISO);
+  const diasDe = (key: string) => atrasadas.find((x) => x.item.key === key);
 
   const completadas = ITEMS.filter((i) => hechos.has(i.key)).length;
 
@@ -93,6 +141,14 @@ export default function PlanDeHoy() {
         <h3 className="text-[15px] font-semibold">Tu plan de hoy</h3>
         <span className="num text-[13px] font-semibold text-accent">{completadas}/{ITEMS.length} completadas</span>
       </div>
+      {atrasadas.length > 0 && (
+        <div className="mb-3 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-[12.5px] leading-snug text-warn">
+          <span className="font-semibold">Ojo, tareas clave atrasadas:</span>{" "}
+          {atrasadas
+            .map(({ item, dias }) => `${item.label.replace(/^Subir /, "").replace(/^Hacer /, "")} (${dias === null ? `+${VENTANA_DIAS} días` : `${dias} días`})`)
+            .join(" · ")}
+        </div>
+      )}
       <div className="flex flex-col gap-1.5">
         {[...ITEMS].sort((x, y) => Number(hechos.has(x.key)) - Number(hechos.has(y.key))).map((item) => {
           const hecho = hechos.has(item.key);
@@ -101,7 +157,7 @@ export default function PlanDeHoy() {
             <ViewTransition key={item.key} name={`plan-${item.key}`} share="plan-item">
               <button
                 type="button"
-                disabled={hecho || !esManual || cargando === item.key}
+                disabled={hecho || !esManual}
                 onClick={() => marcar(item.key)}
                 className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors ${
                   hecho ? "border-line bg-success-soft/40 text-ink-soft" : "border-line hover:bg-surface-2"
@@ -114,6 +170,11 @@ export default function PlanDeHoy() {
                 </span>
                 <span className="flex-none">{item.emoji}</span>
                 <span className={`plan-label flex-1 font-medium ${hecho ? "is-done" : ""}`}>{item.label}</span>
+                {!hecho && diasDe(item.key) && (
+                  <span className="flex-none rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-semibold text-warn">
+                    {diasDe(item.key)!.dias === null ? `+${VENTANA_DIAS} días` : `hace ${diasDe(item.key)!.dias} días`}
+                  </span>
+                )}
               </button>
             </ViewTransition>
           );
