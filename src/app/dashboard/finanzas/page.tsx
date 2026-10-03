@@ -303,7 +303,7 @@ export default function FinanzasPage() {
     const monto = Number(retiroForm.monto);
     if (!userId || !monto || monto <= 0 || !retiroForm.descripcion.trim()) return;
     const meta = retiroForm.origen === "ahorro" ? null : metasConProgreso.find((m) => m.id === retiroForm.origen);
-    const disponible = meta ? meta.ahorrado : ahorroSinAsignar;
+    const disponible = meta ? meta.ahorrado : Math.max(0, ahorroSinAsignar);
     if (monto > disponible) {
       notify(`Ahí solo hay $${fmtMoney(disponible)} disponibles.`, "error");
       return;
@@ -1253,7 +1253,7 @@ export default function FinanzasPage() {
               onChange={(e) => setRetiroForm({ ...retiroForm, origen: e.target.value })}
               className="input"
             >
-              <option value="ahorro">Ahorro sin asignar (${fmtMoney(ahorroSinAsignar)})</option>
+              <option value="ahorro">Ahorro sin asignar (${fmtMoney(Math.max(0, ahorroSinAsignar))})</option>
               {metasConProgreso.map((m) => (
                 <option key={m.id} value={m.id}>
                   {m.titulo} (${fmtMoney(m.ahorrado)})
