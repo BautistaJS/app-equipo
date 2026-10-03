@@ -1250,52 +1250,28 @@ button:not(:disabled):active {
   opacity: 1;
 }
 
-/* Tira de KPIs: grilla en escritorio, carrusel con snap + puntitos en mobile. */
+/* Tira de KPIs: grilla de tarjetas iguales — filas parejas en escritorio, 2 columnas en celular. */
 .kpi-carousel {
   display: grid;
-  /* Tope fijo (no 1fr) para que ninguna columna se estire más que otra cuando la
-     fila tiene pocas tarjetas — todas quedan del mismo tamaño siempre. */
-  grid-template-columns: repeat(auto-fit, minmax(178px, 240px));
+  /* Columnas de ancho fijo (no 1fr) para que ninguna se estire cuando la fila tiene pocas tarjetas. */
+  grid-template-columns: repeat(var(--kpi-cols, 4), minmax(0, 240px));
   gap: 0.75rem;
 }
 .kpi-carousel-item {
-  /* Sin esto, una columna con contenido más ancho (ej. un delta largo) empuja su
-     propio track y las columnas dejan de repartirse parejo. */
   min-width: 0;
 }
-.kpi-carousel-dots {
-  display: none;
+@media (max-width: 1023px) {
+  .kpi-carousel {
+    grid-template-columns: repeat(auto-fit, minmax(178px, 240px));
+  }
 }
 @media (max-width: 639px) {
   .kpi-carousel {
-    display: flex;
-    overflow-x: auto;
-    scroll-snap-type: x mandatory;
-    margin: 0 -1rem;
-    padding: 0 1rem 0.25rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
   }
-  .kpi-carousel-item {
-    flex: none;
-    width: 178px;
-    scroll-snap-align: center;
+  .kpi-carousel-item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
   }
-  .kpi-carousel-dots {
-    display: flex;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 0.6rem;
-  }
-}
-.kpi-carousel-dot {
-  height: 6px;
-  width: 6px;
-  border-radius: 999px;
-  background: var(--line);
-  transition: background 0.15s ease, width 0.15s ease;
-}
-.kpi-carousel-dot.is-on {
-  width: 16px;
-  background: var(--accent);
 }
 
 /* Selector de mes deslizable con snap (tira de chips). */

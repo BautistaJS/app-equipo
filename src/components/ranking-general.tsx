@@ -320,8 +320,15 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
                   </span>
                 </ProfileLink>
                 <span className="flex flex-none items-center gap-1">
-                  <span className="num text-[13px] font-bold" style={{ color: "var(--gold)" }}>
-                    ⭐ {r.puntos.toLocaleString("es-AR")}
+                  <span className="flex flex-col items-end leading-tight">
+                    <span className="num text-[13px] font-bold" style={{ color: "var(--gold)" }}>
+                      ⭐ {r.puntos.toLocaleString("es-AR")}
+                    </span>
+                    <span className="num text-[10.5px] text-ink-faint">
+                      {r.member_id === meId
+                        ? `a ${(puntos[i - 1].puntos - r.puntos).toLocaleString("es-AR")} del puesto ${i}`
+                        : `−${(puntos[0].puntos - r.puntos).toLocaleString("es-AR")} del líder`}
+                    </span>
                   </span>
                   {r.member_id === meId && !!miCambio && (
                     <span

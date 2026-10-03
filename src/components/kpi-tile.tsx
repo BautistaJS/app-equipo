@@ -126,6 +126,7 @@ export default function KpiTile({
     const t = setTimeout(() => setDestello(null), 1400);
     return () => clearTimeout(t);
   }, [value]);
+  const borde = bordeTendencia(trend);
   const isCompact = shown !== String(value) && /[KM]$/.test(shown);
   const valueEl = isCompact ? (
     <div
@@ -156,6 +157,13 @@ export default function KpiTile({
       }}
       className={`spotlight flex h-full min-w-0 flex-col rounded-xl border border-line bg-surface p-4 px-[18px] shadow-[var(--shadow)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] ${destacada ? "kpi-featured" : ""} ${destello ? `kpi-flash-${destello}` : ""} ${recibo ? "kpi-recibo" : ""}`}
     >
+      {borde && (
+        <span
+          className="pointer-events-none absolute inset-x-4 top-0 h-[2px] rounded-b-full"
+          style={{ background: borde }}
+          aria-hidden="true"
+        />
+      )}
       {recibo && <span className="kpi-recibo-muesca kpi-recibo-muesca-top" aria-hidden="true" />}
       <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
       <div className="mt-2.5 flex items-end justify-between gap-2">
@@ -166,6 +174,14 @@ export default function KpiTile({
       {recibo && <span className="kpi-recibo-muesca kpi-recibo-muesca-bottom" aria-hidden="true" />}
     </div>
   );
+}
+
+/** Color del filo superior de la tarjeta según la tendencia (verde bien, rojo mal). */
+function bordeTendencia(trend?: Trend) {
+  if (!trend || !Number.isFinite(trend.pct) || Math.round(trend.pct) === 0) return null;
+  const up = trend.pct > 0;
+  const good = (trend.goodDirection ?? "up") === "up" ? up : !up;
+  return good ? "var(--success)" : "var(--danger)";
 }
 
 function TrendChip({ trend }: { trend: Trend }) {
