@@ -782,12 +782,12 @@ export default function ResumenPage() {
             />
           </KpiCarousel>
 
-          <div className="mb-2 mt-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Desafíos</div>
+          <h2 className="mb-3 mt-6 text-[16px] font-semibold text-ink">Desafíos</h2>
           {userId && <PrimerosPasos userId={userId} tieneClientes={clientes.length > 0} />}
           {userId && <PulsoDiario userId={userId} />}
           <DesafioSemanal />
 
-          <div className="mb-2 mt-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Equipo</div>
+          <h2 className="mb-3 mt-6 text-[16px] font-semibold text-ink">Equipo</h2>
 
           {rachas.some((r) => r.streak > 0) && (
             <div className="mb-5 rounded-xl border border-line bg-surface px-4 py-3 shadow-[var(--shadow)]">
@@ -1069,7 +1069,7 @@ function SemanaStat({
   const bien = flat ? true : good === "up" ? up : !up;
   return (
     <div className="rounded-lg border border-line p-3.5">
-      <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
+      <div className="text-[13px] font-medium text-ink-soft">{label}</div>
       <div className="num mt-1 flex items-baseline gap-2">
         <span className="text-[22px] font-bold">{fmt(actual)}</span>
         {!flat && pct != null && (

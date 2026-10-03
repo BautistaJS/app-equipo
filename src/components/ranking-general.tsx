@@ -304,25 +304,22 @@ export default function RankingGeneral({ isAdmin }: { isAdmin: boolean }) {
             return (
               <div
                 key={r.member_id}
-                className="flex items-center gap-2.5 border-t border-line px-[18px] py-2.5 first:border-t-0"
-                style={
-                  est
-                    ? { background: `color-mix(in srgb, ${est.color} 7%, transparent)`, boxShadow: `inset 3px 0 0 ${est.color}` }
-                    : undefined
-                }
+                className={`torre-fila ${r.member_id === meId ? "is-yo" : ""}`}
+                style={{ animationDelay: `${Math.min(idx, 10) * 40}ms` }}
               >
-                <span className="w-6 flex-none text-center text-[15px]">{i + 1}</span>
-                <ProfileLink id={r.member_id} className="flex min-w-0 flex-1 items-center gap-2.5">
+                <span className="torre-pos">{i + 1}</span>
+                <ProfileLink id={r.member_id} className="flex min-w-0 items-center gap-2.5">
                   <Avatar nombre={r.nombre} url={r.avatar_url} size={24} />
                   <span className="truncate text-[13px] font-semibold">{r.nombre}</span>
                   <span className="flex-none" title={nivelReal.nombre}>
                     <NivelEmblem nombre={nivelReal.nombre} size={18} />
                   </span>
                 </ProfileLink>
-                <span className="flex flex-none items-center gap-1">
-                  <span className="num text-[13px] font-bold" style={{ color: "var(--gold)" }}>
-                    ⭐ {r.puntos.toLocaleString("es-AR")}
+                <span className="flex flex-none flex-col items-end gap-0.5">
+                  <span className="num text-[14px] font-semibold" style={{ color: "var(--gold)" }}>
+                    {r.puntos.toLocaleString("es-AR")} pts
                   </span>
+                  <span className="torre-brecha">-{(puntos[0].puntos - r.puntos).toLocaleString("es-AR")} del líder</span>
                   {r.member_id === meId && !!miCambio && (
                     <span
                       className={`text-[11px] font-bold ${miCambio > 0 ? "text-success" : "text-danger"}`}

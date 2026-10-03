@@ -174,7 +174,7 @@ export default function DesafioSemanal() {
   return (
     <section className="mb-5">
       <div className="mb-3 flex items-center justify-between gap-2">
-        <h3 className="font-display text-[18px] font-semibold">🏆 Mis desafíos</h3>
+        <h3 className="font-display text-[18px] font-semibold">Mis desafíos</h3>
         {desafios.length > 0 && (
           <button onClick={() => setAgregando((v) => !v)} className="btn-ghost text-[12px]">
             {agregando ? "Cancelar" : "+ Agregar desafío"}

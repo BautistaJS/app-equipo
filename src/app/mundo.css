@@ -243,6 +243,12 @@ label.uppercase {
   grid-template-columns: repeat(auto-fit, minmax(188px, 1fr));
   gap: 12px;
 }
+@media (min-width: 1100px) {
+  /* 7 tarjetas → 4 + 3 en vez de 6 + 1 huérfana. */
+  .kpi-carousel {
+    grid-template-columns: repeat(var(--kpi-cols, 5), minmax(0, 1fr));
+  }
+}
 @media (max-width: 639px) {
   .kpi-carousel {
     display: grid;
@@ -372,11 +378,8 @@ label.uppercase {
 }
 @media (max-width: 767px) {
   .vuelta {
-    grid-template-columns: auto minmax(0, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     padding: 14px;
-  }
-  .vuelta > :last-child {
-    grid-column: 1 / -1;
   }
   .vuelta > :last-child .btn-primary {
     width: 100%;
@@ -429,6 +432,10 @@ label.uppercase {
   }
   .barra-scroll > * {
     flex: none;
+  }
+  .barra-scroll {
+    -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
+    mask-image: linear-gradient(to right, #000 calc(100% - 26px), transparent);
   }
 }
 .barra-scroll button[class*="rounded-md"] {

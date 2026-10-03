@@ -65,7 +65,7 @@ export default function PulsoDiario({ userId }: { userId: string }) {
 
   return (
     <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
-      <h3 className="mb-1 text-[15px] font-semibold">💬 ¿Cómo va tu día?</h3>
+      <h3 className="mb-1 text-[15px] font-semibold">¿Cómo va tu día?</h3>
       {!mia ? (
         <>
           <p className="mb-3.5 text-[13px] text-ink-soft">Elegí una y ya está — se la compartís al resto del equipo.</p>

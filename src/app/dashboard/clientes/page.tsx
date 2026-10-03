@@ -626,7 +626,7 @@ export default function ClientesPage() {
           </label>
         </div>
         <div className="flex items-end justify-end">
-          <button type="submit" className="btn-primary">
+          <button type="submit" className="btn-primary w-full sm:w-auto">
             Agregar cliente
           </button>
         </div>
