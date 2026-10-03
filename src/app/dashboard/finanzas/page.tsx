@@ -357,10 +357,15 @@ export default function FinanzasPage() {
     load();
   }
 
-  async function eliminarRetiro(r: RetiroAhorro) {
-    if (!confirm(`¿Borrar el retiro "${r.descripcion}"? Lo que quedaba pendiente vuelve a contar como ahorro.`)) return;
-    await supabase.from("retiros_ahorro").delete().eq("id", r.id);
-    load();
+  function eliminarRetiro(r: RetiroAhorro) {
+    setRetiros((prev) => prev.filter((x) => x.id !== r.id));
+    scheduleDelete(
+      `Borraste el retiro "${r.descripcion}"`,
+      async () => {
+        await supabase.from("retiros_ahorro").delete().eq("id", r.id);
+      },
+      () => load(),
+    );
   }
 
   function handleDelete(f: Finanza) {
@@ -549,7 +554,12 @@ export default function FinanzasPage() {
       0,
       finanzas.filter((f) => f.tipo === "sueno" && f.categoria === m.titulo).reduce((s, f) => s + Number(f.monto || 0), 0) - pendMetaActual,
     );
-    return { ...m, ahorrado, pct: Math.min(100, Math.round((ahorrado / m.monto_objetivo) * 100)) };
+    return {
+      ...m,
+      ahorrado,
+      pct: Math.min(100, Math.round((ahorrado / m.monto_objetivo) * 100)),
+      estimada: estimarLlegada(finanzas, m.titulo, m.monto_objetivo - ahorrado),
+    };
   });
 
   const spreadEntries = ingresos.filter((i) => i.tipo === "spread").sort((a, b) => (b.fecha < a.fecha ? -1 : 1));
@@ -1198,6 +1208,11 @@ export default function FinanzasPage() {
                   </span>
                   <span className="num font-semibold text-accent">{m.pct}%</span>
                 </div>
+                {m.pct >= 100 ? (
+                  <p className="mt-1 text-[12px] font-semibold text-success">¡Meta cumplida!</p>
+                ) : (
+                  m.estimada && <p className="mt-1 text-[12px] text-ink-faint">{m.estimada}</p>
+                )}
                 {asignandoId === m.id ? (
                   <div className="mt-2.5 flex items-center gap-1.5">
                     <input
@@ -1576,6 +1591,23 @@ export default function FinanzasPage() {
       <UndoToast label={toast} onUndo={undo} />
     </section>
   );
+}
+
+/** "A este ritmo la alcanzás el 14 dic", según lo aportado a la meta en los últimos 30 días. */
+function estimarLlegada(finanzas: Finanza[], titulo: string, faltante: number) {
+  if (faltante <= 0) return null;
+  const desde = new Date();
+  desde.setDate(desde.getDate() - 30);
+  const desdeISO = `${desde.getFullYear()}-${String(desde.getMonth() + 1).padStart(2, "0")}-${String(desde.getDate()).padStart(2, "0")}`;
+  const aportado = finanzas
+    .filter((f) => f.tipo === "sueno" && f.categoria === titulo && f.fecha >= desdeISO)
+    .reduce((a, f) => a + Number(f.monto || 0), 0);
+  if (aportado <= 0) return "Sin aportes en los últimos 30 días — asigná algo para ver la fecha estimada.";
+  const dias = Math.ceil(faltante / (aportado / 30));
+  if (dias > 365 * 3) return "A este ritmo tardarías más de 3 años.";
+  const llegada = new Date();
+  llegada.setDate(llegada.getDate() + dias);
+  return `A este ritmo la alcanzás el ${llegada.toLocaleDateString("es-AR", { day: "numeric", month: "short" }).replace(".", "")}${llegada.getFullYear() !== new Date().getFullYear() ? ` de ${llegada.getFullYear()}` : ""}.`;
 }
 
 function pendienteDe(r: RetiroAhorro) {

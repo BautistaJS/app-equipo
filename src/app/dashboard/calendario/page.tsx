@@ -8,6 +8,8 @@ import { fmtDateTime } from "@/lib/utils";
 import { PageSkeleton } from "@/components/skeleton";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
+import { useUndoDelete } from "@/lib/use-undo-delete";
+import UndoToast from "@/components/undo-toast";
 import Avatar from "@/components/avatar";
 import ProfileLink from "@/components/profile-link";
 import Tooltip from "@/components/tooltip";
@@ -22,6 +24,7 @@ export default function CalendarioPage() {
   const supabase = createClient();
   useRefreshEvent(load);
   const notify = useToast();
+  const { toast, scheduleDelete, undo } = useUndoDelete();
 
   const [me, setMe] = useState<Profile | null>(null);
   const [admins, setAdmins] = useState<Profile[]>([]);
@@ -186,9 +189,15 @@ export default function CalendarioPage() {
     notify(valor ? "Enlace guardado — lo ven los que confirmaron" : "Enlace quitado");
   }
 
-  async function eliminarEvento(id: string) {
-    setEventos((prev) => prev.filter((e) => e.id !== id));
-    await supabase.from("eventos_calendario").delete().eq("id", id);
+  function eliminarEvento(ev: EventoCalendario) {
+    setEventos((prev) => prev.filter((e) => e.id !== ev.id));
+    scheduleDelete(
+      `Eliminaste "${ev.titulo}"`,
+      async () => {
+        await supabase.from("eventos_calendario").delete().eq("id", ev.id);
+      },
+      () => load(),
+    );
   }
 
   async function notificarEvento(ev: EventoCalendario) {
@@ -400,7 +409,7 @@ export default function CalendarioPage() {
                           </button>
                         </Tooltip>
                         <Tooltip label="Eliminar">
-                          <button onClick={() => eliminarEvento(ev.id)} className="icon-btn text-danger">
+                          <button onClick={() => eliminarEvento(ev)} className="icon-btn text-danger">
                             <Trash2 size={14} strokeWidth={2} />
                           </button>
                         </Tooltip>
@@ -497,7 +506,7 @@ export default function CalendarioPage() {
                   </div>
                   {me?.is_admin && (
                     <Tooltip label="Eliminar">
-                      <button onClick={() => eliminarEvento(ev.id)} className="icon-btn text-danger">
+                      <button onClick={() => eliminarEvento(ev)} className="icon-btn text-danger">
                         <Trash2 size={14} strokeWidth={2} />
                       </button>
                     </Tooltip>
@@ -646,6 +655,7 @@ export default function CalendarioPage() {
           )}
         </div>
       </div>
+      <UndoToast label={toast} onUndo={undo} />
     </section>
   );
 }
