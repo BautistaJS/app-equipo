@@ -1600,7 +1600,7 @@ function estimarLlegada(finanzas: Finanza[], titulo: string, faltante: number) {
   desde.setDate(desde.getDate() - 30);
   const desdeISO = `${desde.getFullYear()}-${String(desde.getMonth() + 1).padStart(2, "0")}-${String(desde.getDate()).padStart(2, "0")}`;
   const aportado = finanzas
-    .filter((f) => f.tipo === "sueno" && f.categoria === titulo && f.fecha >= desdeISO)
+    .filter((f) => f.tipo === "sueno" && f.categoria === titulo && (f.fecha ?? "") >= desdeISO)
     .reduce((a, f) => a + Number(f.monto || 0), 0);
   if (aportado <= 0) return "Sin aportes en los últimos 30 días — asigná algo para ver la fecha estimada.";
   const dias = Math.ceil(faltante / (aportado / 30));
