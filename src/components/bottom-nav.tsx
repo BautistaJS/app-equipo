@@ -74,7 +74,7 @@ export default function BottomNav({
         <span
           aria-hidden="true"
           className="bnav-indicador pointer-events-none"
-          style={{ left: indicador.left + indicador.width / 2 - 18, width: 36 }}
+          style={{ left: 0, width: 36, transform: `translateX(${indicador.left + indicador.width / 2 - 18}px)` }}
         />
       )}
       {ITEMS.map((item, i) => {

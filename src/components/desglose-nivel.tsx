@@ -3,6 +3,8 @@
 import { useDesgloseDe } from "@/components/niveles-context";
 import { nivelForPuntos } from "@/lib/niveles";
 import ProgressBar from "@/components/progress-bar";
+import NivelEmblem from "@/components/nivel-emblem";
+import { BadgeCheck, Flame, Layers, Network, Star, Trophy, Zap, type LucideIcon } from "lucide-react";
 
 /** Tarjeta protagonista: de dónde salen los puntos de nivel de una persona, con
  * barras proporcionales — para que la gamificación no se sienta arbitraria. */
@@ -16,21 +18,21 @@ export default function DesgloseNivel({ userId }: { userId: string }) {
     : 100;
 
   const categorias = [
-    { key: "calificados", emoji: "🟢", label: "Clientes calificados", valor: row.calificados * 10 },
-    { key: "constancia", emoji: "🔥", label: "Constancia", valor: Math.round(row.dias_activos * 2 * row.multiplicador) },
-    { key: "actividad", emoji: "📅", label: "Actividad combinada", valor: row.dias_combo * 5 },
-    { key: "red", emoji: "👥", label: "Red", valor: row.invitados * 3 },
-    { key: "logros", emoji: "🏆", label: "Logros", valor: row.insignias * 25 },
-    { key: "bonus", emoji: "⭐", label: "Bonus del equipo", valor: row.bonus ?? 0 },
-  ].filter((c) => c.valor > 0);
+    { key: "calificados", Icono: BadgeCheck, label: "Clientes calificados", valor: row.calificados * 10 },
+    { key: "constancia", Icono: Flame, label: "Constancia", valor: Math.round(row.dias_activos * 2 * row.multiplicador) },
+    { key: "actividad", Icono: Layers, label: "Actividad combinada", valor: row.dias_combo * 5 },
+    { key: "red", Icono: Network, label: "Red", valor: row.invitados * 3 },
+    { key: "logros", Icono: Trophy, label: "Logros", valor: row.insignias * 25 },
+    { key: "bonus", Icono: Star, label: "Bonus del equipo", valor: row.bonus ?? 0 },
+  ].filter((c) => c.valor > 0) as { key: string; Icono: LucideIcon; label: string; valor: number }[];
 
   const total = Math.max(1, row.puntos);
 
   return (
     <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
-      <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">⚡ {row.puntos} XP</div>
+      <div className="num flex items-center gap-1.5 text-[13px] font-semibold text-ink-soft"><Zap size={14} strokeWidth={2.2} className="text-accent" /> {row.puntos} XP</div>
       <div className="mt-0.5 flex items-center gap-1.5 font-display text-[22px] font-bold">
-        <span>{actual.icon}</span> Nivel {actual.nombre}
+        <NivelEmblem nombre={actual.nombre} size={26} /> Nivel {actual.nombre}
       </div>
       <div className="mt-2.5">
         <ProgressBar pct={pct} />
@@ -38,10 +40,10 @@ export default function DesgloseNivel({ userId }: { userId: string }) {
           {siguiente ? (
             <>
               <span className="num font-semibold text-ink">{siguiente.min - row.puntos} XP</span> para subir a{" "}
-              {siguiente.icon} {siguiente.nombre}
+              {siguiente.nombre}
             </>
           ) : (
-            "Nivel máximo alcanzado 🎉"
+            "Nivel máximo alcanzado"
           )}
         </div>
       </div>
@@ -54,8 +56,8 @@ export default function DesgloseNivel({ userId }: { userId: string }) {
             return (
               <div key={c.key}>
                 <div className="mb-1 flex items-center justify-between text-[12px]">
-                  <span>
-                    {c.emoji} {c.label}
+                  <span className="flex items-center gap-1.5">
+                    <c.Icono size={13} strokeWidth={2} className="text-ink-faint" /> {c.label}
                   </span>
                   <span className="num font-semibold text-ink-soft">
                     +{c.valor} · {p}%

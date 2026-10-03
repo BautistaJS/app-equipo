@@ -265,6 +265,12 @@ label.uppercase {
   .kpi-carousel-dots {
     display: none;
   }
+  .kpi-carousel-item:last-child:nth-child(odd) {
+    grid-column: 1 / -1;
+  }
+  .kpi-tile > div:first-of-type {
+    min-height: 2.5em;
+  }
 }
 .kpi-featured::after {
   display: none;
@@ -297,7 +303,7 @@ label.uppercase {
   height: 2px;
   border-radius: 0 0 2px 2px;
   background: var(--accent);
-  transition: left 0.3s var(--ease-expo), width 0.3s var(--ease-expo);
+  transition: transform 0.3s var(--ease-expo);
 }
 
 /* ───────── Plan de hoy: sectores ───────── */
