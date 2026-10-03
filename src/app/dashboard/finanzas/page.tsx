@@ -510,7 +510,7 @@ export default function FinanzasPage() {
       />
 
       <div className="mb-5 flex flex-wrap items-center justify-between gap-2.5">
-        <div className="flex flex-wrap gap-0.5 rounded-lg bg-surface-2 p-[3px]">
+        <div className="barra-scroll flex flex-wrap gap-0.5 rounded-lg bg-surface-2 p-[3px]">
           {(
             [
               ["ingresos", "Ingresos"],
@@ -531,7 +531,7 @@ export default function FinanzasPage() {
           ))}
         </div>
         {userId && (
-          <div className="flex flex-wrap items-center gap-2">
+          <div className="barra-scroll flex flex-wrap items-center gap-2">
             <DensityToggle />
             <ImportIngresos userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
             <ImportIngresosCaptura userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />

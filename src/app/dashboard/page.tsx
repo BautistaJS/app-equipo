@@ -362,9 +362,9 @@ export default function ResumenPage() {
       partes.push(`ayer cargaste ${clientesAyer} cliente${clientesAyer === 1 ? "" : "s"} nuevo${clientesAyer === 1 ? "" : "s"}`);
     }
     if (miStreak > 0) {
-      partes.push(`hoy podés superar tu racha de ${miStreak} día${miStreak === 1 ? "" : "s"} 🔥`);
+      partes.push(`hoy podés superar tu racha de ${miStreak} día${miStreak === 1 ? "" : "s"}`);
     } else {
-      partes.push("arrancá tu racha hoy 🔥");
+      partes.push("arrancá tu racha hoy");
     }
 
     return { base, detalle: partes.join(" — ") };
@@ -629,7 +629,7 @@ export default function ResumenPage() {
         title={
           <>
             {saludo.base}
-            {miNombre ? `, ${miNombre}` : ""} 👋
+            {miNombre ? `, ${miNombre}` : ""}
           </>
         }
         subtitle={
@@ -642,10 +642,7 @@ export default function ResumenPage() {
           })
         }
         footer={
-          <div className="inline-flex max-w-[520px] items-start gap-2 rounded-lg bg-white/15 px-3 py-2">
-            <span className="flex-none text-[13px]">✨</span>
-            <p className="text-[13px] italic">&ldquo;{frase}&rdquo;</p>
-          </div>
+          <p className="max-w-[560px] text-[13px] italic leading-relaxed text-ink-soft">&ldquo;{frase}&rdquo;</p>
         }
       />
 
@@ -679,9 +676,9 @@ export default function ResumenPage() {
             </div>
           )}
 
-          <div className="mb-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Hoy</div>
-          <div className="mb-5 rounded-xl border border-line bg-surface p-4 shadow-[var(--shadow)]">
-            <div className="flex flex-col gap-3 sm:flex-row sm:items-center">
+          <h2 className="mb-3 text-[16px] font-semibold text-ink">Hoy</h2>
+          <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+            <div className="vuelta">
               <div className="flex items-center gap-3">
                 {userId && (
                   <AnillosHoy
@@ -705,26 +702,19 @@ export default function ResumenPage() {
                     }
                   />
                 )}
-                {prioridad.href && (
-                  <Link href={prioridad.href} className="btn-primary flex-none sm:hidden">
-                    {prioridad.cta} →
-                  </Link>
-                )}
               </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">{prioridad.titulo}</div>
-                <div className="text-[13px] font-medium">
-                  {prioridad.emoji} {prioridad.texto}
-                </div>
+              <div className="min-w-0">
+                <div className="font-display text-[14px] font-semibold text-accent">{prioridad.titulo}</div>
+                <div className="mt-0.5 text-[13.5px] leading-snug text-ink">{prioridad.texto}</div>
               </div>
               {prioridad.href && (
-                <Link href={prioridad.href} className="btn-primary hidden flex-none sm:inline-flex">
-                  {prioridad.cta} →
+                <Link href={prioridad.href} className="btn-primary flex-none whitespace-nowrap">
+                  {prioridad.cta}
                 </Link>
               )}
             </div>
             {rachaAbierta && (
-              <div className="mt-3 flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line pt-3 text-[13px]">
+              <div className="mx-[18px] mb-[14px] flex flex-wrap items-center gap-x-5 gap-y-1 border-t border-line pt-3 text-[13px]">
                 <span>
                   Racha más larga: <span className="num font-semibold">{mejorRacha} día{mejorRacha === 1 ? "" : "s"}</span>
                 </span>
@@ -747,7 +737,7 @@ export default function ResumenPage() {
             actividadSemanaActual={actividadSemanas.actual}
           />
 
-          <div className="mb-2 mt-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Tu negocio</div>
+          <h2 className="mb-3 mt-6 text-[16px] font-semibold text-ink">Tu negocio</h2>
           <KpiCarousel className="mb-5">
             <KpiTile
               label="Ingresos del mes"

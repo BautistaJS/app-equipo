@@ -146,9 +146,7 @@ function NavLinks({
             } ${
               active
                 ? "text-accent"
-                : item.destacado
-                  ? "text-gold hover:bg-surface-2"
-                  : "text-ink-soft hover:bg-surface-2 hover:text-ink"
+                : "text-ink-soft hover:bg-surface-2 hover:text-ink"
             }`}
           >
             <Icon size={16} strokeWidth={2} className="flex-none" />

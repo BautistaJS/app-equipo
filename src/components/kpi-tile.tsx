@@ -129,21 +129,14 @@ export default function KpiTile({
   const isCompact = shown !== String(value) && /[KM]$/.test(shown);
   const valueEl = isCompact ? (
     <div
-      className="num min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-display text-[26px] font-bold leading-none tracking-tight sm:text-[40px]"
-      style={{
-        background: "linear-gradient(135deg, var(--ink) 35%, var(--accent))",
-        WebkitBackgroundClip: "text",
-        backgroundClip: "text",
-        color: "transparent",
-        WebkitTextFillColor: "transparent",
-      }}
+      className="num min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[26px] font-semibold leading-none text-ink sm:text-[34px]"
     >
       {shown}
     </div>
   ) : (
     // El degradé con background-clip:text no atraviesa los rodillos del odómetro (son
     // transforms anidados) — acá va color sólido en vez de degradé, mismo peso visual.
-    <div className="num min-w-0 overflow-hidden text-ellipsis whitespace-nowrap font-display text-[26px] font-bold leading-none tracking-tight text-ink sm:text-[40px]">
+    <div className="num min-w-0 overflow-hidden text-ellipsis whitespace-nowrap text-[26px] font-semibold leading-none text-ink sm:text-[34px]">
       <OdometerNumber text={shown} />
     </div>
   );
@@ -154,10 +147,11 @@ export default function KpiTile({
         e.currentTarget.style.setProperty("--mx", `${e.clientX - r.left}px`);
         e.currentTarget.style.setProperty("--my", `${e.clientY - r.top}px`);
       }}
-      className={`spotlight flex h-full min-w-0 flex-col rounded-xl border border-line bg-surface p-4 px-[18px] shadow-[var(--shadow)] transition-[transform,box-shadow] duration-200 ease-out hover:-translate-y-0.5 hover:shadow-[var(--shadow-lift)] ${destacada ? "kpi-featured" : ""} ${destello ? `kpi-flash-${destello}` : ""} ${recibo ? "kpi-recibo" : ""}`}
+      style={{ ["--tile-edge" as string]: bordeDe(trend, destacada) }}
+      className={`kpi-tile spotlight flex h-full min-w-0 flex-col rounded-xl border border-line bg-surface p-4 px-[18px] transition-[transform,border-color] duration-200 ease-out hover:-translate-y-0.5 hover:border-[color-mix(in_srgb,var(--accent)_40%,var(--line))] ${destacada ? "kpi-featured" : ""} ${destello ? `kpi-flash-${destello}` : ""} ${recibo ? "kpi-recibo" : ""}`}
     >
       {recibo && <span className="kpi-recibo-muesca kpi-recibo-muesca-top" aria-hidden="true" />}
-      <div className="text-[12px] font-semibold uppercase tracking-wide text-ink-faint">{label}</div>
+      <div className="text-[13px] font-medium text-ink-soft">{label}</div>
       <div className="mt-2.5 flex items-end justify-between gap-2">
         {isCompact ? <Tooltip label={String(value)}>{valueEl}</Tooltip> : valueEl}
         {trend && <TrendChip trend={trend} />}
@@ -168,6 +162,15 @@ export default function KpiTile({
   );
 }
 
+function bordeDe(trend?: Trend, destacada?: boolean) {
+  if (trend && Number.isFinite(trend.pct) && Math.round(trend.pct) !== 0) {
+    const up = trend.pct > 0;
+    const good = (trend.goodDirection ?? "up") === "up" ? up : !up;
+    return good ? "var(--success)" : "var(--danger)";
+  }
+  return destacada ? "var(--accent)" : "var(--line)";
+}
+
 function TrendChip({ trend }: { trend: Trend }) {
   const { pct, goodDirection = "up" } = trend;
   if (!Number.isFinite(pct)) return null;
@@ -176,17 +179,11 @@ function TrendChip({ trend }: { trend: Trend }) {
   const good = flat ? true : goodDirection === "up" ? up : !up;
   return (
     <span
-      className="mb-0.5 flex-none rounded-full px-2 py-1 text-[12px] font-bold leading-none"
-      style={{
-        background: flat ? "var(--surface-2)" : good ? "var(--success-soft)" : "var(--danger-soft)",
-        color: flat ? "var(--ink-faint)" : good ? "var(--success)" : "var(--danger)",
-        boxShadow: flat
-          ? undefined
-          : `inset 0 0 0 1px color-mix(in srgb, ${good ? "var(--success)" : "var(--danger)"} 35%, transparent)`,
-      }}
+      className="num mb-0.5 flex-none text-[12px] font-semibold leading-none"
+      style={{ color: flat ? "var(--ink-faint)" : good ? "var(--success)" : "var(--danger)" }}
       title="Comparado con el mes anterior"
     >
-      {flat ? "→ 0%" : up ? `↑ ${Math.round(pct)}%` : `↓ ${Math.round(Math.abs(pct))}%`}
+      {flat ? "= 0%" : up ? `▲ ${Math.round(pct)}%` : `▼ ${Math.round(Math.abs(pct))}%`}
     </span>
   );
 }
