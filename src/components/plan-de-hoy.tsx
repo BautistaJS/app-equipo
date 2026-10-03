@@ -7,33 +7,6 @@ import { EVENTO_DESAFIO } from "@/components/desafio-semanal";
 import { fireConfetti } from "@/lib/confetti";
 import { vibrar } from "@/lib/haptics";
 import { useToast } from "@/components/toast-provider";
-import {
-  BookOpen,
-  Check,
-  Clapperboard,
-  Dumbbell,
-  Handshake,
-  MessageSquareQuote,
-  PhoneForwarded,
-  Send,
-  Smartphone,
-  UserPlus,
-  Video,
-  type LucideIcon,
-} from "lucide-react";
-
-const ICONO_PLAN: Record<string, LucideIcon> = {
-  cliente_nuevo: UserPlus,
-  partner_nuevo: Handshake,
-  contenido: Video,
-  reel: Clapperboard,
-  historias: Smartphone,
-  testimonios: MessageSquareQuote,
-  presentaciones: Send,
-  seguimiento: PhoneForwarded,
-  estudio: BookOpen,
-  gimnasio: Dumbbell,
-};
 
 const AUTO_KEYS = new Set(["cliente_nuevo", "partner_nuevo"]);
 
@@ -116,46 +89,38 @@ export default function PlanDeHoy() {
 
   return (
     <div id="plan-de-hoy" className="mb-5 scroll-mt-20 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
-      <div className="flex items-center justify-between">
-        <h3 className="text-[16px] font-semibold">Tu plan de hoy</h3>
-        <span className="num text-[13px] font-semibold text-accent">
-          {completadas}/{ITEMS.length}
-        </span>
+      <div className="mb-3 flex items-center justify-between">
+        <h3 className="text-[15px] font-semibold">Tu plan de hoy</h3>
+        <span className="num text-[13px] font-semibold text-accent">{completadas}/{ITEMS.length} completadas</span>
       </div>
-      <div className="sectores" role="progressbar" aria-valuemin={0} aria-valuemax={ITEMS.length} aria-valuenow={completadas} aria-label="Tareas completadas hoy">
-        {ITEMS.map((item, i) => (
-          <span key={item.key} className={`sector ${hechos.has(item.key) ? "is-on" : ""}`} style={{ transitionDelay: `${i * 25}ms` }} />
-        ))}
-      </div>
-      <div className="flex flex-col">
+      <div className="flex flex-col gap-1.5">
         {[...ITEMS].sort((x, y) => Number(hechos.has(x.key)) - Number(hechos.has(y.key))).map((item) => {
           const hecho = hechos.has(item.key);
           const esManual = !AUTO_KEYS.has(item.key);
-          const Icono = ICONO_PLAN[item.key] ?? Check;
           return (
             <ViewTransition key={item.key} name={`plan-${item.key}`} share="plan-item">
               <button
                 type="button"
                 disabled={hecho || !esManual || cargando === item.key}
                 onClick={() => marcar(item.key)}
-                className={`plan-fila ${hecho ? "is-done" : ""} ${esManual && !hecho ? "cursor-pointer" : "cursor-default"}`}
+                className={`flex items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-[13px] transition-colors ${
+                  hecho ? "border-line bg-success-soft/40 text-ink-soft" : "border-line hover:bg-surface-2"
+                } ${esManual && !hecho ? "cursor-pointer" : "cursor-default"}`}
               >
-                <span className="plan-ico" aria-hidden="true">
-                  <Icono size={16} strokeWidth={2} />
-                </span>
-                <span className={`plan-label flex-1 font-medium ${hecho ? "is-done" : ""}`}>{item.label}</span>
                 <span className={`plan-check ${hecho ? "is-on" : ""}`} aria-hidden="true">
                   <svg viewBox="0 0 16 16" width="12" height="12" fill="none" stroke="currentColor" strokeWidth="2.6" strokeLinecap="round" strokeLinejoin="round">
                     <path d="M3.5 8.5l3 3 6-7" />
                   </svg>
                 </span>
+                <span className="flex-none">{item.emoji}</span>
+                <span className={`plan-label flex-1 font-medium ${hecho ? "is-done" : ""}`}>{item.label}</span>
               </button>
             </ViewTransition>
           );
         })}
       </div>
       {completadas === ITEMS.length ? (
-        <p className="mt-3 text-[12px] font-semibold text-success">Completaste tu plan de hoy. Eso también suma a tu racha y tus puntos.</p>
+        <p className="mt-3 text-[12px] font-semibold text-success">🎉 Completaste tu plan de hoy — eso también suma a tu racha y tus puntos.</p>
       ) : (
         <p className="mt-3 text-[12px] text-ink-faint">Cada tarea suma a tu racha y a tus puntos del mes.</p>
       )}

@@ -1,22 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Saira, Geist, Geist_Mono } from "next/font/google";
+import { Fraunces, IBM_Plex_Sans, IBM_Plex_Mono } from "next/font/google";
 import "./globals.css";
-import "./mundo.css";
 
-const saira = Saira({
-  variable: "--font-saira",
+const fraunces = Fraunces({
+  variable: "--font-fraunces",
   subsets: ["latin"],
-  weight: ["500", "600", "700", "800"],
+  weight: ["500", "600", "700"],
 });
 
-const geist = Geist({
-  variable: "--font-geist",
+const plexSans = IBM_Plex_Sans({
+  variable: "--font-plex-sans",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
-const geistMono = Geist_Mono({
-  variable: "--font-geist-mono",
+const plexMono = IBM_Plex_Mono({
+  variable: "--font-plex-mono",
   subsets: ["latin"],
+  weight: ["400", "500", "600"],
 });
 
 export const metadata: Metadata = {
@@ -48,8 +49,8 @@ export const viewport: Viewport = {
   initialScale: 1,
   interactiveWidget: "resizes-content",
   themeColor: [
-    { media: "(prefers-color-scheme: light)", color: "#eef1f6" },
-    { media: "(prefers-color-scheme: dark)", color: "#0a0e16" },
+    { media: "(prefers-color-scheme: light)", color: "#0c8558" },
+    { media: "(prefers-color-scheme: dark)", color: "#0b1210" },
   ],
 };
 
@@ -68,7 +69,7 @@ export default function RootLayout({
           }}
         />
       </head>
-      <body className={`${saira.variable} ${geist.variable} ${geistMono.variable} antialiased`}>
+      <body className={`${fraunces.variable} ${plexSans.variable} ${plexMono.variable} antialiased`}>
         {children}
       </body>
     </html>

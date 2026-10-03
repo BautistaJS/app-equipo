@@ -33,7 +33,7 @@ export default function KpiCarousel({ children, className }: { children: React.R
 
   return (
     <div className={className}>
-      <div ref={scrollerRef} className="kpi-carousel" style={{ ["--kpi-cols" as string]: items.length <= 5 ? items.length : Math.ceil(items.length / 2) }}>
+      <div ref={scrollerRef} className="kpi-carousel">
         {items.map((child, i) => (
           <div key={i} className="kpi-carousel-item">
             {child}

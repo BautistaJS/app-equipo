@@ -11,8 +11,7 @@ import EmptyState from "@/components/empty-state";
 import Avatar from "@/components/avatar";
 import ProfileLink from "@/components/profile-link";
 import Tooltip from "@/components/tooltip";
-import { Trash2, HeartPulse, ShieldCheck } from "lucide-react";
-import SectionCover from "@/components/section-cover";
+import { Trash2, HeartPulse } from "lucide-react";
 
 export default function AdminPage() {
   const supabase = createClient();
@@ -275,11 +274,12 @@ export default function AdminPage() {
           "Tiene que quedar al menos un admin siempre — no vas a poder sacarte el último.",
         ]}
       />
-      <SectionCover
-        Icon={ShieldCheck}
-        title="Admin"
-        subtitle="Mensajes a todo el equipo, comisión por nivel y permisos de administrador"
-      />
+      <div className="mb-6">
+        <h2 className="font-display text-[26px] font-semibold">Admin</h2>
+        <div className="mt-1 text-[13px] text-ink-soft">
+          Mensajes a todo el equipo, comisión por nivel y permisos de administrador
+        </div>
+      </div>
 
       <div className="mb-5 flex flex-wrap gap-0.5 rounded-lg bg-surface-2 p-[3px]">
         {(

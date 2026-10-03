@@ -199,9 +199,9 @@ export default function QuickAddFab() {
         )}
         <button
           onClick={() => setMenuOpen((v) => !v)}
-          className="flex h-12 w-12 items-center justify-center rounded-xl text-accent-ink transition-[transform,box-shadow] duration-200 ease-out active:scale-95 md:h-14 md:w-14"
+          className="flex h-14 w-14 items-center justify-center rounded-full text-white transition-[transform,box-shadow] duration-200 ease-out active:scale-95"
           style={{
-            background: "var(--accent)",
+            background: "var(--brand-gradient)",
             transform: menuOpen ? "translateY(-3px)" : "none",
             boxShadow: menuOpen
               ? "0 16px 32px -8px rgba(0,0,0,0.42), 0 6px 14px -4px rgba(0,0,0,0.3)"

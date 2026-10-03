@@ -1,101 +1,86 @@
 @import "tailwindcss";
 
 :root {
-  --bg: #eef1f6;
-  --surface: #ffffff;
-  --surface-2: #e6eaf1;
-  --ink: #0c1220;
-  --ink-soft: #46516b;
-  --ink-faint: #5d6884;
-  --line: #d3dae6;
-  --accent: #07784f;
-  --accent-base: #07784f;
-  --accent-ink: #ffffff;
-  --accent-ink-base: #ffffff;
-  --accent-soft: color-mix(in srgb, #07784f 12%, #ffffff);
-  --accent-soft-base: color-mix(in srgb, #07784f 12%, #ffffff);
-  --brand: #12c488;
-  --brand-2: #2f9bff;
-  --brand-gradient: linear-gradient(135deg, #12c488 0%, #0aa57c 55%, #2f9bff 100%);
-  --success: #0b8a5d;
-  --success-soft: #d9f4e8;
-  --warn: #8f5a00;
-  --warn-soft: #fbeccd;
-  --danger: #c92a45;
-  --danger-soft: #fde0e5;
-  --gold: #a96b00;
+  --bg: #f5f2ea;
+  --surface: #fffffe;
+  --surface-2: #eee8da;
+  --ink: #20261f;
+  --ink-soft: #5c6459;
+  --ink-faint: #8b9086;
+  --line: #ded5c2;
+  --accent: #0c8558;
+  --accent-ink: #f3faf6;
+  --accent-soft: #d8f0e5;
+  --brand: #1fae7e;
+  --brand-2: #0f8aa5;
+  --brand-gradient: linear-gradient(135deg, #1fae7e 0%, #0c8558 55%, #0f8aa5 100%);
+  --success: #3e8c6b;
+  --success-soft: #deeee5;
+  --warn: #b6812e;
+  --warn-soft: #f3e7ce;
+  --danger: #ae4a3b;
+  --danger-soft: #f4dfd9;
+  --gold: #b9791a;
   --gold-soft: #f5a52422;
-  --record: #6b34d6;
-  --record-soft: #ece3fb;
-  --shadow: 0 1px 0 rgba(12, 18, 32, 0.04), 0 10px 24px -14px rgba(12, 18, 32, 0.28);
-  --shadow-lift: 0 2px 0 rgba(12, 18, 32, 0.04), 0 18px 36px -16px rgba(12, 18, 32, 0.38);
+  --shadow: 0 1px 2px rgba(32, 38, 31, 0.06), 0 8px 24px -12px rgba(32, 38, 31, 0.18);
+  --shadow-lift: 0 6px 14px -2px rgba(32, 38, 31, 0.18), 0 24px 44px -16px rgba(32, 38, 31, 0.32);
   color-scheme: light;
 }
 
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #090d14;
-    --surface: #101622;
-    --surface-2: #171f2e;
-    --ink: #eef2fa;
-    --ink-soft: #a7b1c6;
-    --ink-faint: #7d88a2;
-    --line: #222b3d;
-    --accent: #34f0a8;
-    --accent-base: #34f0a8;
-    --accent-ink: #03140d;
-    --accent-ink-base: #03140d;
-    --accent-soft: color-mix(in srgb, #34f0a8 14%, #101622);
-    --accent-soft-base: color-mix(in srgb, #34f0a8 14%, #101622);
-    --brand: #34f0a8;
-    --brand-2: #38bdf8;
-    --brand-gradient: linear-gradient(135deg, #34f0a8 0%, #19c7a0 55%, #38bdf8 100%);
-    --success: #3fe3a0;
-    --success-soft: #0f2d27;
-    --warn: #ffd23f;
-    --warn-soft: #33290d;
-    --danger: #ff6b81;
-    --danger-soft: #3a1620;
-    --gold: #ffc247;
-    --gold-soft: #ffc24726;
-    --record: #b98cff;
-    --record-soft: #2a1d4a;
-    --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 28px -16px rgba(0, 0, 0, 0.7);
-    --shadow-lift: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+    --bg: #0b100e;
+    --surface: #131a17;
+    --surface-2: #1b2521;
+    --ink: #ecefe8;
+    --ink-soft: #a9b3aa;
+    --ink-faint: #75837a;
+    --line: #26332d;
+    --accent: #3fd59a;
+    --accent-ink: #06170f;
+    --accent-soft: #123b2d;
+    --brand: #3fd59a;
+    --brand-2: #2bb3d0;
+    --brand-gradient: linear-gradient(135deg, #3fd59a 0%, #1fae7e 55%, #2bb3d0 100%);
+    --success: #63bfa0;
+    --success-soft: #1e332a;
+    --warn: #d9a85c;
+    --warn-soft: #3a2f1b;
+    --danger: #de8471;
+    --danger-soft: #3a2320;
+    --gold: #e3ac4f;
+    --gold-soft: #f5a52433;
+    --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 1px 2px rgba(0, 0, 0, 0.45), 0 12px 28px -14px rgba(31, 174, 126, 0.22);
+    --shadow-lift: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 18px -2px rgba(0, 0, 0, 0.55), 0 30px 56px -18px rgba(31, 174, 126, 0.32);
     color-scheme: dark;
   }
 }
 
 /* Override manual (botón de tema), gana sobre la preferencia del sistema en ambos sentidos. */
 :root[data-theme="dark"] {
-  --bg: #090d14;
-  --surface: #101622;
-  --surface-2: #171f2e;
-  --ink: #eef2fa;
-  --ink-soft: #a7b1c6;
-  --ink-faint: #7d88a2;
-  --line: #222b3d;
-  --accent: #34f0a8;
-  --accent-base: #34f0a8;
-  --accent-ink: #03140d;
-  --accent-ink-base: #03140d;
-  --accent-soft: color-mix(in srgb, #34f0a8 14%, #101622);
-  --accent-soft-base: color-mix(in srgb, #34f0a8 14%, #101622);
-  --brand: #34f0a8;
-  --brand-2: #38bdf8;
-  --brand-gradient: linear-gradient(135deg, #34f0a8 0%, #19c7a0 55%, #38bdf8 100%);
-  --success: #3fe3a0;
-  --success-soft: #0f2d27;
-  --warn: #ffd23f;
-  --warn-soft: #33290d;
-  --danger: #ff6b81;
-  --danger-soft: #3a1620;
-  --gold: #ffc247;
-  --gold-soft: #ffc24726;
-  --record: #b98cff;
-  --record-soft: #2a1d4a;
-  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.04), 0 12px 28px -16px rgba(0, 0, 0, 0.7);
-  --shadow-lift: inset 0 1px 0 rgba(255, 255, 255, 0.06), 0 18px 40px -18px rgba(0, 0, 0, 0.8);
+  --bg: #0b100e;
+  --surface: #131a17;
+  --surface-2: #1b2521;
+  --ink: #ecefe8;
+  --ink-soft: #a9b3aa;
+  --ink-faint: #75837a;
+  --line: #26332d;
+  --accent: #3fd59a;
+  --accent-ink: #06170f;
+  --accent-soft: #123b2d;
+  --brand: #3fd59a;
+  --brand-2: #2bb3d0;
+  --brand-gradient: linear-gradient(135deg, #3fd59a 0%, #1fae7e 55%, #2bb3d0 100%);
+  --success: #63bfa0;
+  --success-soft: #1e332a;
+  --warn: #d9a85c;
+  --warn-soft: #3a2f1b;
+  --danger: #de8471;
+  --danger-soft: #3a2320;
+  --gold: #e3ac4f;
+  --gold-soft: #f5a52433;
+  --shadow: inset 0 1px 0 rgba(255, 255, 255, 0.045), 0 1px 2px rgba(0, 0, 0, 0.45), 0 12px 28px -14px rgba(31, 174, 126, 0.22);
+  --shadow-lift: inset 0 1px 0 rgba(255, 255, 255, 0.07), 0 8px 18px -2px rgba(0, 0, 0, 0.55), 0 30px 56px -18px rgba(31, 174, 126, 0.32);
   color-scheme: dark;
 }
 
@@ -118,11 +103,9 @@
   --color-danger-soft: var(--danger-soft);
   --color-gold: var(--gold);
   --color-gold-soft: var(--gold-soft);
-  --color-record: var(--record);
-  --color-record-soft: var(--record-soft);
-  --font-display: var(--font-saira);
-  --font-sans: var(--font-geist);
-  --font-mono: var(--font-geist-mono);
+  --font-display: var(--font-fraunces);
+  --font-sans: var(--font-plex-sans);
+  --font-mono: var(--font-plex-mono);
 }
 
 body {
@@ -1097,7 +1080,7 @@ button:not(:disabled):active {
   }
 }
 .brand-splash-word {
-  font-family: var(--font-saira), sans-serif;
+  font-family: var(--font-fraunces), serif;
   font-weight: 600;
   letter-spacing: 0.16em;
   font-size: 13px;

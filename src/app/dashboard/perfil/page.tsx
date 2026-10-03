@@ -23,8 +23,7 @@ import DesgloseNivel from "@/components/desglose-nivel";
 import { PageSkeleton } from "@/components/skeleton";
 import SectionIntro from "@/components/section-intro";
 import { useToast } from "@/components/toast-provider";
-import { Check, UserCircle } from "lucide-react";
-import SectionCover from "@/components/section-cover";
+import { Check } from "lucide-react";
 
 // La insignia de "10 clientes" cuenta desde que arrancó este sistema de
 // incentivos, no la historia entera del referido.
@@ -369,7 +368,10 @@ export default function PerfilPage() {
           "Acá también vas a ver tu racha de días consecutivos de actividad.",
         ]}
       />
-      <SectionCover Icon={UserCircle} title="Perfil" subtitle="Tus datos, visibles para el resto del equipo" />
+      <div className="mb-5">
+        <h2 className="font-display text-[26px] font-semibold">Perfil</h2>
+        <div className="mt-1 text-[13px] text-ink-soft">Tus datos, visibles para el resto del equipo</div>
+      </div>
 
       <div className="mb-5 flex gap-1 rounded-xl border border-line bg-surface p-1 shadow-[var(--shadow)]">
         {(
