@@ -638,6 +638,8 @@ export default function FinanzasPage() {
           usdRate={userSettings.usd_rate}
           onUsdRate={(n) => saveUserSettings({ ...userSettings, usd_rate: n })}
           vista={tab}
+          ahorros={finanzas.filter((f) => f.tipo === "ahorro").map((f) => ({ fecha: f.fecha, monto: Number(f.monto || 0) }))}
+          pendienteArs={pendGeneral + pendMeta}
         />
       )}
 

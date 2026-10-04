@@ -3,8 +3,8 @@
 import { useEffect, useState } from "react";
 import { Pencil, Trash2 } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { GastoFijo, PlanBmw, PlanBmwAporte } from "@/lib/database.types";
-import { currentMonthKey, fmtMoney, monthLabel } from "@/lib/utils";
+import type { GastoFijo, PlanBmw } from "@/lib/database.types";
+import { fmtMoney, monthKey, monthLabel } from "@/lib/utils";
 import { useToast } from "@/components/toast-provider";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import UndoToast from "@/components/undo-toast";
@@ -92,11 +92,17 @@ export default function PlanFijosBmw({
   usdRate,
   onUsdRate,
   vista,
+  ahorros,
+  pendienteArs,
 }: {
   userId: string;
   usdRate: number;
   onUsdRate: (n: number) => void;
   vista: "fijos" | "bmw";
+  /** Lo que ya registraste como ahorro en "Gastos y ahorros" (en pesos). */
+  ahorros: { fecha: string | null; monto: number }[];
+  /** Retiros del ahorro que todavía no devolviste (en pesos). */
+  pendienteArs: number;
 }) {
   const supabase = createClient();
   const notify = useToast();
@@ -107,17 +113,14 @@ export default function PlanFijosBmw({
     ...PLAN_DEFAULT,
     situacion: "actual",
   });
-  const [aportes, setAportes] = useState<PlanBmwAporte[]>([]);
 
   const [form, setForm] = useState({ nombre: "", monto: "", moneda: "ARS" as "ARS" | "USD", aplica: "ambas" as Aplica });
   const [editId, setEditId] = useState<string | null>(null);
-  const [aporteForm, setAporteForm] = useState({ mes: currentMonthKey(), monto: "" });
 
   async function load() {
-    const [{ data: f, error }, { data: p }, { data: a }] = await Promise.all([
+    const [{ data: f, error }, { data: p }] = await Promise.all([
       supabase.from("gastos_fijos").select("*").eq("owner_id", userId).order("created_at"),
       supabase.from("plan_bmw").select("*").eq("owner_id", userId).maybeSingle(),
-      supabase.from("plan_bmw_aportes").select("*").eq("owner_id", userId).order("mes", { ascending: false }).order("created_at", { ascending: false }),
     ]);
     if (error && /gastos_fijos/.test(error.message)) notify("Falta activar esta función en la base (migración 064).", "error");
     setFijos(f ?? []);
@@ -131,7 +134,6 @@ export default function PlanFijosBmw({
         situacion: p.situacion,
       });
     }
-    setAportes(a ?? []);
     setCargado(true);
   }
 
@@ -194,7 +196,17 @@ export default function PlanFijosBmw({
   }
 
   // ---- plan BMW ----
-  const totalAhorrado = plan.ahorrado_inicial + aportes.reduce((acc, a) => acc + Number(a.monto), 0);
+  // El ahorro sale de "Gastos y ahorros" (convertido a USD con la cotización de arriba),
+  // menos lo retirado que todavía no devolviste, más lo que ya tenías antes de usar la app.
+  const ahorroRegistradoUsd = (ahorros.reduce((acc, a) => acc + Number(a.monto), 0) - pendienteArs) / (usdRate || 1);
+  const totalAhorrado = plan.ahorrado_inicial + Math.max(0, ahorroRegistradoUsd);
+  const porMes = Object.entries(
+    ahorros.reduce<Record<string, number>>((acc, a) => {
+      const mk = monthKey(a.fecha);
+      if (mk) acc[mk] = (acc[mk] ?? 0) + Number(a.monto);
+      return acc;
+    }, {}),
+  ).sort((x, y) => (x[0] < y[0] ? 1 : -1));
   const colchon = plan.meses_colchon * totalFijos;
   const anticipo = (plan.precio * plan.pct_anticipo) / 100;
   const enColchon = Math.min(colchon, totalAhorrado);
@@ -203,31 +215,6 @@ export default function PlanFijosBmw({
   const pctAnticipo = anticipo > 0 ? Math.round((enAnticipo / anticipo) * 100) : 0;
   const mesesColchon = mesesPara(colchon - totalAhorrado, plan.ahorro_mensual);
   const mesesAnticipo = mesesPara(colchon + anticipo - totalAhorrado, plan.ahorro_mensual);
-
-  async function registrarAporte(e: React.FormEvent) {
-    e.preventDefault();
-    const monto = Number(aporteForm.monto);
-    if (!(monto > 0) || !aporteForm.mes) return;
-    const { error } = await supabase.from("plan_bmw_aportes").insert({ owner_id: userId, mes: aporteForm.mes, monto });
-    if (error) {
-      notify(/plan_bmw/.test(error.message) ? "Falta activar esta función en la base (migración 064)." : "No pudimos registrar. Probá de nuevo.", "error");
-      return;
-    }
-    notify(`Registraste ${usd(monto)} de ahorro`);
-    setAporteForm({ ...aporteForm, monto: "" });
-    load();
-  }
-
-  function borrarAporte(a: PlanBmwAporte) {
-    setAportes((prev) => prev.filter((x) => x.id !== a.id));
-    scheduleDelete(
-      `Quitaste el ahorro de ${monthLabel(a.mes)}`,
-      async () => {
-        await supabase.from("plan_bmw_aportes").delete().eq("id", a.id);
-      },
-      () => load(),
-    );
-  }
 
   if (!cargado) return <div className={`${CARD} text-[13px] text-ink-faint`}>Cargando…</div>;
 
@@ -380,7 +367,7 @@ export default function PlanFijosBmw({
         <Campo label="Ahorro por mes (USD)">
           <NumInput value={plan.ahorro_mensual} onCommit={(n) => guardarPlan({ ahorro_mensual: n })} />
         </Campo>
-        <Campo label="Ya tenía ahorrado (USD)">
+        <Campo label="Ahorro previo fuera de la app (USD)">
           <NumInput value={plan.ahorrado_inicial} onCommit={(n) => guardarPlan({ ahorrado_inicial: n })} />
         </Campo>
       </div>
@@ -455,33 +442,27 @@ export default function PlanFijosBmw({
       </div>
 
       <div className={CARD}>
-        <h3 className="mb-3 text-[15px] font-semibold">Ahorré este mes</h3>
-        <form onSubmit={registrarAporte} className="mb-4 grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] items-end gap-2.5">
-          <Campo label="Mes">
-            <input type="month" value={aporteForm.mes} onChange={(e) => setAporteForm({ ...aporteForm, mes: e.target.value })} className="input" required />
-          </Campo>
-          <Campo label="Monto ahorrado (USD)">
-            <input type="number" step="0.01" min="0" value={aporteForm.monto} onChange={(e) => setAporteForm({ ...aporteForm, monto: e.target.value })} placeholder={String(plan.ahorro_mensual)} className="input" required />
-          </Campo>
-          <button type="submit" className="btn-primary">
-            Registrar ahorro
-          </button>
-        </form>
-        {aportes.length === 0 ? (
-          <p className="text-[13px] text-ink-faint">Todavía no registraste ahorros. Cada mes que ahorres, cargalo acá y se suma al total.</p>
+        <h3 className="mb-1 text-[15px] font-semibold">Tu ahorro mes a mes</h3>
+        <p className="mb-3 text-[12px] text-ink-faint">
+          Sale de lo que cargás en “Gastos y ahorros” (tipo Ahorro) — no hay que cargarlo dos veces. Se convierte a USD con la cotización de la pestaña “Gastos fijos”.
+        </p>
+        {porMes.length === 0 ? (
+          <p className="text-[13px] text-ink-faint">Todavía no cargaste ahorros en “Gastos y ahorros”.</p>
         ) : (
           <div className="flex flex-col">
-            {aportes.map((a) => (
-              <div key={a.id} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
-                <span className="flex-1 text-[13px] capitalize">{monthLabel(a.mes)}</span>
-                <span className="num text-[13px] font-bold text-success">+{usd(Number(a.monto))}</span>
-                <Tooltip label="Quitar">
-                  <button onClick={() => borrarAporte(a)} className="icon-btn text-danger">
-                    <Trash2 size={14} strokeWidth={2} />
-                  </button>
-                </Tooltip>
+            {porMes.map(([mk, monto]) => (
+              <div key={mk} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
+                <span className="flex-1 text-[13px] capitalize">{monthLabel(mk)}</span>
+                <span className="num text-[12px] text-ink-faint">${fmtMoney(monto)}</span>
+                <span className="num text-[13px] font-bold text-success">+{usd(monto / (usdRate || 1))}</span>
               </div>
             ))}
+            {pendienteArs > 0 && (
+              <div className="flex items-center gap-3 border-t border-line py-2">
+                <span className="flex-1 text-[13px]">Retirado sin devolver</span>
+                <span className="num text-[13px] font-bold text-danger">−{usd(pendienteArs / (usdRate || 1))}</span>
+              </div>
+            )}
           </div>
         )}
       </div>
