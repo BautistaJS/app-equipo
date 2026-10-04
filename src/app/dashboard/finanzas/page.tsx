@@ -22,6 +22,7 @@ import { useToast } from "@/components/toast-provider";
 import SectionIntro from "@/components/section-intro";
 import { TableRowsSkeleton } from "@/components/skeleton";
 import ProgressBar from "@/components/progress-bar";
+import PlanFijosBmw from "@/components/plan-fijos-bmw";
 import ImportMovimientos from "./import-movimientos";
 import ImportIngresos from "./import-ingresos";
 import ImportIngresosCaptura from "./import-ingresos-captura";
@@ -83,7 +84,7 @@ export default function FinanzasPage() {
   const [equipoRanking, setEquipoRanking] = useState<TeamIncomeRow[]>([]);
   const [equipoMes, setEquipoMes] = useState(currentMonthKey());
 
-  const [tab, setTab] = useState<"ingresos" | "ranking" | "gastos">("ingresos");
+  const [tab, setTab] = useState<"ingresos" | "ranking" | "gastos" | "fijos" | "bmw">("ingresos");
   const [tipoFiltro, setTipoFiltro] = useState("todos");
   const [mesFiltro, setMesFiltro] = useState("todos");
   const [categoriaFiltro, setCategoriaFiltro] = useState("todas");
@@ -604,6 +605,8 @@ export default function FinanzasPage() {
               ["ingresos", "Ingresos"],
               ["ranking", "Ranking del equipo"],
               ["gastos", "Gastos y ahorros"],
+              ["fijos", "Gastos fijos"],
+              ["bmw", "Plan BMW X1"],
             ] as [typeof tab, string][]
           ).map(([id, label]) => (
             <button
@@ -627,6 +630,16 @@ export default function FinanzasPage() {
           </div>
         )}
       </div>
+
+      {userId && (tab === "fijos" || tab === "bmw") && (
+        <PlanFijosBmw
+          key={tab}
+          userId={userId}
+          usdRate={userSettings.usd_rate}
+          onUsdRate={(n) => saveUserSettings({ ...userSettings, usd_rate: n })}
+          vista={tab}
+        />
+      )}
 
       {tab === "ingresos" && (
       <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">

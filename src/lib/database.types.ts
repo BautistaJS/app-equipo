@@ -180,6 +180,35 @@ export type RetiroAhorro = {
   created_at: string;
 };
 
+export type GastoFijo = {
+  id: string;
+  owner_id: string;
+  nombre: string;
+  monto: number;
+  moneda: "USD" | "ARS";
+  aplica: "ambas" | "actual" | "nuevo";
+  created_at: string;
+};
+
+export type PlanBmw = {
+  owner_id: string;
+  precio: number;
+  meses_colchon: number;
+  pct_anticipo: number;
+  ahorro_mensual: number;
+  ahorrado_inicial: number;
+  situacion: "actual" | "nuevo";
+  updated_at: string;
+};
+
+export type PlanBmwAporte = {
+  id: string;
+  owner_id: string;
+  mes: string;
+  monto: number;
+  created_at: string;
+};
+
 export type Broadcast = {
   id: string;
   from_id: string;
@@ -541,6 +570,17 @@ export type Database = {
         RetiroAhorro,
         Partial<RetiroAhorro> & { owner_id: string; monto: number; descripcion: string },
         Partial<RetiroAhorro>
+      >;
+      gastos_fijos: TableDef<
+        GastoFijo,
+        Partial<GastoFijo> & { owner_id: string; nombre: string; monto: number },
+        Partial<GastoFijo>
+      >;
+      plan_bmw: TableDef<PlanBmw, Partial<PlanBmw> & { owner_id: string }, Partial<PlanBmw>>;
+      plan_bmw_aportes: TableDef<
+        PlanBmwAporte,
+        Partial<PlanBmwAporte> & { owner_id: string; mes: string; monto: number },
+        Partial<PlanBmwAporte>
       >;
       cliente_comentarios: TableDef<
         ClienteComentario,
