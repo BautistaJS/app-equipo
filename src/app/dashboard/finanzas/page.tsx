@@ -549,6 +549,9 @@ export default function FinanzasPage() {
   }, [finanzas]);
   const maxGastoCategoria = Math.max(1, ...gastosPorCategoria.map((c) => c.monto));
 
+  // El plan del auto cuenta solo lo asignado a la meta que se llame "BMW".
+  const metaBmw = metas.find((m) => /bmw/i.test(m.titulo)) ?? null;
+
   const metasConProgreso = metas.map((m) => {
     const pendMetaActual = retiros.filter((r) => r.meta_id === m.id).reduce((a, r) => a + pendienteDe(r), 0);
     const ahorrado = Math.max(
@@ -638,8 +641,11 @@ export default function FinanzasPage() {
           usdRate={userSettings.usd_rate}
           onUsdRate={(n) => saveUserSettings({ ...userSettings, usd_rate: n })}
           vista={tab}
-          ahorros={finanzas.filter((f) => f.tipo === "ahorro").map((f) => ({ fecha: f.fecha, monto: Number(f.monto || 0) }))}
-          pendienteArs={pendGeneral + pendMeta}
+          metaBmw={metaBmw?.titulo ?? null}
+          ahorros={finanzas
+            .filter((f) => f.tipo === "sueno" && metaBmw && f.categoria === metaBmw.titulo)
+            .map((f) => ({ fecha: f.fecha, monto: Number(f.monto || 0) }))}
+          pendienteArs={metaBmw ? retiros.filter((r) => r.meta_id === metaBmw.id).reduce((a, r) => a + pendienteDe(r), 0) : 0}
         />
       )}
 

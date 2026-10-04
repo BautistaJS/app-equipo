@@ -94,14 +94,17 @@ export default function PlanFijosBmw({
   vista,
   ahorros,
   pendienteArs,
+  metaBmw,
 }: {
   userId: string;
   usdRate: number;
   onUsdRate: (n: number) => void;
   vista: "fijos" | "bmw";
-  /** Lo que ya registraste como ahorro en "Gastos y ahorros" (en pesos). */
+  /** Nombre de la meta "BMW" de Gastos y ahorros (null si todavía no existe). */
+  metaBmw: string | null;
+  /** Lo asignado a esa meta (en pesos). */
   ahorros: { fecha: string | null; monto: number }[];
-  /** Retiros del ahorro que todavía no devolviste (en pesos). */
+  /** Retiros de esa meta que todavía no devolviste (en pesos). */
   pendienteArs: number;
 }) {
   const supabase = createClient();
@@ -196,8 +199,8 @@ export default function PlanFijosBmw({
   }
 
   // ---- plan BMW ----
-  // El ahorro sale de "Gastos y ahorros" (convertido a USD con la cotización de arriba),
-  // menos lo retirado que todavía no devolviste, más lo que ya tenías antes de usar la app.
+  // El ahorro sale de lo asignado a la meta BMW en "Gastos y ahorros" (convertido a USD con
+  // la cotización), menos lo retirado sin devolver, más lo que ya tenías antes de usar la app.
   const ahorroRegistradoUsd = (ahorros.reduce((acc, a) => acc + Number(a.monto), 0) - pendienteArs) / (usdRate || 1);
   const totalAhorrado = plan.ahorrado_inicial + Math.max(0, ahorroRegistradoUsd);
   const porMes = Object.entries(
@@ -444,10 +447,16 @@ export default function PlanFijosBmw({
       <div className={CARD}>
         <h3 className="mb-1 text-[15px] font-semibold">Tu ahorro mes a mes</h3>
         <p className="mb-3 text-[12px] text-ink-faint">
-          Sale de lo que cargás en “Gastos y ahorros” (tipo Ahorro) — no hay que cargarlo dos veces. Se convierte a USD con la cotización de la pestaña “Gastos fijos”.
+          {metaBmw
+            ? `Cuenta lo que asignás a tu meta “${metaBmw}” en “Gastos y ahorros” (botón “Asignar desde ahorro”) — no hay que cargarlo dos veces. Se convierte a USD con la cotización de la pestaña “Gastos fijos”.`
+            : "Todavía no hay una meta llamada “BMW”."}
         </p>
-        {porMes.length === 0 ? (
-          <p className="text-[13px] text-ink-faint">Todavía no cargaste ahorros en “Gastos y ahorros”.</p>
+        {!metaBmw ? (
+          <p className="text-[13px] text-warn">
+            Creá una meta con “BMW” en el nombre (por ejemplo “BMW X1”) en “Gastos y ahorros”, sección de metas, y asignale ahorro: ese monto es el que cuenta acá.
+          </p>
+        ) : porMes.length === 0 ? (
+          <p className="text-[13px] text-ink-faint">Todavía no asignaste ahorro a la meta “{metaBmw}”.</p>
         ) : (
           <div className="flex flex-col">
             {porMes.map(([mk, monto]) => (
