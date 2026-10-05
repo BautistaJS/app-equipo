@@ -87,6 +87,7 @@ export default function FinanzasPage() {
   const [tab, setTab] = useState<"ingresos" | "ranking" | "gastos" | "fijos" | "bmw">("ingresos");
   const [tipoFiltro, setTipoFiltro] = useState("todos");
   const [mesFiltro, setMesFiltro] = useState("todos");
+  const [mesCategorias, setMesCategorias] = useState(currentMonthKey());
   const [categoriaFiltro, setCategoriaFiltro] = useState("todas");
   const [busqueda, setBusqueda] = useState("");
   const [editTarget, setEditTarget] = useState<Finanza | null>(null);
@@ -538,7 +539,7 @@ export default function FinanzasPage() {
   const gastosPorCategoria = useMemo(() => {
     const map = new Map<string, number>();
     finanzas
-      .filter((f) => f.tipo === "gasto")
+      .filter((f) => f.tipo === "gasto" && (mesCategorias === "todos" || monthKey(f.fecha) === mesCategorias))
       .forEach((f) => {
         const cat = f.categoria || "Sin categoría";
         map.set(cat, (map.get(cat) || 0) + Number(f.monto || 0));
@@ -546,7 +547,12 @@ export default function FinanzasPage() {
     return Array.from(map.entries())
       .map(([categoria, monto]) => ({ categoria, monto }))
       .sort((a, b) => b.monto - a.monto);
-  }, [finanzas]);
+  }, [finanzas, mesCategorias]);
+  const mesesConGastos = Array.from(
+    new Set([currentMonthKey(), ...(finanzas.filter((f) => f.tipo === "gasto").map((f) => monthKey(f.fecha)).filter(Boolean) as string[])]),
+  )
+    .sort()
+    .reverse();
   const maxGastoCategoria = Math.max(1, ...gastosPorCategoria.map((c) => c.monto));
 
   // El plan del auto cuenta solo lo asignado a la meta que se llame "BMW".
@@ -1518,9 +1524,19 @@ export default function FinanzasPage() {
         </div>
 
         <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
-          <h3 className="mb-3.5 text-[15px] font-semibold">Gastos por categoría</h3>
+          <div className="mb-3.5 flex flex-wrap items-center justify-between gap-2">
+            <h3 className="text-[15px] font-semibold">Gastos por categoría</h3>
+            <select value={mesCategorias} onChange={(e) => setMesCategorias(e.target.value)} className="input w-auto" aria-label="Mes de los gastos por categoría">
+              {mesesConGastos.map((m) => (
+                <option key={m} value={m}>
+                  {monthLabel(m)}
+                </option>
+              ))}
+              <option value="todos">Todos los meses</option>
+            </select>
+          </div>
           {gastosPorCategoria.length === 0 ? (
-            <EmptyState variant="wallet" title="Todavía no cargaste gastos" />
+            <EmptyState variant="wallet" title={mesCategorias === "todos" ? "Todavía no cargaste gastos" : "No hay gastos en este mes"} />
           ) : (
             <div className="flex flex-col gap-2.5">
               {gastosPorCategoria.map((c) => (
