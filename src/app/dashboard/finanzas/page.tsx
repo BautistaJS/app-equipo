@@ -96,6 +96,8 @@ export default function FinanzasPage() {
 
   const [metas, setMetas] = useState<Meta[]>([]);
   const [metaForm, setMetaForm] = useState({ titulo: "", monto_objetivo: "" });
+  const [editMetaId, setEditMetaId] = useState<string | null>(null);
+  const [editMetaForm, setEditMetaForm] = useState({ titulo: "", monto_objetivo: "" });
   const [asignandoId, setAsignandoId] = useState<string | null>(null);
   const [asignarMonto, setAsignarMonto] = useState("");
   const [asignando, setAsignando] = useState(false);
@@ -235,6 +237,31 @@ export default function FinanzasPage() {
     });
     setMetaForm({ titulo: "", monto_objetivo: "" });
     notify(`Meta "${metaForm.titulo.trim()}" creada`);
+    load();
+  }
+
+  async function guardarEdicionMeta(m: Meta) {
+    const titulo = editMetaForm.titulo.trim();
+    const monto = Number(editMetaForm.monto_objetivo);
+    if (!userId || !titulo || !(monto > 0)) {
+      notify("Poné un nombre y un total mayor a cero.", "error");
+      return;
+    }
+    if (titulo !== m.titulo && metas.some((x) => x.id !== m.id && x.titulo === titulo)) {
+      notify("Ya tenés una meta con ese nombre.", "error");
+      return;
+    }
+    const { error } = await supabase.from("metas").update({ titulo, monto_objetivo: monto }).eq("id", m.id);
+    if (error) {
+      notify("No pudimos guardar los cambios. Probá de nuevo.", "error");
+      return;
+    }
+    // Lo ahorrado en la meta se vincula por nombre: al renombrar, se mueve con ella.
+    if (titulo !== m.titulo) {
+      await supabase.from("finanzas").update({ categoria: titulo }).eq("owner_id", userId).eq("tipo", "sueno").eq("categoria", m.titulo);
+    }
+    setEditMetaId(null);
+    notify("Meta actualizada");
     load();
   }
 
@@ -1211,23 +1238,75 @@ export default function FinanzasPage() {
             {metasConProgreso.map((m) => (
               <div
                 key={m.id}
-                draggable
+                draggable={editMetaId !== m.id}
                 onDragStart={() => handleMetaDragStart(m.id)}
                 onDragOver={(e) => handleMetaDragOver(e, m.id)}
                 onDragEnd={handleMetaDragEnd}
                 className="cursor-grab rounded-lg border border-line p-3.5 active:cursor-grabbing"
               >
+                {editMetaId === m.id ? (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      guardarEdicionMeta(m);
+                    }}
+                    className="mb-2 flex flex-col gap-1.5"
+                  >
+                    <input
+                      value={editMetaForm.titulo}
+                      onChange={(e) => setEditMetaForm({ ...editMetaForm, titulo: e.target.value })}
+                      placeholder="Nombre de la meta"
+                      aria-label="Nombre de la meta"
+                      className="input"
+                      autoFocus
+                      required
+                    />
+                    <div className="flex items-center gap-1.5">
+                      <input
+                        type="number"
+                        step="0.01"
+                        min="0"
+                        value={editMetaForm.monto_objetivo}
+                        onChange={(e) => setEditMetaForm({ ...editMetaForm, monto_objetivo: e.target.value })}
+                        placeholder="Total a juntar"
+                        aria-label="Total a juntar"
+                        className="input"
+                        required
+                      />
+                      <button type="submit" className="btn-primary flex-none px-2.5 py-1.5 text-[12px]">
+                        Guardar
+                      </button>
+                      <button type="button" onClick={() => setEditMetaId(null)} className="btn-ghost flex-none px-2.5 py-1.5 text-[12px]">
+                        ✕
+                      </button>
+                    </div>
+                  </form>
+                ) : (
                 <div className="mb-1.5 flex items-center justify-between gap-2">
                   <span className="flex items-center gap-1.5 font-semibold">
                     <GripVertical size={14} className="flex-none text-ink-faint" />
                     {m.titulo}
                   </span>
+                  <div className="flex flex-none gap-1">
+                  <Tooltip label="Editar nombre y total">
+                    <button
+                      onClick={() => {
+                        setEditMetaId(m.id);
+                        setEditMetaForm({ titulo: m.titulo, monto_objetivo: String(m.monto_objetivo) });
+                      }}
+                      className="icon-btn flex-none"
+                    >
+                      <Pencil size={14} strokeWidth={2} />
+                    </button>
+                  </Tooltip>
                   <Tooltip label="Eliminar meta">
                     <button onClick={() => handleDeleteMeta(m)} className="icon-btn text-danger flex-none">
                       <Trash2 size={14} strokeWidth={2} />
                     </button>
                   </Tooltip>
+                  </div>
                 </div>
+                )}
                 <ProgressBar pct={m.pct} />
                 <div className="mt-1.5 flex items-center justify-between text-[12px]">
                   <span className="text-ink-soft">
