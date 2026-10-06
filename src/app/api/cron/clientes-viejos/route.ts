@@ -173,6 +173,16 @@ export async function GET(req: Request) {
     exness = { error: (err as Error).message };
   }
 
+  // Después de la sincronización, para avisar con la última operación de hoy.
+  let enfriados: Record<string, unknown>;
+  try {
+    const { data, error } = await supabase.rpc("scan_clientes_enfriados_cron", { p_secret: secret });
+    if (error) throw new Error(error.message);
+    enfriados = { avisos: data?.length ?? 0, enviados: await sendPush(supabase, secret, data ?? [], "/dashboard/clientes") };
+  } catch (err) {
+    enfriados = { error: (err as Error).message };
+  }
+
   const resumen = {
     clientes_viejos: { avisos: clientesViejos?.length ?? 0, enviados: enviadosViejos },
     inactivos: { avisos: inactivos?.length ?? 0, enviados: enviadosInactivos },
@@ -182,6 +192,7 @@ export async function GET(req: Request) {
     pulso_diario: { avisos: pulsoDiario?.length ?? 0, enviados: enviadosPulso },
     ranking_podio: { avisos: rankingPodio?.length ?? 0, enviados: enviadosPodio },
     exness,
+    clientes_enfriados: enfriados,
   };
   console.log("[cron/clientes-viejos] resultado:", JSON.stringify(resumen));
 

@@ -5,6 +5,7 @@ export function destinoNotificacion(n: Pick<Notificacion, "tipo" | "cliente_id">
   switch (n.tipo) {
     case "cliente_viejo":
     case "seguimiento_cliente":
+    case "cliente_enfriado":
       return n.cliente_id
         ? { href: `/dashboard/clientes?cliente=${n.cliente_id}`, etiqueta: "Ver el cliente" }
         : { href: "/dashboard/clientes", etiqueta: "Ver clientes" };
@@ -23,7 +24,7 @@ export function destinoNotificacion(n: Pick<Notificacion, "tipo" | "cliente_id">
 export type PestanaNotif = "todas" | "equipo" | "clientes";
 
 const EQUIPO: Notificacion["tipo"][] = ["celebracion", "aplauso", "admin", "inactividad", "ranking_podio"];
-const CLIENTES: Notificacion["tipo"][] = ["cliente_viejo", "seguimiento_cliente", "resumen_diario"];
+const CLIENTES: Notificacion["tipo"][] = ["cliente_viejo", "seguimiento_cliente", "cliente_enfriado", "resumen_diario"];
 
 export function enPestana(tipo: Notificacion["tipo"], pestana: PestanaNotif) {
   if (pestana === "todas") return true;
