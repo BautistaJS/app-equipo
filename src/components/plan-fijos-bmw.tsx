@@ -10,6 +10,7 @@ import { useUndoDelete } from "@/lib/use-undo-delete";
 import UndoToast from "@/components/undo-toast";
 import ProgressBar from "@/components/progress-bar";
 import Tooltip from "@/components/tooltip";
+import EmptyState, { enfocarForm } from "@/components/empty-state";
 
 type Situacion = "actual" | "nuevo";
 type Aplica = GastoFijo["aplica"];
@@ -95,6 +96,7 @@ export default function PlanFijosBmw({
   ahorros,
   pendienteArs,
   metaBmw,
+  onIrAMetas,
 }: {
   userId: string;
   usdRate: number;
@@ -102,6 +104,8 @@ export default function PlanFijosBmw({
   vista: "fijos" | "bmw";
   /** Nombre de la meta "BMW" de Gastos y ahorros (null si todavía no existe). */
   metaBmw: string | null;
+  /** Lleva a la sección de metas de "Gastos y ahorros". */
+  onIrAMetas: () => void;
   /** Lo asignado a esa meta (en pesos). */
   ahorros: { fecha: string | null; monto: number }[];
   /** Retiros de esa meta que todavía no devolviste (en pesos). */
@@ -265,7 +269,7 @@ export default function PlanFijosBmw({
           <span className="text-[12px] text-ink-faint">Cambia qué gastos cuentan en el total (y en el plan del auto).</span>
         </div>
 
-        <form onSubmit={guardarFijo} className={`${CARD} grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] items-end gap-2.5`}>
+        <form id="form-fijo" onSubmit={guardarFijo} className={`${CARD} grid grid-cols-[repeat(auto-fit,minmax(150px,1fr))] items-end gap-2.5`}>
           <Campo label="Nombre">
             <input value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} placeholder="Alquiler, internet, luz…" className="input" required />
           </Campo>
@@ -308,7 +312,12 @@ export default function PlanFijosBmw({
 
         <div className={`${CARD} p-0`}>
           {fijos.length === 0 ? (
-            <p className="p-[18px] text-[13px] text-ink-faint">Todavía no cargaste gastos fijos. Agregá el alquiler, internet, luz…</p>
+            <EmptyState
+              variant="wallet"
+              title="Todavía no cargaste gastos fijos"
+              subtitle="Alquiler, internet, luz… con el total mensual armamos tu colchón."
+              accion={{ label: "Cargar mi primer gasto fijo", onClick: () => enfocarForm("form-fijo") }}
+            />
           ) : (
             fijos.map((g) => {
               const activo = cuenta(g, plan.situacion);
@@ -452,11 +461,19 @@ export default function PlanFijosBmw({
             : "Todavía no hay una meta llamada “BMW”."}
         </p>
         {!metaBmw ? (
-          <p className="text-[13px] text-warn">
-            Creá una meta con “BMW” en el nombre (por ejemplo “BMW X1”) en “Gastos y ahorros”, sección de metas, y asignale ahorro: ese monto es el que cuenta acá.
-          </p>
+          <EmptyState
+            variant="chart"
+            title="Todavía no hay una meta BMW"
+            subtitle="Creá una meta con “BMW” en el nombre (por ejemplo “BMW X1”) y asignale ahorro: ese monto es el que cuenta acá."
+            accion={{ label: "Crear la meta BMW", onClick: onIrAMetas }}
+          />
         ) : porMes.length === 0 ? (
-          <p className="text-[13px] text-ink-faint">Todavía no asignaste ahorro a la meta “{metaBmw}”.</p>
+          <EmptyState
+            variant="chart"
+            title={`Todavía no asignaste ahorro a “${metaBmw}”`}
+            subtitle="Usá “Asignar desde ahorro” en la meta y acá se arma tu avance mes a mes."
+            accion={{ label: "Ir a mis metas", onClick: onIrAMetas }}
+          />
         ) : (
           <div className="flex flex-col">
             {porMes.map(([mk, monto]) => (

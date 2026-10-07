@@ -78,15 +78,26 @@ const ILLUSTRATIONS = {
   ),
 } as const;
 
+/** Lleva la vista a un formulario (por id) y deja el cursor en su primer campo. */
+export function enfocarForm(id: string) {
+  const el = document.getElementById(id);
+  if (!el) return;
+  el.scrollIntoView({ behavior: "smooth", block: "center" });
+  el.querySelector<HTMLElement>("input:not([type=hidden]), select, textarea")?.focus({ preventScroll: true });
+}
+
 export default function EmptyState({
   variant = "inbox",
   title,
   subtitle,
+  accion,
   children,
 }: {
   variant?: keyof typeof ILLUSTRATIONS;
   title: string;
   subtitle?: string;
+  /** Botón con el siguiente paso (ej. "Cargar mi primer gasto"). */
+  accion?: { label: string; onClick: () => void };
   children?: React.ReactNode;
 }) {
   return (
@@ -94,6 +105,11 @@ export default function EmptyState({
       <span className="empty-state-respira">{ILLUSTRATIONS[variant]}</span>
       <p className="font-semibold text-ink">{title}</p>
       {subtitle && <p className="max-w-[280px] text-[13px] text-ink-faint">{subtitle}</p>}
+      {accion && (
+        <button type="button" onClick={accion.onClick} className="btn-primary mt-2">
+          {accion.label}
+        </button>
+      )}
       {children}
     </div>
   );

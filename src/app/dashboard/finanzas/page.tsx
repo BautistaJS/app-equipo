@@ -16,7 +16,7 @@ import KpiTile from "@/components/kpi-tile";
 import KpiCarousel from "@/components/kpi-carousel";
 import Modal from "@/components/modal";
 import Tooltip from "@/components/tooltip";
-import EmptyState from "@/components/empty-state";
+import EmptyState, { enfocarForm } from "@/components/empty-state";
 import UndoToast from "@/components/undo-toast";
 import { useToast } from "@/components/toast-provider";
 import SectionIntro from "@/components/section-intro";
@@ -674,6 +674,10 @@ export default function FinanzasPage() {
           usdRate={userSettings.usd_rate}
           onUsdRate={(n) => saveUserSettings({ ...userSettings, usd_rate: n })}
           vista={tab}
+          onIrAMetas={() => {
+            setTab("gastos");
+            setTimeout(() => enfocarForm("form-meta"), 150);
+          }}
           metaBmw={metaBmw?.titulo ?? null}
           ahorros={finanzas
             .filter((f) => f.tipo === "sueno" && metaBmw && f.categoria === metaBmw.titulo)
@@ -689,7 +693,7 @@ export default function FinanzasPage() {
             <h3 className="text-[15px] font-semibold">Ingreso diario — Spread</h3>
             <div className="mt-0.5 text-[12px] text-ink-soft">Se separa un % para el ahorro apenas cae</div>
           </div>
-          <form onSubmit={handleAddSpread} className="grid grid-cols-2 gap-2.5 p-[18px]">
+          <form id="form-spread" onSubmit={handleAddSpread} className="grid grid-cols-2 gap-2.5 p-[18px]">
             <Field label="Fecha">
               <input
                 type="date"
@@ -1036,6 +1040,13 @@ export default function FinanzasPage() {
               variant="chart"
               title="Todavía no hay ingresos cargados"
               subtitle="Cargá tu spread o CPA y armamos el ranking de tus meses."
+              accion={{
+                label: "Cargar mi primer ingreso",
+                onClick: () => {
+                  setTab("ingresos");
+                  setTimeout(() => enfocarForm("form-spread"), 150);
+                },
+              }}
             />
           </div>
         ) : (
@@ -1110,6 +1121,7 @@ export default function FinanzasPage() {
       {tab === "gastos" && (
       <>
       <form
+        id="form-movimiento"
         onSubmit={handleAdd}
         className="mb-5 grid grid-cols-[repeat(auto-fit,minmax(140px,1fr))] gap-2.5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]"
       >
@@ -1204,7 +1216,7 @@ export default function FinanzasPage() {
           Ahorro sin asignar a ninguna meta: ${fmtMoney(ahorroSinAsignar)}
         </p>
 
-        <form onSubmit={handleAddMeta} className="mb-4 grid grid-cols-[1fr_140px_auto] gap-2.5">
+        <form id="form-meta" onSubmit={handleAddMeta} className="mb-4 grid grid-cols-[1fr_140px_auto] gap-2.5">
           <input
             value={metaForm.titulo}
             onChange={(e) => setMetaForm({ ...metaForm, titulo: e.target.value })}
@@ -1232,6 +1244,7 @@ export default function FinanzasPage() {
             variant="wallet"
             title="Todavía no cargaste ninguna meta"
             subtitle="Ponete un objetivo de ahorro y seguí tu progreso."
+            accion={{ label: "Crear mi primera meta", onClick: () => enfocarForm("form-meta") }}
           />
         ) : (
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
@@ -1569,6 +1582,7 @@ export default function FinanzasPage() {
                         variant="wallet"
                         title="Todavía no cargaste ningún movimiento"
                         subtitle="Registralo con el formulario de arriba — gasto, ahorro, inversión o sueño."
+                        accion={{ label: "Cargar un movimiento", onClick: () => enfocarForm("form-movimiento") }}
                       >
                         <button type="button" onClick={enfocarFormMovimiento} className="btn-primary mt-2">
                           + Cargar el primero
@@ -1615,7 +1629,11 @@ export default function FinanzasPage() {
             </select>
           </div>
           {gastosPorCategoria.length === 0 ? (
-            <EmptyState variant="wallet" title={mesCategorias === "todos" ? "Todavía no cargaste gastos" : "No hay gastos en este mes"} />
+            <EmptyState
+              variant="wallet"
+              title={mesCategorias === "todos" ? "Todavía no cargaste gastos" : "No hay gastos en este mes"}
+              accion={{ label: "Cargar un gasto", onClick: () => enfocarForm("form-movimiento") }}
+            />
           ) : (
             <div className="flex flex-col gap-2.5">
               {gastosPorCategoria.map((c) => (
