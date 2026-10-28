@@ -1,6 +1,7 @@
 "use client";
 
 import { startTransition, useEffect, useRef, useState, ViewTransition } from "react";
+import { ChevronDown } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { todayLocalISO } from "@/lib/utils";
 import { EVENTO_DESAFIO } from "@/components/desafio-semanal";
@@ -66,6 +67,8 @@ export default function PlanDeHoy() {
   const [ultimas, setUltimas] = useState<Record<string, string | null> | null>(null);
   // Tildes optimistas todavía sin confirmar en la base: la recarga no los pisa.
   const pendientes = useRef<Set<string>>(new Set());
+  // Plegado por defecto para no ocupar espacio en el inicio.
+  const [abierto, setAbierto] = useState(false);
 
   async function load() {
     const {
@@ -96,6 +99,20 @@ export default function PlanDeHoy() {
     load();
     window.addEventListener(EVENTO_DESAFIO, load);
     window.addEventListener("focus", load);
+    // Los links "#plan-de-hoy" (ej. "Ver plan de hoy") lo despliegan.
+    const abrirPorLink = (e: MouseEvent) => {
+      if ((e.target as HTMLElement | null)?.closest?.('a[href="#plan-de-hoy"]')) setAbierto(true);
+    };
+    const abrirPorHash = () => location.hash === "#plan-de-hoy" && setAbierto(true);
+    document.addEventListener("click", abrirPorLink);
+    window.addEventListener("hashchange", abrirPorHash);
+    abrirPorHash();
+    return () => {
+      window.removeEventListener(EVENTO_DESAFIO, load);
+      window.removeEventListener("focus", load);
+      document.removeEventListener("click", abrirPorLink);
+      window.removeEventListener("hashchange", abrirPorHash);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
@@ -137,10 +154,25 @@ export default function PlanDeHoy() {
 
   return (
     <div id="plan-de-hoy" className="mb-5 scroll-mt-20 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
-      <div className="mb-3 flex items-center justify-between">
+      <button
+        type="button"
+        onClick={() => setAbierto((v) => !v)}
+        aria-expanded={abierto}
+        aria-controls="plan-de-hoy-detalle"
+        className="flex w-full items-center justify-between gap-3 text-left"
+      >
         <h3 className="text-[15px] font-semibold">Tu plan de hoy</h3>
-        <span className="num text-[13px] font-semibold text-accent">{completadas}/{ITEMS.length} completadas</span>
-      </div>
+        <span className="flex items-center gap-2">
+          {!abierto && atrasadas.length > 0 && (
+            <span className="rounded-full bg-warn-soft px-2 py-0.5 text-[11px] font-semibold text-warn">
+              {atrasadas.length} atrasada{atrasadas.length === 1 ? "" : "s"}
+            </span>
+          )}
+          <span className="num text-[13px] font-semibold text-accent">{completadas}/{ITEMS.length} completadas</span>
+          <ChevronDown size={16} strokeWidth={2.2} className={`flex-none text-ink-faint transition-transform duration-200 ${abierto ? "rotate-180" : ""}`} />
+        </span>
+      </button>
+      <div id="plan-de-hoy-detalle" hidden={!abierto} className="mt-3">
       {atrasadas.length > 0 && (
         <div className="mb-3 rounded-lg border border-warn/40 bg-warn-soft px-3 py-2 text-[12.5px] leading-snug text-warn">
           <span className="font-semibold">Ojo, tareas clave atrasadas:</span>{" "}
@@ -185,6 +217,7 @@ export default function PlanDeHoy() {
       ) : (
         <p className="mt-3 text-[12px] text-ink-faint">Cada tarea suma a tu racha y a tus puntos del mes.</p>
       )}
+      </div>
     </div>
   );
 }

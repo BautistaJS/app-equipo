@@ -52,8 +52,6 @@ import ProgressBar from "@/components/progress-bar";
 import SectionCover from "@/components/section-cover";
 import PrimerosPasos from "@/components/primeros-pasos";
 import { loadCache, saveCache } from "@/lib/local-cache";
-import DesafioSemanal from "@/components/desafio-semanal";
-import PulsoDiario from "@/components/pulso-diario";
 import DesafioRankings from "@/components/desafio-rankings";
 import PlanDeHoy from "@/components/plan-de-hoy";
 import AnillosHoy from "@/components/anillos-hoy";
@@ -792,10 +790,7 @@ export default function ResumenPage() {
             />
           </KpiCarousel>
 
-          <div className="mb-2 mt-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Desafíos</div>
           {userId && <PrimerosPasos userId={userId} tieneClientes={clientes.length > 0} />}
-          {userId && <PulsoDiario userId={userId} />}
-          <DesafioSemanal />
 
           <div className="mb-2 mt-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Equipo</div>
 
