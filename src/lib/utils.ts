@@ -221,6 +221,7 @@ export const CATEGORIA_ICON: Record<string, string> = {
   Transporte: "🚗",
   "Lavar ropa": "👕",
   Loreley: "🧹",
+  Compras: "🛍️",
   Otros: "📦",
 };
 
@@ -253,6 +254,7 @@ export function iconoCategoria(categoria: string | null | undefined): string {
     ["nafta", "🚗"],
     ["uber", "🚗"],
     ["ropa", "👕"],
+    ["compra", "🛍️"],
   ];
   const match = claves.find(([clave]) => texto.includes(clave));
   return match ? match[1] : CATEGORIA_ICON.Otros;
@@ -272,5 +274,6 @@ export const CATEGORIAS_GASTO = [
   "Transporte",
   "Lavar ropa",
   "Loreley",
+  "Compras",
   "Otros",
 ];

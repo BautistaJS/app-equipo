@@ -23,6 +23,7 @@ import SectionIntro from "@/components/section-intro";
 import { TableRowsSkeleton } from "@/components/skeleton";
 import ProgressBar from "@/components/progress-bar";
 import PlanFijosBmw from "@/components/plan-fijos-bmw";
+import ReporteGastos from "@/components/reporte-gastos";
 import ImportMovimientos from "./import-movimientos";
 import ImportIngresos from "./import-ingresos";
 import ImportIngresosCaptura from "./import-ingresos-captura";
@@ -1657,6 +1658,8 @@ export default function FinanzasPage() {
           )}
         </div>
       </div>
+
+      <ReporteGastos finanzas={finanzas} />
       </>
       )}
 
