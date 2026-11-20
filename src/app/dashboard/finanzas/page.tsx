@@ -1501,8 +1501,9 @@ export default function FinanzasPage() {
         )}
       </div>
 
-      <div className="grid grid-cols-1 gap-4 lg:grid-cols-[1.5fr_1fr]">
-        <div className="rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
+      <div className="grid grid-cols-1 gap-4 lg:min-h-[520px] lg:grid-cols-[1.5fr_1fr]">
+        {/* En escritorio la lista no define el alto de la fila (h-0 + min-h-full): mide lo que el gráfico de la derecha y scrollea por dentro. */}
+        <div className="flex flex-col rounded-xl border border-line bg-surface shadow-[var(--shadow)] lg:h-0 lg:min-h-full">
           <div className="flex flex-wrap items-center gap-2.5 p-[18px] pb-3">
             <div className="flex gap-0.5 rounded-lg bg-surface-2 p-[3px]">
               {(
@@ -1562,6 +1563,7 @@ export default function FinanzasPage() {
               </button>
             </div>
           )}
+          <div className="max-h-[70vh] overflow-y-auto overscroll-contain lg:max-h-none lg:min-h-0 lg:flex-1">
           <ScrollFade innerClassName="border-t border-line">
             <table className="zebra w-full text-[13px]">
               <thead>
@@ -1615,6 +1617,7 @@ export default function FinanzasPage() {
               </tbody>
             </table>
           </ScrollFade>
+          </div>
         </div>
 
         <div className="rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
