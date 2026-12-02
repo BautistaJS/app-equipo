@@ -94,7 +94,6 @@ export default function PlanFijosBmw({
   onUsdRate,
   vista,
   ahorros,
-  pendienteArs,
   metaBmw,
   onIrAMetas,
 }: {
@@ -108,8 +107,6 @@ export default function PlanFijosBmw({
   onIrAMetas: () => void;
   /** Lo asignado a esa meta (en pesos). */
   ahorros: { fecha: string | null; monto: number }[];
-  /** Retiros de esa meta que todavía no devolviste (en pesos). */
-  pendienteArs: number;
 }) {
   const supabase = createClient();
   const notify = useToast();
@@ -204,8 +201,8 @@ export default function PlanFijosBmw({
 
   // ---- plan BMW ----
   // El ahorro sale de lo asignado a la meta BMW en "Gastos y ahorros" (convertido a USD con
-  // la cotización), menos lo retirado sin devolver, más lo que ya tenías antes de usar la app.
-  const ahorroRegistradoUsd = (ahorros.reduce((acc, a) => acc + Number(a.monto), 0) - pendienteArs) / (usdRate || 1);
+  // la cotización), más lo que ya tenías antes de usar la app.
+  const ahorroRegistradoUsd = ahorros.reduce((acc, a) => acc + Number(a.monto), 0) / (usdRate || 1);
   const totalAhorrado = plan.ahorrado_inicial + Math.max(0, ahorroRegistradoUsd);
   const porMes = Object.entries(
     ahorros.reduce<Record<string, number>>((acc, a) => {
@@ -483,12 +480,6 @@ export default function PlanFijosBmw({
                 <span className="num text-[13px] font-bold text-success">+{usd(monto / (usdRate || 1))}</span>
               </div>
             ))}
-            {pendienteArs > 0 && (
-              <div className="flex items-center gap-3 border-t border-line py-2">
-                <span className="flex-1 text-[13px]">Retirado sin devolver</span>
-                <span className="num text-[13px] font-bold text-danger">−{usd(pendienteArs / (usdRate || 1))}</span>
-              </div>
-            )}
           </div>
         )}
       </div>

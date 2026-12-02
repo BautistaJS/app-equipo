@@ -284,22 +284,18 @@ export const CATEGORIAS_GASTO = [
 ];
 
 /** Meses en los que gastaste más de lo que ganaste: la diferencia se descuenta del ahorro.
- * Solo cuenta meses con algún ingreso cargado (sin ingresos no se puede saber si hubo déficit),
- * y no vuelve a descontar lo que ya registraste como retiro del ahorro en ese mes. */
+ * Solo cuenta meses con algún ingreso cargado (sin ingresos no se puede saber si hubo déficit). */
 export function mesesEnRojo(
   ingresos: { mes: string; monto_ars: number }[],
   finanzas: { tipo: string; fecha: string | null; monto: number }[],
-  retiros: { fecha: string; monto: number; devuelto: number }[],
 ) {
   const sumar = (map: Map<string, number>, mk: string | null, n: number) => {
     if (mk) map.set(mk, (map.get(mk) ?? 0) + n);
   };
   const ganado = new Map<string, number>();
   const gastado = new Map<string, number>();
-  const retirado = new Map<string, number>();
   ingresos.forEach((i) => sumar(ganado, i.mes, Number(i.monto_ars || 0)));
   finanzas.filter((f) => f.tipo === "gasto").forEach((f) => sumar(gastado, monthKey(f.fecha), Number(f.monto || 0)));
-  retiros.forEach((r) => sumar(retirado, monthKey(r.fecha), Math.max(0, Number(r.monto) - Number(r.devuelto))));
 
   const meses: { mes: string; ingreso: number; gasto: number; deficit: number }[] = [];
   const sinIngresos: string[] = [];
@@ -310,7 +306,7 @@ export function mesesEnRojo(
       sinIngresos.push(mes);
       return;
     }
-    const deficit = gasto - ingreso - (retirado.get(mes) ?? 0);
+    const deficit = gasto - ingreso;
     if (deficit > 0) meses.push({ mes, ingreso, gasto, deficit });
   });
   meses.sort((a, b) => (a.mes < b.mes ? 1 : -1));
