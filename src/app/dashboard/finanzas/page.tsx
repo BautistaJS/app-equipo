@@ -478,9 +478,17 @@ export default function FinanzasPage() {
     .filter((f) => f.tipo === "gasto" && monthKey(f.fecha) === currentMonthKey())
     .reduce((s, f) => s + Number(f.monto || 0), 0);
 
-  // Lo que gastaste de más en un mes sale del ahorro.
+  // Lo que gastaste de más en un mes sale del ahorro: primero del que está sin asignar y,
+  // cuando ese queda en 0, de la meta de la camioneta.
+  const metaBmw = metas.find((m) => /bmw|camioneta/i.test(m.titulo)) ?? null;
   const enRojo = mesesEnRojo(ingresos, finanzas);
-  const ahorroSinAsignar = totalPorTipo("ahorro") - totalPorTipo("sueno") - enRojo.total;
+  const sobrante = totalPorTipo("ahorro") - totalPorTipo("sueno") - enRojo.total;
+  const ahorroSinAsignar = Math.max(0, sobrante);
+  const enCamioneta = finanzas
+    .filter((f) => f.tipo === "sueno" && metaBmw && f.categoria === metaBmw.titulo)
+    .reduce((s, f) => s + Number(f.monto || 0), 0);
+  const deCamioneta = Math.min(enCamioneta, Math.max(0, -sobrante));
+  const sinCubrir = Math.max(0, -sobrante - deCamioneta);
   const ahorroNeto = totalPorTipo("ahorro") - enRojo.total;
 
   const gastosPorCategoria = useMemo(() => {
@@ -502,13 +510,11 @@ export default function FinanzasPage() {
     .reverse();
   const maxGastoCategoria = Math.max(1, ...gastosPorCategoria.map((c) => c.monto));
 
-  // El plan del auto cuenta solo lo asignado a la meta que se llame "BMW".
-  const metaBmw = metas.find((m) => /bmw/i.test(m.titulo)) ?? null;
-
   const metasConProgreso = metas.map((m) => {
-    const ahorrado = finanzas
+    const asignado = finanzas
       .filter((f) => f.tipo === "sueno" && f.categoria === m.titulo)
       .reduce((s, f) => s + Number(f.monto || 0), 0);
+    const ahorrado = m.id === metaBmw?.id ? asignado - deCamioneta : asignado;
     return {
       ...m,
       ahorrado,
@@ -597,6 +603,7 @@ export default function FinanzasPage() {
             setTimeout(() => enfocarForm("form-meta"), 150);
           }}
           metaBmw={metaBmw?.titulo ?? null}
+          usadoEnRojo={deCamioneta}
           ahorros={finanzas
             .filter((f) => f.tipo === "sueno" && metaBmw && f.categoria === metaBmw.titulo)
             .map((f) => ({ fecha: f.fecha, monto: Number(f.monto || 0) }))}
@@ -1124,7 +1131,7 @@ export default function FinanzasPage() {
           delta={enRojo.total > 0 ? `Ya descontados $${fmtMoney(enRojo.total)} por meses en rojo` : undefined}
         />
         <KpiTile label="Total inversión" value={"$" + fmtMoney(totalPorTipo("inversion"))} />
-        <KpiTile label="Total sueños" value={"$" + fmtMoney(totalPorTipo("sueno"))} />
+        <KpiTile label="Total sueños" value={"$" + fmtMoney(totalPorTipo("sueno") - deCamioneta)} />
       </KpiCarousel>
 
       {(enRojo.meses.length > 0 || enRojo.sinIngresos.length > 0) && (
@@ -1147,8 +1154,15 @@ export default function FinanzasPage() {
               <span className="num font-bold text-danger">−${fmtMoney(m.deficit)}</span>
             </div>
           ))}
-          {ahorroNeto < 0 && (
-            <p className="mt-3 text-[12px] font-semibold text-danger">El ahorro no alcanzó a cubrirlo: faltan ${fmtMoney(-ahorroNeto)}.</p>
+          {deCamioneta > 0 && metaBmw && (
+            <p className="mt-3 text-[12px] font-semibold text-warn">
+              El ahorro sin asignar quedó en $0: ${fmtMoney(deCamioneta)} salieron de “{metaBmw.titulo}”.
+            </p>
+          )}
+          {sinCubrir > 0 && (
+            <p className="mt-3 text-[12px] font-semibold text-danger">
+              Quedan ${fmtMoney(sinCubrir)} sin cubrir: no alcanzan el ahorro sin asignar ni la camioneta.
+            </p>
           )}
           {enRojo.sinIngresos.length > 0 && (
             <p className="mt-3 text-[12px] text-warn">

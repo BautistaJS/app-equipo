@@ -95,6 +95,7 @@ export default function PlanFijosBmw({
   vista,
   ahorros,
   metaBmw,
+  usadoEnRojo,
   onIrAMetas,
 }: {
   userId: string;
@@ -103,6 +104,8 @@ export default function PlanFijosBmw({
   vista: "fijos" | "bmw";
   /** Nombre de la meta "BMW" de Gastos y ahorros (null si todavía no existe). */
   metaBmw: string | null;
+  /** Pesos de la meta que se usaron para cubrir meses en rojo. */
+  usadoEnRojo: number;
   /** Lleva a la sección de metas de "Gastos y ahorros". */
   onIrAMetas: () => void;
   /** Lo asignado a esa meta (en pesos). */
@@ -202,7 +205,7 @@ export default function PlanFijosBmw({
   // ---- plan BMW ----
   // El ahorro sale de lo asignado a la meta BMW en "Gastos y ahorros" (convertido a USD con
   // la cotización), más lo que ya tenías antes de usar la app.
-  const ahorroRegistradoUsd = ahorros.reduce((acc, a) => acc + Number(a.monto), 0) / (usdRate || 1);
+  const ahorroRegistradoUsd = (ahorros.reduce((acc, a) => acc + Number(a.monto), 0) - usadoEnRojo) / (usdRate || 1);
   const totalAhorrado = plan.ahorrado_inicial + Math.max(0, ahorroRegistradoUsd);
   const porMes = Object.entries(
     ahorros.reduce<Record<string, number>>((acc, a) => {
@@ -473,6 +476,12 @@ export default function PlanFijosBmw({
           />
         ) : (
           <div className="flex flex-col">
+            {usadoEnRojo > 0 && (
+              <div className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
+                <span className="flex-1 text-[13px]">Usado para cubrir meses en rojo</span>
+                <span className="num text-[13px] font-bold text-danger">−{usd(usadoEnRojo / (usdRate || 1))}</span>
+              </div>
+            )}
             {porMes.map(([mk, monto]) => (
               <div key={mk} className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
                 <span className="flex-1 text-[13px] capitalize">{monthLabel(mk)}</span>
