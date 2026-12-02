@@ -9,7 +9,7 @@ import DensityToggle from "@/components/density-toggle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Finanza, Ingreso, Meta, RetiroAhorro, TeamIncomeRow, UserSettings } from "@/lib/database.types";
-import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, iconoCategoria, monthKey, monthLabel, todayLocalISO } from "@/lib/utils";
+import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, iconoCategoria, mesesEnRojo, monthKey, monthLabel, todayLocalISO } from "@/lib/utils";
 import { Wallet, Trash2, Pencil, GripVertical } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
@@ -562,7 +562,10 @@ export default function FinanzasPage() {
   // Retiros: plata que sacaste del ahorro (general o de una meta) y todavía no devolviste.
   const pendGeneral = retiros.filter((r) => !r.meta_id).reduce((a, r) => a + pendienteDe(r), 0);
   const pendMeta = retiros.filter((r) => r.meta_id).reduce((a, r) => a + pendienteDe(r), 0);
-  const ahorroSinAsignar = totalPorTipo("ahorro") - totalPorTipo("sueno") - pendGeneral;
+  // Lo que gastaste de más en un mes sale del ahorro.
+  const enRojo = mesesEnRojo(ingresos, finanzas, retiros);
+  const ahorroSinAsignar = totalPorTipo("ahorro") - totalPorTipo("sueno") - pendGeneral - enRojo.total;
+  const ahorroNeto = totalPorTipo("ahorro") - pendGeneral - pendMeta - enRojo.total;
 
   const gastosPorCategoria = useMemo(() => {
     const map = new Map<string, number>();
@@ -1202,10 +1205,45 @@ export default function FinanzasPage() {
 
       <KpiCarousel className="mb-5">
         <KpiTile label="Gastos del mes" value={"$" + fmtMoney(gastosDelMes)} />
-        <KpiTile label="Total ahorros" value={"$" + fmtMoney(totalPorTipo("ahorro") - pendGeneral - pendMeta)} />
+        <KpiTile
+          label="Total ahorros"
+          value={"$" + fmtMoney(Math.max(0, ahorroNeto))}
+          delta={enRojo.total > 0 ? `Ya descontados $${fmtMoney(enRojo.total)} por meses en rojo` : undefined}
+        />
         <KpiTile label="Total inversión" value={"$" + fmtMoney(totalPorTipo("inversion"))} />
         <KpiTile label="Total sueños" value={"$" + fmtMoney(totalPorTipo("sueno") - pendMeta)} />
       </KpiCarousel>
+
+      {(enRojo.meses.length > 0 || enRojo.sinIngresos.length > 0) && (
+        <details className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
+          <summary className="cursor-pointer text-[13px] font-semibold">
+            {enRojo.meses.length > 0
+              ? `Meses en rojo: $${fmtMoney(enRojo.total)} descontados del ahorro`
+              : "Meses en rojo: ninguno"}
+          </summary>
+          <p className="mt-2 text-[12px] text-ink-faint">
+            Cuando un mes gastás más de lo que ganás (spread + CPA), la diferencia sale del ahorro. El mes actual se recalcula a
+            medida que cargás ingresos.
+          </p>
+          {enRojo.meses.map((m) => (
+            <div key={m.mes} className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line pt-2 text-[13px]">
+              <span className="font-semibold capitalize">{monthLabel(m.mes)}</span>
+              <span className="text-[12px] text-ink-soft">
+                Ganaste ${fmtMoney(m.ingreso)} · Gastaste ${fmtMoney(m.gasto)}
+              </span>
+              <span className="num font-bold text-danger">−${fmtMoney(m.deficit)}</span>
+            </div>
+          ))}
+          {ahorroNeto < 0 && (
+            <p className="mt-3 text-[12px] font-semibold text-danger">El ahorro no alcanzó a cubrirlo: faltan ${fmtMoney(-ahorroNeto)}.</p>
+          )}
+          {enRojo.sinIngresos.length > 0 && (
+            <p className="mt-3 text-[12px] text-warn">
+              No se descuentan (tienen gastos pero ningún ingreso cargado): {enRojo.sinIngresos.map((m) => monthLabel(m)).join(", ")}.
+            </p>
+          )}
+        </details>
+      )}
 
       <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
         <h3 className="mb-1 text-[15px] font-semibold">Metas de ahorro</h3>
@@ -1214,7 +1252,7 @@ export default function FinanzasPage() {
           meta puntual (o cargá un movimiento tipo &ldquo;Sueño&rdquo; a mano, más abajo).
         </p>
         <p className="mb-3.5 text-[12px] font-semibold text-accent">
-          Ahorro sin asignar a ninguna meta: ${fmtMoney(ahorroSinAsignar)}
+          Ahorro sin asignar a ninguna meta: ${fmtMoney(Math.max(0, ahorroSinAsignar))}
         </p>
 
         <form id="form-meta" onSubmit={handleAddMeta} className="mb-4 grid grid-cols-[1fr_140px_auto] gap-2.5">
@@ -1342,7 +1380,7 @@ export default function FinanzasPage() {
                       max={ahorroSinAsignar > 0 ? ahorroSinAsignar : undefined}
                       value={asignarMonto}
                       onChange={(e) => setAsignarMonto(e.target.value)}
-                      placeholder={`Máx. $${fmtMoney(ahorroSinAsignar)}`}
+                      placeholder={`Máx. $${fmtMoney(Math.max(0, ahorroSinAsignar))}`}
                       className="input"
                       autoFocus
                     />
