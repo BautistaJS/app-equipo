@@ -104,7 +104,7 @@ export default function PlanFijosBmw({
   vista: "fijos" | "bmw";
   /** Nombre de la meta "BMW" de Gastos y ahorros (null si todavía no existe). */
   metaBmw: string | null;
-  /** Pesos de la meta que se usaron para cubrir meses en rojo. */
+  /** Pesos que ya salieron de la meta (retiros y meses en rojo). */
   usadoEnRojo: number;
   /** Lleva a la sección de metas de "Gastos y ahorros". */
   onIrAMetas: () => void;
@@ -478,7 +478,7 @@ export default function PlanFijosBmw({
           <div className="flex flex-col">
             {usadoEnRojo > 0 && (
               <div className="flex items-center gap-3 border-t border-line py-2 first:border-t-0">
-                <span className="flex-1 text-[13px]">Usado para cubrir meses en rojo</span>
+                <span className="flex-1 text-[13px]">Usado (retiros y meses en rojo)</span>
                 <span className="num text-[13px] font-bold text-danger">−{usd(usadoEnRojo / (usdRate || 1))}</span>
               </div>
             )}

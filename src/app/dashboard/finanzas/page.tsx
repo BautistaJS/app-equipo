@@ -8,8 +8,8 @@ import MonthStrip from "@/components/month-strip";
 import DensityToggle from "@/components/density-toggle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Finanza, Ingreso, Meta, TeamIncomeRow, UserSettings } from "@/lib/database.types";
-import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, iconoCategoria, mesesEnRojo, monthKey, monthLabel } from "@/lib/utils";
+import type { Finanza, Ingreso, Meta, RetiroAhorro, TeamIncomeRow, UserSettings } from "@/lib/database.types";
+import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, iconoCategoria, mesesEnRojo, monthKey, monthLabel, pendienteDe } from "@/lib/utils";
 import { Wallet, Trash2, Pencil, GripVertical } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
 import KpiTile from "@/components/kpi-tile";
@@ -103,6 +103,9 @@ export default function FinanzasPage() {
   const [asignarMonto, setAsignarMonto] = useState("");
   const [asignando, setAsignando] = useState(false);
 
+  // Retiros del ahorro ya cargados: sin sección propia, pero se siguen restando.
+  const [retiros, setRetiros] = useState<RetiroAhorro[]>([]);
+
   const [form, setForm] = useState<{
     tipo: "gasto" | "ahorro" | "inversion" | "sueno";
     fecha: string;
@@ -162,6 +165,8 @@ export default function FinanzasPage() {
     setIngresos(ing ?? []);
     setMetas(metasData ?? []);
     setUserSettings(settingsObj);
+    const { data: ret } = await supabase.from("retiros_ahorro").select("*");
+    setRetiros(ret ?? []);
     setLoading(false);
 
 
@@ -481,15 +486,19 @@ export default function FinanzasPage() {
   // Lo que gastaste de más en un mes sale del ahorro: primero del que está sin asignar y,
   // cuando ese queda en 0, de la meta de la camioneta.
   const metaBmw = metas.find((m) => /bmw|camioneta/i.test(m.titulo)) ?? null;
-  const enRojo = mesesEnRojo(ingresos, finanzas);
-  const sobrante = totalPorTipo("ahorro") - totalPorTipo("sueno") - enRojo.total;
+  const enRojo = mesesEnRojo(ingresos, finanzas, retiros);
+  const pendGeneral = retiros.filter((r) => !r.meta_id).reduce((a, r) => a + pendienteDe(r), 0);
+  const pendMeta = retiros.filter((r) => r.meta_id).reduce((a, r) => a + pendienteDe(r), 0);
+  const pendDeMeta = (id: string) => retiros.filter((r) => r.meta_id === id).reduce((a, r) => a + pendienteDe(r), 0);
+  const sobrante = totalPorTipo("ahorro") - totalPorTipo("sueno") - pendGeneral - enRojo.total;
   const ahorroSinAsignar = Math.max(0, sobrante);
-  const enCamioneta = finanzas
+  const asignadoCamioneta = finanzas
     .filter((f) => f.tipo === "sueno" && metaBmw && f.categoria === metaBmw.titulo)
     .reduce((s, f) => s + Number(f.monto || 0), 0);
+  const enCamioneta = Math.max(0, asignadoCamioneta - (metaBmw ? pendDeMeta(metaBmw.id) : 0));
   const deCamioneta = Math.min(enCamioneta, Math.max(0, -sobrante));
   const sinCubrir = Math.max(0, -sobrante - deCamioneta);
-  const ahorroNeto = totalPorTipo("ahorro") - enRojo.total;
+  const ahorroNeto = totalPorTipo("ahorro") - pendGeneral - pendMeta - enRojo.total;
 
   const gastosPorCategoria = useMemo(() => {
     const map = new Map<string, number>();
@@ -514,7 +523,7 @@ export default function FinanzasPage() {
     const asignado = finanzas
       .filter((f) => f.tipo === "sueno" && f.categoria === m.titulo)
       .reduce((s, f) => s + Number(f.monto || 0), 0);
-    const ahorrado = m.id === metaBmw?.id ? asignado - deCamioneta : asignado;
+    const ahorrado = Math.max(0, asignado - pendDeMeta(m.id) - (m.id === metaBmw?.id ? deCamioneta : 0));
     return {
       ...m,
       ahorrado,
@@ -603,7 +612,7 @@ export default function FinanzasPage() {
             setTimeout(() => enfocarForm("form-meta"), 150);
           }}
           metaBmw={metaBmw?.titulo ?? null}
-          usadoEnRojo={deCamioneta}
+          usadoEnRojo={deCamioneta + (metaBmw ? pendDeMeta(metaBmw.id) : 0)}
           ahorros={finanzas
             .filter((f) => f.tipo === "sueno" && metaBmw && f.categoria === metaBmw.titulo)
             .map((f) => ({ fecha: f.fecha, monto: Number(f.monto || 0) }))}
@@ -1128,23 +1137,33 @@ export default function FinanzasPage() {
         <KpiTile
           label="Total ahorros"
           value={"$" + fmtMoney(Math.max(0, ahorroNeto))}
-          delta={enRojo.total > 0 ? `Ya descontados $${fmtMoney(enRojo.total)} por meses en rojo` : undefined}
+          delta={
+            enRojo.total + pendGeneral + pendMeta > 0
+              ? `Ya descontados $${fmtMoney(enRojo.total + pendGeneral + pendMeta)}`
+              : undefined
+          }
         />
         <KpiTile label="Total inversión" value={"$" + fmtMoney(totalPorTipo("inversion"))} />
-        <KpiTile label="Total sueños" value={"$" + fmtMoney(totalPorTipo("sueno") - deCamioneta)} />
+        <KpiTile label="Total sueños" value={"$" + fmtMoney(Math.max(0, totalPorTipo("sueno") - pendMeta - deCamioneta))} />
       </KpiCarousel>
 
-      {(enRojo.meses.length > 0 || enRojo.sinIngresos.length > 0) && (
+      {(enRojo.meses.length > 0 || enRojo.sinIngresos.length > 0 || pendGeneral + pendMeta > 0) && (
         <details className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
           <summary className="cursor-pointer text-[13px] font-semibold">
-            {enRojo.meses.length > 0
-              ? `Meses en rojo: $${fmtMoney(enRojo.total)} descontados del ahorro`
+            {enRojo.total + pendGeneral + pendMeta > 0
+              ? `Descontado del ahorro: $${fmtMoney(enRojo.total + pendGeneral + pendMeta)}`
               : "Meses en rojo: ninguno"}
           </summary>
           <p className="mt-2 text-[12px] text-ink-faint">
             Cuando un mes gastás más de lo que ganás (spread + CPA), la diferencia sale del ahorro. El mes actual se recalcula a
             medida que cargás ingresos.
           </p>
+          {pendGeneral + pendMeta > 0 && (
+            <div className="mt-2 flex items-baseline justify-between gap-3 border-t border-line pt-2 text-[13px]">
+              <span className="font-semibold">Plata que ya habías sacado del ahorro</span>
+              <span className="num font-bold text-danger">−${fmtMoney(pendGeneral + pendMeta)}</span>
+            </div>
+          )}
           {enRojo.meses.map((m) => (
             <div key={m.mes} className="mt-2 flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line pt-2 text-[13px]">
               <span className="font-semibold capitalize">{monthLabel(m.mes)}</span>

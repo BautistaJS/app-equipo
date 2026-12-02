@@ -16,6 +16,7 @@ import type {
   MetaEquipo,
   MetaPersonal,
   Profile,
+  RetiroAhorro,
   TeamActivityRow,
   TeamCommissionRow,
   TeamInvitadosRow,
@@ -34,6 +35,7 @@ import {
   monthKey,
   monthLabelShort,
   pctChange,
+  pendienteDe,
   previousMonthKey,
   streakBadge,
   todayLocalISO,
@@ -89,6 +91,7 @@ export default function ResumenPage() {
   const [clientes, setClientes] = useState<Cliente[]>([]);
   const [finanzas, setFinanzas] = useState<Finanza[]>([]);
   const [ingresos, setIngresos] = useState<Ingreso[]>([]);
+  const [retiros, setRetiros] = useState<RetiroAhorro[]>([]);
   const [historico, setHistorico] = useState<HistoricoMensual[]>([]);
   const [metas, setMetas] = useState<Meta[]>([]);
   const [equipo, setEquipo] = useState<TeamCommissionRow[]>([]);
@@ -219,6 +222,10 @@ export default function ResumenPage() {
     setClientes(c ?? []);
     setFinanzas(f ?? []);
     setIngresos(i ?? []);
+    supabase
+      .from("retiros_ahorro")
+      .select("*")
+      .then(({ data }) => setRetiros(data ?? []));
     setHistorico(h ?? []);
     setMetas(metasData ?? []);
     setEquipo(team ?? []);
@@ -283,11 +290,12 @@ export default function ResumenPage() {
   const ahorroMes = finanzas
     .filter((f) => f.tipo === "ahorro" && monthKey(f.fecha) === mk)
     .reduce((s, f) => s + Number(f.monto || 0), 0);
-  // Igual que en Finanzas: se restan los meses en rojo.
+  // Igual que en Finanzas: se restan lo sacado del ahorro y los meses en rojo.
   const ahorroTotal = Math.max(
     0,
     finanzas.filter((f) => f.tipo === "ahorro").reduce((s, f) => s + Number(f.monto || 0), 0) -
-      mesesEnRojo(ingresos, finanzas).total,
+      retiros.reduce((s, r) => s + pendienteDe(r), 0) -
+      mesesEnRojo(ingresos, finanzas, retiros).total,
   );
 
   const mkAnterior = previousMonthKey(mk);
