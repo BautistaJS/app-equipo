@@ -78,6 +78,7 @@ type ClienteExness = {
   deposit_amount: number | null;
   client_balance: number | null;
   trade_fn: string | null;
+  last_week_failed_deposit_count: number | null;
 };
 
 // El reporte de cuentas trae solo los primeros 8 caracteres del ID de cliente.
@@ -106,6 +107,7 @@ export async function leerExness() {
       deposito: c.deposit_amount,
       saldo: c.client_balance,
       operacion: soloFecha(c.trade_fn),
+      fallidos: c.last_week_failed_deposit_count,
     })),
   };
 }

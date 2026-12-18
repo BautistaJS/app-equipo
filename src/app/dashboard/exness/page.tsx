@@ -14,6 +14,7 @@ import { PageSkeleton } from "@/components/skeleton";
 const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
 
 const TIPOS: Record<string, { label: string; emoji: string }> = {
+  deposito_fallido: { label: "Depósitos fallidos", emoji: "💳" },
   primer_deposito: { label: "Primer depósito", emoji: "💰" },
   primera_operacion: { label: "Primera operación", emoji: "🚀" },
   volvio_a_operar: { label: "Volvió a operar", emoji: "🔁" },
