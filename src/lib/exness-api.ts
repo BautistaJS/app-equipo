@@ -1,0 +1,109 @@
+import { createHash, createPrivateKey, sign, type KeyObject } from "node:crypto";
+
+// API nueva de Exness (https://www.exness-api.com): cada pedido va firmado con Ed25519.
+// Solo lectura: la app nunca escribe nada en Exness.
+
+/** Encabezado DER de una clave privada Ed25519 (PKCS#8); detrás van los 32 bytes de la semilla. */
+const PKCS8_ED25519 = "302e020100300506032b657004220420";
+
+export function clavePrivada(secreto: string): KeyObject {
+  const s = secreto.trim();
+  if (s.includes("BEGIN")) return createPrivateKey(s.replace(/\\n/g, "\n"));
+  // La clave que genera Exness son 128 caracteres hex: semilla (32 bytes) + clave pública.
+  if (!/^[0-9a-fA-F]{64}([0-9a-fA-F]{64})?$/.test(s)) {
+    throw new Error("EXNESS_API_SECRET no tiene el formato esperado (128 caracteres hexadecimales o un PEM).");
+  }
+  return createPrivateKey({ key: Buffer.from(PKCS8_ED25519 + s.slice(0, 64), "hex"), format: "der", type: "pkcs8" });
+}
+
+export function encabezados(apiKey: string, clave: KeyObject, path: string, timestamp = Date.now()) {
+  const datos = Buffer.from(
+    JSON.stringify({
+      api_key: apiKey,
+      idempotency_key: "",
+      timestamp,
+      sign_version: 1,
+      method: "GET",
+      path,
+      body_hash: createHash("sha256").update("").digest("base64url"),
+    }),
+  );
+  return {
+    "User-Agent": "NextLevelCRM/1.0",
+    "EXN-API-KEY": apiKey,
+    "EXN-IDEMPOTENCY-KEY": "",
+    "EXN-TIMESTAMP": String(timestamp),
+    "EXN-SIGN-VERSION": "1",
+    "EXN-DATA": datos.toString("base64url"),
+    "EXN-SIGN": sign(null, datos, clave).toString("base64url"),
+  };
+}
+
+export function exnessConfigurado() {
+  return !!(process.env.EXNESS_API_KEY && process.env.EXNESS_API_SECRET && process.env.EXNESS_API_HOST);
+}
+
+/** Trae todas las páginas de un reporte. */
+async function reporte<T>(ruta: string): Promise<T[]> {
+  const host = process.env.EXNESS_API_HOST!.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  const apiKey = process.env.EXNESS_API_KEY!.trim();
+  const clave = clavePrivada(process.env.EXNESS_API_SECRET!);
+  const filas: T[] = [];
+  const limit = 1000;
+  for (let offset = 0; offset < 100_000; offset += limit) {
+    const path = `/v1/partnership/reports/${ruta}?limit=${limit}&offset=${offset}`;
+    const res = await fetch(`https://${host}${path}`, { headers: encabezados(apiKey, clave, path), cache: "no-store" });
+    if (!res.ok) throw new Error(`Exness respondió ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    const data: T[] = (await res.json()).data ?? [];
+    filas.push(...data);
+    if (data.length < limit) break;
+  }
+  return filas;
+}
+
+type CuentaExness = {
+  client_uid: string | null;
+  client_account: string;
+  client_account_type: string | null;
+  platform: string | null;
+  client_account_created: string | null;
+  client_account_last_trade: string | null;
+};
+
+type ClienteExness = {
+  client_uid: string;
+  reg_date: string | null;
+  ftd_received: boolean;
+  ftt_made: boolean;
+  deposit_amount: number | null;
+  client_balance: number | null;
+};
+
+// El reporte de cuentas trae solo los primeros 8 caracteres del ID de cliente.
+const idCorto = (uid: string | null) => (uid ? uid.slice(0, 8) : "");
+const soloFecha = (f: string | null) => (f ? f.slice(0, 10) : "");
+
+export async function leerExness() {
+  const [cuentas, clientes] = await Promise.all([
+    reporte<CuentaExness>("clients/accounts"),
+    reporte<ClienteExness>("clients"),
+  ]);
+  return {
+    cuentas: cuentas.map((c) => ({
+      cuenta: String(c.client_account),
+      uid: idCorto(c.client_uid),
+      tipo: c.client_account_type ?? "",
+      plataforma: c.platform ?? "",
+      creada: soloFecha(c.client_account_created),
+      ultima: soloFecha(c.client_account_last_trade),
+    })),
+    clientes: clientes.map((c) => ({
+      uid: idCorto(c.client_uid),
+      reg: soloFecha(c.reg_date),
+      ftd: c.ftd_received,
+      ftt: c.ftt_made,
+      deposito: c.deposit_amount,
+      saldo: c.client_balance,
+    })),
+  };
+}

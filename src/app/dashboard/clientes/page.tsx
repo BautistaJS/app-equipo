@@ -748,7 +748,6 @@ export default function ClientesPage() {
                 <Th>Fondeo</Th>
                 <Th>Cuenta</Th>
                 <Th>Comisión</Th>
-                <Th>Comisión Exness</Th>
                 <Th>Últ. op. Exness</Th>
                 <Th>Mes calif.</Th>
                 <Th>Estado</Th>
@@ -765,7 +764,7 @@ export default function ClientesPage() {
                 <TableRowsSkeleton cols={11} />
               ) : clientes.length === 0 && !hayFiltros && stats.total === 0 ? (
                 <tr>
-                  <td colSpan={11} className="p-0">
+                  <td colSpan={12} className="p-0">
                     <EmptyState
                       variant="sprout"
                       title="Todavía no cargaste ningún cliente"
@@ -779,7 +778,7 @@ export default function ClientesPage() {
                 </tr>
               ) : clientes.length === 0 ? (
                 <tr>
-                  <td colSpan={11} className="p-8 text-center text-ink-faint">
+                  <td colSpan={12} className="p-8 text-center text-ink-faint">
                     Sin clientes con estos filtros.
                   </td>
                 </tr>
@@ -805,21 +804,6 @@ export default function ClientesPage() {
                     <Td className="num">{c.fondeo ? "$" + c.fondeo : "—"}</Td>
                     <Td className="num">{c.cuenta || "—"}</Td>
                     <Td className="num">{c.comision ? "US$" + c.comision : "—"}</Td>
-                    <Td className="num text-ink-faint">
-                      {c.exness_comision_usd != null ? (
-                        <Tooltip
-                          label={
-                            c.exness_volumen_lotes != null
-                              ? `${c.exness_volumen_lotes} lotes operados`
-                              : "Referencia de Exness"
-                          }
-                        >
-                          <span>US${fmtMoney(c.exness_comision_usd)}</span>
-                        </Tooltip>
-                      ) : (
-                        "—"
-                      )}
-                    </Td>
                     <Td className="text-ink-faint">
                       {c.exness_ultima_operacion ? fmtDate(c.exness_ultima_operacion) : "—"}
                     </Td>

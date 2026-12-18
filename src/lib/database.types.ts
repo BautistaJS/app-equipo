@@ -127,7 +127,7 @@ export type TeamClienteRow = {
 export type Notificacion = {
   id: string;
   owner_id: string;
-  tipo: "cliente_viejo" | "admin" | "inactividad" | "celebracion" | "racha_riesgo" | "seguimiento_cliente" | "resumen_diario" | "aplauso" | "pulso_diario" | "ranking_podio" | "cliente_enfriado";
+  tipo: "cliente_viejo" | "admin" | "inactividad" | "celebracion" | "racha_riesgo" | "seguimiento_cliente" | "resumen_diario" | "aplauso" | "pulso_diario" | "ranking_podio" | "cliente_enfriado" | "exness";
   titulo: string;
   cuerpo: string;
   cliente_id: string | null;
@@ -178,6 +178,41 @@ export type RetiroAhorro = {
   descripcion: string;
   devuelto: number;
   created_at: string;
+};
+
+export type ExnessEvento = {
+  id: string;
+  owner_id: string;
+  cliente_id: string | null;
+  cuenta: string | null;
+  tipo: string;
+  titulo: string;
+  detalle: string;
+  created_at: string;
+};
+
+export type ExnessSyncEstado = {
+  id: number;
+  primera_vez: string | null;
+  ultima: string | null;
+  cuentas: number | null;
+  clientes: number | null;
+  error: string | null;
+};
+
+export type ExnessCuentaCliente = {
+  cliente_id: string;
+  nombre: string;
+  cuenta_cargada: string;
+  cuenta: string;
+  tipo_cuenta: string | null;
+  plataforma: string | null;
+  creada: string | null;
+  ultima_operacion: string | null;
+  ftd: boolean | null;
+  ftt: boolean | null;
+  rango_deposito: number | null;
+  rango_saldo: number | null;
 };
 
 export type GastoFijo = {
@@ -571,6 +606,8 @@ export type Database = {
         Partial<RetiroAhorro> & { owner_id: string; monto: number; descripcion: string },
         Partial<RetiroAhorro>
       >;
+      exness_eventos: TableDef<ExnessEvento, Partial<ExnessEvento>, Partial<ExnessEvento>>;
+      exness_sync_estado: TableDef<ExnessSyncEstado, Partial<ExnessSyncEstado>, Partial<ExnessSyncEstado>>;
       gastos_fijos: TableDef<
         GastoFijo,
         Partial<GastoFijo> & { owner_id: string; nombre: string; monto: number },
@@ -744,6 +781,18 @@ export type Database = {
       scan_clientes_viejos_cron: {
         Args: { p_secret: string };
         Returns: { owner_id: string; titulo: string; cuerpo: string; cantidad: number }[];
+      };
+      exness_sincronizar: {
+        Args: { p_secret: string; p_cuentas: unknown; p_clientes: unknown };
+        Returns: { owner_id: string; titulo: string; cuerpo: string }[];
+      };
+      exness_registrar_error: {
+        Args: { p_secret: string; p_error: string };
+        Returns: undefined;
+      };
+      exness_mis_cuentas: {
+        Args: Record<string, never>;
+        Returns: ExnessCuentaCliente[];
       };
       scan_clientes_enfriados_cron: {
         Args: { p_secret: string };

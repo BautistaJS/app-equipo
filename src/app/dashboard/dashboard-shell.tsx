@@ -50,6 +50,7 @@ import {
   Search,
   PanelLeftClose,
   PanelLeftOpen,
+  RefreshCw,
 } from "lucide-react";
 
 const DIAS_CLIENTE_VIEJO = 45;
@@ -58,6 +59,7 @@ const NAV = [
   { href: "/dashboard", label: "Resumen", Icon: LayoutDashboard, destacado: true },
   { href: "/dashboard/clientes", label: "Clientes", Icon: Users, destacado: true },
   { href: "/dashboard/finanzas", label: "Finanzas", Icon: Wallet, destacado: true },
+  { href: "/dashboard/exness", label: "Exness", Icon: RefreshCw, destacado: false },
   { href: "/dashboard/equipo", label: "Equipo", Icon: UsersRound, destacado: true },
   { href: "/dashboard/rendimiento", label: "Rendimiento anual", Icon: TrendingUp, destacado: false },
   { href: "/dashboard/calendario", label: "Calendario", Icon: CalendarDays, destacado: false },
