@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { RefreshCw } from "lucide-react";
+import { ChevronDown, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import type { ExnessCuentaCliente, ExnessEvento, ExnessSyncEstado } from "@/lib/database.types";
 import { fmtDate, fmtDateTime } from "@/lib/utils";
@@ -156,8 +156,14 @@ export default function ExnessPage() {
         )}
       </div>
 
-      <div className={CARD}>
-        <h3 className="mb-1 text-[15px] font-semibold">Clientes vinculados ({porCliente.size})</h3>
+      <details className={`group ${CARD}`}>
+        <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-semibold">
+          <span className="flex-1">Clientes vinculados ({porCliente.size})</span>
+          <span className="text-[12px] text-accent group-open:hidden">Ver lista</span>
+          <span className="hidden text-[12px] text-accent group-open:inline">Ocultar</span>
+          <ChevronDown size={16} strokeWidth={2.2} className="flex-none text-ink-faint transition-transform duration-200 group-open:rotate-180" />
+        </summary>
+        <div className="mt-2 max-h-[60vh] overflow-y-auto">
         <p className="mb-3 text-[12px] text-ink-faint">
           Se vinculan solos por el número de cuenta que cargaste en Clientes. Si abren otra cuenta, aparece debajo de su nombre.
         </p>
@@ -196,7 +202,8 @@ export default function ExnessPage() {
             </details>
           ))
         )}
-      </div>
+        </div>
+      </details>
     </section>
   );
 }
