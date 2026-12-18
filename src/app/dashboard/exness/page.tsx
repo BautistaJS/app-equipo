@@ -21,6 +21,7 @@ const TIPOS: Record<string, { label: string; emoji: string }> = {
   baja_saldo: { label: "Bajó el saldo", emoji: "📉" },
   inactividad: { label: "Inactividad", emoji: "💤" },
   cuenta_nueva: { label: "Cuentas nuevas", emoji: "🆕" },
+  sin_standard_plus: { label: "Sin Standard Plus", emoji: "⚠️" },
 };
 
 // Exness no da montos exactos, solo en qué rango está cada uno.
@@ -81,6 +82,10 @@ export default function ExnessPage() {
   const visibles = filtro === "todos" ? eventos : eventos.filter((e) => e.tipo === filtro);
   const porCliente = new Map<string, ExnessCuentaCliente[]>();
   for (const c of cuentas) porCliente.set(c.cliente_id, [...(porCliente.get(c.cliente_id) ?? []), c]);
+
+  // Para comprobar cómo llama Exness a cada tipo de cuenta.
+  const tipos = new Map<string, number>();
+  for (const c of cuentas) tipos.set(c.tipo_cuenta || "sin dato", (tipos.get(c.tipo_cuenta || "sin dato") ?? 0) + 1);
 
   return (
     <section className="animate-in">
@@ -166,6 +171,7 @@ export default function ExnessPage() {
         <div className="mt-2 max-h-[60vh] overflow-y-auto">
         <p className="mb-3 text-[12px] text-ink-faint">
           Se vinculan solos por el número de cuenta que cargaste en Clientes. Si abren otra cuenta, aparece debajo de su nombre.
+          {tipos.size > 0 && ` Tipos de cuenta: ${Array.from(tipos, ([t, n]) => `${t} (${n})`).join(", ")}.`}
         </p>
         {porCliente.size === 0 ? (
           <EmptyState variant="people" title="Ningún cliente vinculado todavía" subtitle="Cargá el número de cuenta de Exness en cada cliente.">

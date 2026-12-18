@@ -77,6 +77,7 @@ type ClienteExness = {
   ftt_made: boolean;
   deposit_amount: number | null;
   client_balance: number | null;
+  trade_fn: string | null;
 };
 
 // El reporte de cuentas trae solo los primeros 8 caracteres del ID de cliente.
@@ -104,6 +105,7 @@ export async function leerExness() {
       ftt: c.ftt_made,
       deposito: c.deposit_amount,
       saldo: c.client_balance,
+      operacion: soloFecha(c.trade_fn),
     })),
   };
 }
