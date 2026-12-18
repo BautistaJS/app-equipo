@@ -215,6 +215,15 @@ export type ExnessCuentaCliente = {
   rango_saldo: number | null;
 };
 
+export type ExnessPersonaNueva = {
+  client_uid: string;
+  registro: string | null;
+  cuentas: string | null;
+  cuenta: string | null;
+  ftd: boolean;
+  ftt: boolean;
+};
+
 export type GastoFijo = {
   id: string;
   owner_id: string;
@@ -789,6 +798,10 @@ export type Database = {
       exness_registrar_error: {
         Args: { p_secret: string; p_error: string };
         Returns: undefined;
+      };
+      exness_personas_nuevas: {
+        Args: Record<string, never>;
+        Returns: ExnessPersonaNueva[];
       };
       exness_mis_cuentas: {
         Args: Record<string, never>;

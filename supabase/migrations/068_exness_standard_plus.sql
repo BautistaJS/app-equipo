@@ -1,6 +1,33 @@
 -- Exness: la inactividad mira TODAS las cuentas del cliente, y aviso nuevo cuando opera en otro
--- tipo de cuenta en vez de Standard Plus.
+-- tipo de cuenta en vez de Standard Plus, y avisos de personas nuevas.
 -- Pegar y correr en Supabase: Dashboard > SQL Editor > New query > Run.
+
+
+alter table exness_uids add column if not exists registro date;
+
+-- Personas registradas en los últimos 30 días que todavía no cargaste como clientes.
+create or replace function exness_personas_nuevas()
+returns table(client_uid text, registro date, cuentas text, cuenta text, ftd boolean, ftt boolean)
+language sql
+security definer
+set search_path = public
+stable
+as $$
+  select u.client_uid, u.registro,
+    string_agg(x.cuenta, ', ' order by x.cuenta), min(x.cuenta), u.ftd, u.ftt
+  from exness_uids u
+  left join exness_cuentas x on x.client_uid = u.client_uid
+  where auth.uid() = (select id from profiles where is_admin order by created_at limit 1)
+    and u.registro >= current_date - 30
+    and not exists (
+      select 1 from clientes c join exness_cuentas y on y.cuenta = trim(c.cuenta) where y.client_uid = u.client_uid
+    )
+  group by u.client_uid, u.registro, u.ftd, u.ftt
+  order by u.registro desc;
+$$;
+
+revoke all on function exness_personas_nuevas() from public;
+grant execute on function exness_personas_nuevas() to authenticated;
 
 create or replace function exness_sincronizar(p_secret text, p_cuentas jsonb, p_clientes jsonb)
 returns table(owner_id uuid, titulo text, cuerpo text)
@@ -12,6 +39,7 @@ as $$
 declare
   v_secret text;
   v_primera timestamptz;
+  v_duenio uuid;
 begin
   select value into v_secret from app_secrets where key = 'cron_secret';
   if v_secret is null or p_secret is distinct from v_secret then
@@ -21,6 +49,8 @@ begin
   -- Evita que dos corridas simultáneas dupliquen los avisos.
   perform pg_advisory_xact_lock(hashtext('exness_sincronizar'));
   select primera_vez into v_primera from exness_sync_estado where id = 1;
+  -- El reporte es el de la cuenta partner: las personas nuevas son del primer administrador.
+  select id into v_duenio from profiles where is_admin order by created_at limit 1;
 
   drop table if exists t_cuentas, t_clientes, t_vinc, t_ev, t_ultima;
 
@@ -153,6 +183,35 @@ begin
         and n.created_at >= now() - interval '30 days'
     );
 
+  -- Personas que se registraron desde que arrancó la sincronización y todavía no están cargadas.
+  if v_primera is not null and v_duenio is not null then
+    drop table if exists t_sueltos;
+    create temp table t_sueltos as
+      select n.uid, n.ftd, u.client_uid is null as es_nuevo, coalesce(u.ftd, false) as ftd_antes,
+        (select string_agg(a.cuenta, ', ' order by a.cuenta) from t_cuentas a where a.uid = n.uid) as numeros,
+        (select min(a.cuenta) from t_cuentas a where a.uid = n.uid) as cuenta,
+        (select string_agg(a.cuenta, ', ' order by a.cuenta) from t_cuentas a
+          where a.uid = n.uid and not exists (select 1 from exness_cuentas x where x.cuenta = a.cuenta)) as recientes
+      from t_clientes n
+      left join exness_uids u on u.client_uid = n.uid
+      where n.reg >= v_primera::date - 1
+        and not exists (select 1 from clientes c join t_cuentas a on a.cuenta = trim(c.cuenta) where a.uid = n.uid);
+
+    insert into t_ev
+    select v_duenio, null, s.cuenta, 'cuenta_nueva', 'Cuenta nueva en Exness',
+      case when s.es_nuevo then 'Se registró una persona nueva (ID ' || s.uid || ')' || coalesce(' — cuenta ' || s.numeros, ', todavía sin cuenta de trading') || '.'
+        else 'La persona nueva ' || s.uid || ' abrió la cuenta ' || s.recientes || '.' end
+    from t_sueltos s
+    where s.es_nuevo or s.recientes is not null;
+
+    insert into t_ev
+    select v_duenio, null, s.cuenta, 'primer_deposito', 'Primer depósito',
+      'Una cuenta nueva depositó: ID ' || s.uid || coalesce(' — cuenta ' || s.numeros, '') || '.'
+    from t_sueltos s
+    where s.ftd and not s.ftd_antes;
+    drop table t_sueltos;
+  end if;
+
   insert into exness_eventos (owner_id, cliente_id, cuenta, tipo, titulo, detalle)
   select e.owner_id, e.cliente_id, e.cuenta, e.tipo, e.titulo, e.detalle from t_ev e;
 
@@ -168,11 +227,15 @@ begin
     creada = excluded.creada,
     ultima_operacion = coalesce(excluded.ultima_operacion, exness_cuentas.ultima_operacion);
 
-  insert into exness_uids (client_uid, ftd, ftt, rango_deposito, rango_saldo)
-  select uid, ftd, ftt, deposito, saldo from t_clientes
+  insert into exness_uids (client_uid, ftd, ftt, rango_deposito, rango_saldo, registro)
+  select uid, ftd, ftt, deposito, saldo, reg from t_clientes
   on conflict (client_uid) do update set
     ftd = excluded.ftd, ftt = excluded.ftt,
-    rango_deposito = excluded.rango_deposito, rango_saldo = excluded.rango_saldo;
+    rango_deposito = excluded.rango_deposito, rango_saldo = excluded.rango_saldo, registro = excluded.registro;
+
+  update exness_eventos e set cliente_id = c.id
+  from clientes c
+  where e.cliente_id is null and c.owner_id = e.owner_id and trim(c.cuenta) = e.cuenta;
 
   update clientes c set exness_ultima_operacion = t.ultima, exness_sync_at = now()
   from t_cuentas a

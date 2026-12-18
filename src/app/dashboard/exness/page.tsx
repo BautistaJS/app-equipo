@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ChevronDown, RefreshCw } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import type { ExnessCuentaCliente, ExnessEvento, ExnessSyncEstado } from "@/lib/database.types";
+import type { ExnessCuentaCliente, ExnessEvento, ExnessPersonaNueva, ExnessSyncEstado } from "@/lib/database.types";
 import { fmtDate, fmtDateTime } from "@/lib/utils";
 import { useToast } from "@/components/toast-provider";
 import SectionCover from "@/components/section-cover";
@@ -38,23 +38,28 @@ export default function ExnessPage() {
   const [esAdmin, setEsAdmin] = useState(false);
   const [sincronizando, setSincronizando] = useState(false);
   const [filtro, setFiltro] = useState("todos");
+  const [nuevas, setNuevas] = useState<ExnessPersonaNueva[]>([]);
+  const [nombres, setNombres] = useState<Record<string, string>>({});
+  const [agregando, setAgregando] = useState<string | null>(null);
 
   async function load() {
     const {
       data: { user },
     } = await supabase.auth.getUser();
     if (!user) return;
-    const [{ data: perfil }, { data: est }, { data: ev, error }, { data: ctas }] = await Promise.all([
+    const [{ data: perfil }, { data: est }, { data: ev, error }, { data: ctas }, { data: pers }] = await Promise.all([
       supabase.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
       supabase.from("exness_sync_estado").select("*").eq("id", 1).maybeSingle(),
       supabase.from("exness_eventos").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.rpc("exness_mis_cuentas"),
+      supabase.rpc("exness_personas_nuevas"),
     ]);
     setEsAdmin(!!perfil?.is_admin);
     setFaltaMigracion(!!error && /exness_eventos/.test(error.message));
     setEstado(est ?? null);
     setEventos(ev ?? []);
     setCuentas(ctas ?? []);
+    setNuevas(pers ?? []);
     setCargando(false);
   }
 
@@ -75,6 +80,24 @@ export default function ExnessPage() {
     }
     await load();
     setSincronizando(false);
+  }
+
+  // Cargarla como cliente alcanza para que quede vinculada: se cruza por el número de cuenta.
+  async function agregarCliente(p: ExnessPersonaNueva) {
+    const nombre = (nombres[p.client_uid] ?? "").trim();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user || !nombre || !p.cuenta) return;
+    setAgregando(p.client_uid);
+    const { error } = await supabase.from("clientes").insert({ owner_id: user.id, nombre, cuenta: p.cuenta, fecha: p.registro, calificado: false });
+    setAgregando(null);
+    if (error) {
+      notify("No pudimos agregarlo. Probá desde Clientes.", "error");
+      return;
+    }
+    notify(`${nombre} agregado y vinculado`);
+    load();
   }
 
   if (cargando) return <PageSkeleton />;
@@ -113,6 +136,53 @@ export default function ExnessPage() {
         <div className={`${CARD} mb-4 text-[13px] text-danger`}>
           <b>La última sincronización falló:</b> {estado.error}
         </div>
+      )}
+
+      {nuevas.length > 0 && (
+        <details className={`group ${CARD} mb-4`}>
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-semibold">
+            <span className="flex-1">Personas nuevas sin cargar ({nuevas.length})</span>
+            <span className="text-[12px] text-accent group-open:hidden">Ver lista</span>
+            <span className="hidden text-[12px] text-accent group-open:inline">Ocultar</span>
+            <ChevronDown size={16} strokeWidth={2.2} className="flex-none text-ink-faint transition-transform duration-200 group-open:rotate-180" />
+          </summary>
+          <p className="mb-2 mt-2 text-[12px] text-ink-faint">Registradas en los últimos 30 días. Poné el nombre y agregalas: quedan vinculadas solas.</p>
+          <div className="max-h-[60vh] overflow-y-auto">
+            {nuevas.map((p) => (
+              <div key={p.client_uid} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-2.5 first:border-t-0">
+                <div className="min-w-[180px] flex-1">
+                  <div className="num text-[13px] font-semibold">{p.cuentas ?? "Sin cuenta de trading todavía"}</div>
+                  <div className="text-[12px] text-ink-faint">
+                    ID {p.client_uid} · {p.registro ? fmtDate(p.registro) : "—"}
+                    {p.ftd ? " · 💰 depositó" : " · sin depósito"}
+                    {p.ftt ? " · opera" : ""}
+                  </div>
+                </div>
+                {p.cuenta && (
+                  <form
+                    onSubmit={(e) => {
+                      e.preventDefault();
+                      agregarCliente(p);
+                    }}
+                    className="flex items-center gap-1.5"
+                  >
+                    <input
+                      value={nombres[p.client_uid] ?? ""}
+                      onChange={(e) => setNombres({ ...nombres, [p.client_uid]: e.target.value })}
+                      placeholder="Nombre"
+                      aria-label="Nombre del cliente"
+                      className="input w-40"
+                      required
+                    />
+                    <button type="submit" className="btn-primary flex-none px-3 py-1.5 text-[12px]" disabled={agregando === p.client_uid}>
+                      Agregar
+                    </button>
+                  </form>
+                )}
+              </div>
+            ))}
+          </div>
+        </details>
       )}
 
       <div className={`${CARD} mb-4`}>
