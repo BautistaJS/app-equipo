@@ -1,5 +1,6 @@
 "use client";
 
+import { avisoTope } from "@/lib/topes";
 import { useEffect, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { UserSettings } from "@/lib/database.types";
@@ -117,6 +118,13 @@ export default function QuickAddFab() {
       return;
     }
     notify("Gasto registrado");
+    const {
+      data: { user: yo },
+    } = await supabase.auth.getUser();
+    if (yo) {
+      const aviso = await avisoTope(supabase, yo.id, gasto.categoria, null);
+      if (aviso) notify(aviso, "info");
+    }
     setGasto({ categoria: CATEGORIAS_GASTO[0], monto: "", descripcion: "" });
     closeAll();
   }

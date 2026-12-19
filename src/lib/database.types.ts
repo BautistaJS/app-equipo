@@ -577,6 +577,19 @@ type TableDef<Row, Insert, Update> = {
   Relationships: [];
 };
 
+export type ClienteContacto = {
+  id: string;
+  owner_id: string;
+  cliente_id: string;
+  created_at: string;
+};
+
+export type Presupuesto = {
+  owner_id: string;
+  categoria: string;
+  monto: number;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -615,6 +628,8 @@ export type Database = {
         Partial<RetiroAhorro> & { owner_id: string; monto: number; descripcion: string },
         Partial<RetiroAhorro>
       >;
+      cliente_contactos: TableDef<ClienteContacto, Partial<ClienteContacto> & { owner_id: string; cliente_id: string }, Partial<ClienteContacto>>;
+      presupuestos: TableDef<Presupuesto, Presupuesto, Partial<Presupuesto>>;
       exness_eventos: TableDef<ExnessEvento, Partial<ExnessEvento>, Partial<ExnessEvento>>;
       exness_sync_estado: TableDef<ExnessSyncEstado, Partial<ExnessSyncEstado>, Partial<ExnessSyncEstado>>;
       gastos_fijos: TableDef<

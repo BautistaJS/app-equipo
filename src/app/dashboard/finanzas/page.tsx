@@ -8,6 +8,8 @@ import DensityToggle from "@/components/density-toggle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
 import type { Finanza, Ingreso, Meta, RetiroAhorro, UserSettings } from "@/lib/database.types";
+import BarrasCategorias from "@/components/barras-categorias";
+import { avisoTope } from "@/lib/topes";
 import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, iconoCategoria, mesesEnRojo, monthKey, monthLabel, pendienteDe } from "@/lib/utils";
 import { Wallet, Trash2, Pencil, GripVertical } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
@@ -197,6 +199,10 @@ export default function FinanzasPage() {
     });
     setForm({ ...form, categoria: "", descripcion: "", monto: "" });
     notify(form.tipo === "gasto" ? "Gasto registrado" : "Ahorro registrado");
+    if (form.tipo === "gasto") {
+      const aviso = await avisoTope(supabase, userId, form.categoria, form.fecha);
+      if (aviso) notify(aviso, "info");
+    }
     load();
   }
 
@@ -493,7 +499,6 @@ export default function FinanzasPage() {
   )
     .sort()
     .reverse();
-  const maxGastoCategoria = Math.max(1, ...gastosPorCategoria.map((c) => c.monto));
 
   const metasConProgreso = metas.map((m) => {
     const asignado = finanzas
@@ -1367,33 +1372,7 @@ export default function FinanzasPage() {
               <option value="todos">Todos los meses</option>
             </select>
           </div>
-          {gastosPorCategoria.length === 0 ? (
-            <EmptyState
-              variant="wallet"
-              title={mesCategorias === "todos" ? "Todavía no cargaste gastos" : "No hay gastos en este mes"}
-              accion={{ label: "Cargar un gasto", onClick: () => enfocarForm("form-movimiento") }}
-            />
-          ) : (
-            <div className="flex flex-col gap-2.5">
-              {gastosPorCategoria.map((c) => (
-                <div key={c.categoria}>
-                  <div className="mb-1 flex items-center justify-between text-[13px]">
-                    <span className="font-semibold">{c.categoria}</span>
-                    <span className="num text-ink-soft">${fmtMoney(c.monto)}</span>
-                  </div>
-                  <div className="h-2 rounded-full bg-surface-2">
-                    <div
-                      className="h-2 rounded-full"
-                      style={{
-                        width: `${Math.max(4, (c.monto / maxGastoCategoria) * 100)}%`,
-                        background: "var(--danger)",
-                      }}
-                    />
-                  </div>
-                </div>
-              ))}
-            </div>
-          )}
+          <BarrasCategorias filas={gastosPorCategoria} mes={mesCategorias} userId={userId} />
         </div>
       </div>
 
