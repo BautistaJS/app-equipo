@@ -4,11 +4,10 @@ import { loadCache, saveCache } from "@/lib/local-cache";
 import { useRefreshEvent } from "@/lib/use-refresh-event";
 import SectionCover from "@/components/section-cover";
 import ScrollFade from "@/components/scroll-fade";
-import MonthStrip from "@/components/month-strip";
 import DensityToggle from "@/components/density-toggle";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { createClient } from "@/lib/supabase/client";
-import type { Finanza, Ingreso, Meta, RetiroAhorro, TeamIncomeRow, UserSettings } from "@/lib/database.types";
+import type { Finanza, Ingreso, Meta, RetiroAhorro, UserSettings } from "@/lib/database.types";
 import { CATEGORIAS_GASTO, currentMonthKey, fmtDate, fmtMoney, iconoCategoria, mesesEnRojo, monthKey, monthLabel, pendienteDe } from "@/lib/utils";
 import { Wallet, Trash2, Pencil, GripVertical } from "lucide-react";
 import { useUndoDelete } from "@/lib/use-undo-delete";
@@ -22,7 +21,6 @@ import { useToast } from "@/components/toast-provider";
 import SectionIntro from "@/components/section-intro";
 import { TableRowsSkeleton } from "@/components/skeleton";
 import ProgressBar from "@/components/progress-bar";
-import PlanFijosBmw from "@/components/plan-fijos-bmw";
 import ReporteGastos from "@/components/reporte-gastos";
 import ImportMovimientos from "./import-movimientos";
 import ImportIngresos from "./import-ingresos";
@@ -82,10 +80,8 @@ export default function FinanzasPage() {
   });
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
-  const [equipoRanking, setEquipoRanking] = useState<TeamIncomeRow[]>([]);
-  const [equipoMes, setEquipoMes] = useState(currentMonthKey());
 
-  const [tab, setTab] = useState<"ingresos" | "ranking" | "gastos" | "fijos" | "bmw">("ingresos");
+  const [tab, setTab] = useState<"ingresos" | "gastos">("ingresos");
   const [tipoFiltro, setTipoFiltro] = useState("todos");
   const [mesFiltro, setMesFiltro] = useState("todos");
   const [mesCategorias, setMesCategorias] = useState(currentMonthKey());
@@ -177,22 +173,6 @@ export default function FinanzasPage() {
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
-
-  async function loadEquipoRanking(mes: string) {
-    const cacheKey = `finanzas_ranking_v1_${mes}`;
-    const cacheInicial = loadCache<TeamIncomeRow[]>(cacheKey);
-    if (cacheInicial) setEquipoRanking(cacheInicial);
-
-    const { data } = await supabase.rpc("team_income_ranking", { target_month: mes });
-    const rows = data ?? [];
-    setEquipoRanking(rows);
-    saveCache(cacheKey, rows);
-  }
-
-  useEffect(() => {
-    loadEquipoRanking(equipoMes);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [equipoMes]);
 
   async function saveUserSettings(next: UserSettings) {
     setUserSettings(next);
@@ -383,7 +363,6 @@ export default function FinanzasPage() {
     setSpreadForm({ ...spreadForm, monto: "" });
     notify("Ingreso de spread registrado");
     load();
-    loadEquipoRanking(equipoMes);
   }
 
   async function handleAddCpa(e: React.FormEvent) {
@@ -400,7 +379,6 @@ export default function FinanzasPage() {
     setCpaForm({ ...cpaForm, monto: "" });
     notify("Ingreso CPA registrado");
     load();
-    loadEquipoRanking(equipoMes);
   }
 
   function handleDeleteIngreso(i: Ingreso) {
@@ -409,11 +387,9 @@ export default function FinanzasPage() {
       i.tipo === "spread" ? `Eliminaste el ingreso de ${fmtDate(i.fecha)}` : `Eliminaste el CPA de ${monthLabel(i.mes)}`,
       async () => {
         await supabase.from("ingresos").delete().eq("id", i.id);
-        loadEquipoRanking(equipoMes);
       },
       () => {
         load();
-        loadEquipoRanking(equipoMes);
       },
     );
   }
@@ -572,10 +548,7 @@ export default function FinanzasPage() {
           {(
             [
               ["ingresos", "Ingresos"],
-              ["ranking", "Ranking del equipo"],
               ["gastos", "Gastos y ahorros"],
-              ["fijos", "Gastos fijos"],
-              ["bmw", "Plan BMW X1"],
             ] as [typeof tab, string][]
           ).map(([id, label]) => (
             <button
@@ -593,31 +566,12 @@ export default function FinanzasPage() {
         {userId && (
           <div className="flex flex-wrap items-center gap-2">
             <DensityToggle />
-            <ImportIngresos userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
-            <ImportIngresosCaptura userId={userId} usdRate={userSettings.usd_rate} onDone={() => { load(); loadEquipoRanking(equipoMes); }} />
+            <ImportIngresos userId={userId} usdRate={userSettings.usd_rate} onDone={load} />
+            <ImportIngresosCaptura userId={userId} usdRate={userSettings.usd_rate} onDone={load} />
             <ImportMovimientos userId={userId} onDone={load} />
           </div>
         )}
       </div>
-
-      {userId && (tab === "fijos" || tab === "bmw") && (
-        <PlanFijosBmw
-          key={tab}
-          userId={userId}
-          usdRate={userSettings.usd_rate}
-          onUsdRate={(n) => saveUserSettings({ ...userSettings, usd_rate: n })}
-          vista={tab}
-          onIrAMetas={() => {
-            setTab("gastos");
-            setTimeout(() => enfocarForm("form-meta"), 150);
-          }}
-          metaBmw={metaBmw?.titulo ?? null}
-          usadoEnRojo={deCamioneta + (metaBmw ? pendDeMeta(metaBmw.id) : 0)}
-          ahorros={finanzas
-            .filter((f) => f.tipo === "sueno" && metaBmw && f.categoria === metaBmw.titulo)
-            .map((f) => ({ fecha: f.fecha, monto: Number(f.monto || 0) }))}
-        />
-      )}
 
       {tab === "ingresos" && (
       <div className="mb-5 grid grid-cols-1 gap-4 lg:grid-cols-2">
@@ -889,79 +843,7 @@ export default function FinanzasPage() {
       </div>
       )}
 
-      {tab === "ranking" && (
-      <>
-      <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
-        <div className="flex flex-wrap items-center justify-between gap-2.5 border-b border-line p-[18px]">
-          <div>
-            <h3 className="text-[15px] font-semibold">Ranking general — cuánto vamos ganando</h3>
-            <div className="mt-0.5 text-[12px] text-ink-soft">
-              Todo el equipo, por nombre de cuenta. Solo se comparte ingreso (spread + CPA), no gastos.
-            </div>
-          </div>
-          <MonthStrip value={equipoMes} onChange={setEquipoMes} className="w-full sm:w-auto sm:max-w-[280px]" />
-        </div>
-
-        {equipoRanking.length === 0 ? (
-          <p className="p-6 text-center text-[13px] text-ink-faint">
-            Sin ingresos cargados por el equipo en {monthLabel(equipoMes)}.
-          </p>
-        ) : (
-          <>
-            <ScrollFade className="hidden sm:block" innerClassName="border-t border-line">
-              <table className="zebra w-full text-[13px]">
-                <thead>
-                  <tr className="bg-surface-2 text-[11px] uppercase tracking-wide text-ink-faint">
-                    <Th>#</Th>
-                    <Th>Cuenta</Th>
-                    <Th>Spread</Th>
-                    <Th>CPA</Th>
-                    <Th>Total</Th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {equipoRanking.map((r, idx) => (
-                    <tr
-                      key={r.member_id}
-                      className={`border-t border-line hover:bg-surface-2 ${r.member_id === userId ? "bg-accent-soft/40" : ""}`}
-                    >
-                      <Td className="text-ink-faint">{idx + 1}</Td>
-                      <Td className="font-semibold">
-                        {r.nombre}
-                        {r.member_id === userId ? " (vos)" : ""}
-                      </Td>
-                      <Td className="num">${fmtMoney(r.spread)}</Td>
-                      <Td className="num">${fmtMoney(r.cpa)}</Td>
-                      <Td className="num font-semibold">${fmtMoney(r.total)}</Td>
-                    </tr>
-                  ))}
-                </tbody>
-              </table>
-            </ScrollFade>
-
-            <div className="flex flex-col gap-2 border-t border-line p-[18px] sm:hidden">
-              {equipoRanking.map((r, idx) => (
-                <div
-                  key={r.member_id}
-                  className={`rounded-lg border border-line p-3 ${r.member_id === userId ? "bg-accent-soft" : "bg-surface"}`}
-                >
-                  <div className="flex items-center justify-between">
-                    <span className="font-semibold">
-                      {idx + 1}. {r.nombre}
-                      {r.member_id === userId ? " (vos)" : ""}
-                    </span>
-                    <span className="num font-semibold">${fmtMoney(r.total)}</span>
-                  </div>
-                  <div className="mt-1 text-[12px] text-ink-soft">
-                    Spread ${fmtMoney(r.spread)} · CPA ${fmtMoney(r.cpa)}
-                  </div>
-                </div>
-              ))}
-            </div>
-          </>
-        )}
-      </div>
-
+      {tab === "ingresos" && (
       <div className="mb-5 rounded-xl border border-line bg-surface shadow-[var(--shadow)]">
         <div className="border-b border-line p-[18px]">
           <h3 className="text-[15px] font-semibold">Tu ranking mensual</h3>
@@ -1048,7 +930,6 @@ export default function FinanzasPage() {
           </>
         )}
       </div>
-      </>
       )}
 
       {tab === "gastos" && (
