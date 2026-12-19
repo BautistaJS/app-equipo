@@ -44,7 +44,6 @@ import {
   TrendingUp,
   Users,
   UsersRound,
-  CalendarDays,
   UserCircle,
   ShieldCheck,
   Search,
@@ -62,7 +61,6 @@ const NAV = [
   { href: "/dashboard/exness", label: "Exness", Icon: RefreshCw, destacado: false },
   { href: "/dashboard/equipo", label: "Equipo", Icon: UsersRound, destacado: true },
   { href: "/dashboard/rendimiento", label: "Rendimiento anual", Icon: TrendingUp, destacado: false },
-  { href: "/dashboard/calendario", label: "Calendario", Icon: CalendarDays, destacado: false },
   { href: "/dashboard/perfil", label: "Perfil", Icon: UserCircle, destacado: false },
 ];
 

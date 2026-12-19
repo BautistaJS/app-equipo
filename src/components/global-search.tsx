@@ -30,7 +30,6 @@ const NAV_ITEMS: Item[] = [
   { id: "nav-clientes", kind: "nav", label: "Clientes", href: "/dashboard/clientes" },
   { id: "nav-exness", kind: "nav", label: "Sincronización Exness", href: "/dashboard/exness" },
   { id: "nav-equipo", kind: "nav", label: "Equipo", href: "/dashboard/equipo" },
-  { id: "nav-calendario", kind: "nav", label: "Calendario", href: "/dashboard/calendario" },
   { id: "nav-perfil", kind: "nav", label: "Perfil", href: "/dashboard/perfil" },
 ];
 

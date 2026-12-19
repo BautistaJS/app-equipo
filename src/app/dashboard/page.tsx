@@ -7,8 +7,6 @@ import { createClient } from "@/lib/supabase/client";
 import type {
   ActividadLog,
   Cliente,
-  EventoAsistencia,
-  EventoCalendario,
   Finanza,
   HistoricoMensual,
   Ingreso,
@@ -28,7 +26,6 @@ import {
   currentMonthKey,
   daysSince,
   fmtDate,
-  fmtDateTime,
   fmtMoney,
   longestStreakInWindow,
   mesesEnRojo,
@@ -48,18 +45,16 @@ import { PageSkeleton } from "@/components/skeleton";
 import { useOnlinePresence } from "@/components/online-presence";
 import { quoteOfTheDay } from "@/lib/quotes";
 import SectionIntro from "@/components/section-intro";
-import { AlertTriangle, CalendarDays, Flame, LayoutDashboard, Target } from "lucide-react";
+import { AlertTriangle, Flame, LayoutDashboard, Target } from "lucide-react";
 import EmptyState from "@/components/empty-state";
 import ProfileLink from "@/components/profile-link";
 import ProgressBar from "@/components/progress-bar";
 import SectionCover from "@/components/section-cover";
 import PrimerosPasos from "@/components/primeros-pasos";
 import { loadCache, saveCache } from "@/lib/local-cache";
-import DesafioRankings from "@/components/desafio-rankings";
 import PlanDeHoy from "@/components/plan-de-hoy";
 import AnillosHoy from "@/components/anillos-hoy";
 import MisionPersonalizada from "@/components/mision-personalizada";
-import DesgloseNivel from "@/components/desglose-nivel";
 import RankingGeneral from "@/components/ranking-general";
 
 const DIAS_CLIENTE_VIEJO = 45;
@@ -80,10 +75,7 @@ export default function ResumenPage() {
   useRefreshEvent(load);
   const [userId, setUserId] = useState<string | null>(null);
   const [miNombre, setMiNombre] = useState<string | null>(null);
-  const [miNombreCompleto, setMiNombreCompleto] = useState<string | null>(null);
   const [isAdmin, setIsAdmin] = useState(false);
-  const [proxEvento, setProxEvento] = useState<EventoCalendario | null>(null);
-  const [asistenciasProx, setAsistenciasProx] = useState<EventoAsistencia[]>([]);
   const [metaPersonal, setMetaPersonal] = useState<MetaPersonal | null>(null);
   const [metasEquipo, setMetasEquipo] = useState<MetaEquipo[]>([]);
   const [reporteMes, setReporteMes] = useState<TeamMonthReportRow[]>([]);
@@ -117,9 +109,6 @@ export default function ResumenPage() {
     activity: TeamActivityRow[];
     avatarsMap: Record<string, string | null>;
     miNombre: string | null;
-    miNombreCompleto: string | null;
-    proxEvento: EventoCalendario | null;
-    asistenciasProx: EventoAsistencia[];
     metaPersonal: MetaPersonal | null;
     metasEquipo: MetaEquipo[];
     reporteMes: TeamMonthReportRow[];
@@ -137,9 +126,6 @@ export default function ResumenPage() {
     setActivity(c.activity);
     setAvatarsMap(c.avatarsMap);
     setMiNombre(c.miNombre);
-    setMiNombreCompleto(c.miNombreCompleto);
-    setProxEvento(c.proxEvento);
-    setAsistenciasProx(c.asistenciasProx);
     setMetaPersonal(c.metaPersonal);
     setMetasEquipo(c.metasEquipo);
     setReporteMes(c.reporteMes);
@@ -170,7 +156,6 @@ export default function ResumenPage() {
       { data: refs },
       { data: activityData },
       { data: avatarRows },
-      { data: eventosProx },
       { data: metaPersonalData },
       { data: metasEquipoData },
       { data: reporteData },
@@ -192,12 +177,6 @@ export default function ResumenPage() {
         .limit(5),
       supabase.rpc("team_activity_summary"),
       supabase.from("profiles").select("id, nombre, avatar_url, is_admin"),
-      supabase
-        .from("eventos_calendario")
-        .select("*")
-        .gte("fecha_hora", new Date().toISOString())
-        .order("fecha_hora", { ascending: true })
-        .limit(1),
       supabase.from("metas_personales").select("*").eq("owner_id", user.id).eq("mes", mk).maybeSingle(),
       supabase.from("metas_equipo").select("*").eq("mes", mk),
       supabase.rpc("team_month_report", { target_month: mk }),
@@ -207,14 +186,6 @@ export default function ResumenPage() {
     ]);
     setMisActividades14d(actividad14d ?? []);
     if (settingsData?.usd_rate) setUsdRate(settingsData.usd_rate);
-    const prox = eventosProx?.[0] ?? null;
-    setProxEvento(prox);
-    let asistProx: EventoAsistencia[] = [];
-    if (prox) {
-      const { data: asist } = await supabase.from("evento_asistencia").select("*").eq("evento_id", prox.id);
-      asistProx = asist ?? [];
-    }
-    setAsistenciasProx(asistProx);
     setMetaPersonal(metaPersonalData ?? null);
     setMetasEquipo(metasEquipoData ?? []);
     setReporteMes(reporteData ?? []);
@@ -235,9 +206,7 @@ export default function ResumenPage() {
     setAvatarsMap(avatarsMapObj);
     const yo = (avatarRows ?? []).find((p) => p.id === user.id);
     const miNombreVal = yo?.nombre?.split(" ")[0] ?? null;
-    const miNombreCompletoVal = yo?.nombre ?? null;
     setMiNombre(miNombreVal);
-    setMiNombreCompleto(miNombreCompletoVal);
     setIsAdmin(!!yo?.is_admin);
     setLoading(false);
 
@@ -252,9 +221,6 @@ export default function ResumenPage() {
       activity: activityData ?? [],
       avatarsMap: avatarsMapObj,
       miNombre: miNombreVal,
-      miNombreCompleto: miNombreCompletoVal,
-      proxEvento: prox,
-      asistenciasProx: asistProx,
       metaPersonal: metaPersonalData ?? null,
       metasEquipo: metasEquipoData ?? [],
       reporteMes: reporteData ?? [],
@@ -380,38 +346,6 @@ export default function ResumenPage() {
     return { base, detalle: partes.join(" — ") };
   }, [miNombre, clientes, rachas, userId]);
 
-  async function responderLlamada(confirmado: boolean) {
-    if (!proxEvento || !userId || !miNombreCompleto) return;
-    setAsistenciasProx((prev) => [
-      ...prev.filter((a) => a.owner_id !== userId),
-      {
-        evento_id: proxEvento.id,
-        owner_id: userId,
-        owner_nombre: miNombreCompleto,
-        confirmado,
-        created_at: new Date().toISOString(),
-      },
-    ]);
-    await supabase
-      .from("evento_asistencia")
-      .upsert(
-        { evento_id: proxEvento.id, owner_id: userId, owner_nombre: miNombreCompleto, confirmado },
-        { onConflict: "evento_id,owner_id" },
-      );
-  }
-
-  const cuentaRegresiva = (() => {
-    if (!proxEvento) return "";
-    const ms = new Date(proxEvento.fecha_hora).getTime() - new Date().getTime();
-    if (ms <= 0) return "está por empezar";
-    const min = Math.floor(ms / 60000);
-    const d = Math.floor(min / 1440);
-    const h = Math.floor((min % 1440) / 60);
-    if (d > 0) return `en ${d}d ${h}h`;
-    if (h > 0) return `en ${h}h ${min % 60}min`;
-    return `en ${min} min`;
-  })();
-
   const miRacha = rachas.find((r) => r.member_id === userId);
 
   const actividadSemanas = useMemo(() => {
@@ -478,9 +412,6 @@ export default function ResumenPage() {
         href: `/dashboard/perfil/${peor.member_id}`,
         cta: `Ver a ${peor.nombre.split(" ")[0]}`,
       };
-    }
-    if (proxEvento && new Date(proxEvento.fecha_hora).getTime() - new Date().getTime() < 24 * 3600 * 1000) {
-      return { titulo: "Próxima llamada", emoji: "📅", texto: `Llamada grupal ${cuentaRegresiva}: ${proxEvento.titulo}.` };
     }
     if (clientesViejos.length > 0) {
       const nombres = clientesViejosOrdenados.map((c) => c.nombre.split(" ")[0]).join(", ");
@@ -753,7 +684,6 @@ export default function ResumenPage() {
             sinCalificar={sinCalificar}
             totalClientes={clientes.length}
             clientesNuevosMes={clientesNuevosMes}
-            equipoInactivo={miEquipoInactivo}
             actividadSemanaActual={actividadSemanas.actual}
           />
 
@@ -840,52 +770,9 @@ export default function ResumenPage() {
             </div>
           )}
 
-          {proxEvento && (
-            <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
-              <div className="flex min-w-0 items-center gap-3">
-                <span className="flex h-10 w-10 flex-none items-center justify-center rounded-lg bg-accent-soft text-accent">
-                  <CalendarDays size={20} strokeWidth={2} />
-                </span>
-                <div className="min-w-0">
-                  <div className="text-[11px] font-semibold uppercase tracking-wide text-ink-faint">
-                    Próxima llamada grupal · {cuentaRegresiva}
-                  </div>
-                  <div className="truncate text-[15px] font-semibold">{proxEvento.titulo}</div>
-                  <div className="text-[12px] text-ink-soft">
-                    {fmtDateTime(proxEvento.fecha_hora)} ·{" "}
-                    {asistenciasProx.filter((a) => a.confirmado).length} confirmados
-                  </div>
-                </div>
-              </div>
-              <div className="flex gap-2">
-                {(() => {
-                  const mia = asistenciasProx.find((a) => a.owner_id === userId);
-                  return (
-                    <>
-                      <button
-                        onClick={() => responderLlamada(true)}
-                        className={mia?.confirmado === true ? "btn-primary" : "btn-ghost"}
-                      >
-                        {mia?.confirmado === true ? "Voy ✓" : "Voy"}
-                      </button>
-                      <button
-                        onClick={() => responderLlamada(false)}
-                        className={mia?.confirmado === false ? "btn-primary" : "btn-ghost"}
-                      >
-                        {mia?.confirmado === false ? "No voy ✓" : "No voy"}
-                      </button>
-                    </>
-                  );
-                })()}
-              </div>
-            </div>
-          )}
-
           <RankingGeneral isAdmin={isAdmin} />
 
-          <DesafioRankings />
 
-          {userId && <DesgloseNivel userId={userId} />}
 
 
           <div className="mb-5 rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]">
