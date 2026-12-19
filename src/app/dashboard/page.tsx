@@ -54,7 +54,6 @@ import PrimerosPasos from "@/components/primeros-pasos";
 import { loadCache, saveCache } from "@/lib/local-cache";
 import PlanDeHoy from "@/components/plan-de-hoy";
 import AnillosHoy from "@/components/anillos-hoy";
-import MisionPersonalizada from "@/components/mision-personalizada";
 import RankingGeneral from "@/components/ranking-general";
 
 const DIAS_CLIENTE_VIEJO = 45;
@@ -679,13 +678,6 @@ export default function ResumenPage() {
           </div>
 
           <PlanDeHoy />
-
-          <MisionPersonalizada
-            sinCalificar={sinCalificar}
-            totalClientes={clientes.length}
-            clientesNuevosMes={clientesNuevosMes}
-            actividadSemanaActual={actividadSemanas.actual}
-          />
 
           <div className="mb-2 mt-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Tu negocio</div>
           <KpiCarousel className="mb-5">
