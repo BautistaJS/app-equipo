@@ -865,6 +865,10 @@ export type Database = {
         Args: { p_secret: string; p_rows: unknown };
         Returns: number;
       };
+      exness_efectividad_primera_operacion: {
+        Args: Record<string, never>;
+        Returns: { cliente_id: string; nombre: string; avisado: string; confirmada: boolean }[];
+      };
       exness_guardar_acumulado: {
         Args: { p_secret: string; p_rows: unknown };
         Returns: number;
