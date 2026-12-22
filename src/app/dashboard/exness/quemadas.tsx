@@ -8,6 +8,7 @@ import { fmtDate, todayLocalISO } from "@/lib/utils";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { useToast } from "@/components/toast-provider";
 import EmptyState from "@/components/empty-state";
+import PorQue from "./por-que";
 
 const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
 const entero = (n: number) => "US$" + n.toLocaleString("es-AR", { maximumFractionDigits: 0 });
@@ -55,7 +56,7 @@ function Tabla({ titulo, filas }: { titulo: string; filas: { nombre: string; tot
 }
 
 /** Cuentas con plata depositada que hoy tienen menos de US$10: cuántas son, cuándo pasa y a quién escribirle para reactivarlas. */
-export default function Quemadas({ userId }: { userId: string }) {
+export default function Quemadas({ userId, esAdmin }: { userId: string; esAdmin: boolean }) {
   const supabase = createClient();
   const notify = useToast();
   const [filas, setFilas] = useState<Fila[] | null>(null);
@@ -138,6 +139,8 @@ export default function Quemadas({ userId }: { userId: string }) {
           Saldo según el rango de Exness (se actualiza cada hora) y depósito neto según el último corte de Revolution. Si alguien retiró después del corte, también puede figurar acá sin haber perdido todo.
         </p>
       </div>
+
+      <PorQue esAdmin={esAdmin} />
 
       <div className={CARD}>
         <h3 className="mb-1 text-[15px] font-semibold">A quién escribirle para que vuelva</h3>

@@ -865,6 +865,28 @@ export type Database = {
         Args: { p_secret: string; p_rows: unknown };
         Returns: number;
       };
+      exness_guardar_operativa: {
+        Args: { p_secret: string; p_rows: unknown };
+        Returns: number;
+      };
+      exness_analisis_cuentas: {
+        Args: Record<string, never>;
+        Returns: {
+          cuenta: string;
+          neto: number;
+          rango_saldo: number | null;
+          primer_deposito: string | null;
+          ops: number;
+          lotes: number;
+          lote_prom: number;
+          lote_max: number;
+          min_prom: number | null;
+          dias_activos: number;
+          simbolos: Record<string, number>;
+          ultima: string | null;
+          actualizado: string;
+        }[];
+      };
       exness_cuentas_saldo: {
         Args: Record<string, never>;
         Returns: {

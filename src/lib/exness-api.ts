@@ -142,3 +142,42 @@ export async function leerRecompensas() {
     lotes: Number(r.volume_lots) || 0,
   }));
 }
+
+type OperacionExness = {
+  client_account: string;
+  symbol: string;
+  volume_lots: number;
+  open_date: string | null;
+  close_date: string;
+};
+
+/** Como `reporte`, pero pide varias páginas a la vez (las operaciones son decenas de miles de filas). */
+async function reporteParalelo<T>(ruta: string, filtros: string): Promise<T[]> {
+  const host = process.env.EXNESS_API_HOST!.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+  const apiKey = process.env.EXNESS_API_KEY!.trim();
+  const clave = clavePrivada(process.env.EXNESS_API_SECRET!);
+  const limit = 1000;
+  async function pagina(offset: number): Promise<T[]> {
+    const path = `/v1/partnership/reports/${ruta}?${filtros}limit=${limit}&offset=${offset}`;
+    const res = await fetch(`https://${host}${path}`, { headers: encabezados(apiKey, clave, path), cache: "no-store" });
+    if (!res.ok) throw new Error(`Exness respondió ${res.status}: ${(await res.text()).slice(0, 200)}`);
+    return (await res.json()).data ?? [];
+  }
+  const filas: T[] = [];
+  const SIMULTANEAS = 5;
+  for (let offset = 0; offset < 500_000; offset += limit * SIMULTANEAS) {
+    const tandas = await Promise.all(Array.from({ length: SIMULTANEAS }, (_, i) => pagina(offset + i * limit)));
+    for (const t of tandas) filas.push(...t);
+    if (tandas.some((t) => t.length < limit)) break;
+  }
+  return filas;
+}
+
+/** Operaciones cerradas de tus clientes en los últimos `dias` días (Exness permite hasta 32 por pedido). */
+export async function leerOperaciones(dias = 30) {
+  const hasta = new Date();
+  const desde = new Date(hasta.getTime() - dias * 86_400_000);
+  const f = (d: Date) => d.toISOString().slice(0, 10);
+  const filas = await reporteParalelo<OperacionExness>("orders", `date_from=${f(desde)}&date_to=${f(hasta)}&`);
+  return { filas, desde: f(desde), hasta: f(hasta) };
+}

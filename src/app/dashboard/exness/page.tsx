@@ -145,7 +145,7 @@ export default function SincronizacionPage() {
       {tab === "interesados" && userId && <Interesados userId={userId} />}
       {tab === "ranking" && <Ranking />}
       {tab === "falta" && <Falta cuentas={revolution} clientes={fichas} vivos={vivos} />}
-      {tab === "quemadas" && userId && <Quemadas userId={userId} />}
+      {tab === "quemadas" && userId && <Quemadas userId={userId} esAdmin={esAdmin} />}
       {tab === "revolution" && userId && <Revolution userId={userId} cuentas={revolution} nombres={nombres} recargar={load} estado={estadoRevo} esAdmin={esAdmin} />}
       {tab === "equipo" && userId && <Equipo userId={userId} cuentas={revolution} miNombre={miNombre} vivos={vivos} />}
       {tab === "clientes" && <Vinculados cuentas={cuentas} />}
