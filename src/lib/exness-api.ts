@@ -44,14 +44,14 @@ export function exnessConfigurado() {
 }
 
 /** Trae todas las páginas de un reporte. */
-async function reporte<T>(ruta: string): Promise<T[]> {
+async function reporte<T>(ruta: string, filtros = ""): Promise<T[]> {
   const host = process.env.EXNESS_API_HOST!.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
   const apiKey = process.env.EXNESS_API_KEY!.trim();
   const clave = clavePrivada(process.env.EXNESS_API_SECRET!);
   const filas: T[] = [];
   const limit = 1000;
   for (let offset = 0; offset < 100_000; offset += limit) {
-    const path = `/v1/partnership/reports/${ruta}?limit=${limit}&offset=${offset}`;
+    const path = `/v1/partnership/reports/${ruta}?${filtros}limit=${limit}&offset=${offset}`;
     const res = await fetch(`https://${host}${path}`, { headers: encabezados(apiKey, clave, path), cache: "no-store" });
     if (!res.ok) throw new Error(`Exness respondió ${res.status}: ${(await res.text()).slice(0, 200)}`);
     const data: T[] = (await res.json()).data ?? [];
@@ -110,4 +110,33 @@ export async function leerExness() {
       fallidos: c.last_week_failed_deposit_count,
     })),
   };
+}
+
+type RecompensaExness = {
+  client_account: string | null;
+  client_uid: string | null;
+  reward_date: string;
+  reward_usd: string;
+  volume_lots: number;
+};
+
+/** Mes (YYYY-MM) al que pertenece una fecha de recompensa agrupada por mes. Se suman 12 horas para
+ * que el corrimiento horario del servidor de Exness no lo mande al mes anterior. */
+export function mesDeRecompensa(fecha: string) {
+  return new Date(new Date(fecha).getTime() + 12 * 3_600_000).toISOString().slice(0, 7);
+}
+
+/** Lo que Exness te pagó de spread por cada cliente, este mes y el anterior (se paga todos los días). */
+export async function leerRecompensas() {
+  const hoy = new Date();
+  const desde = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
+  const hasta = hoy.toISOString().slice(0, 10);
+  const filas = await reporte<RecompensaExness>("rewards", `aggregate_by=month&reward_date_from=${desde}&reward_date_to=${hasta}&`);
+  return filas.map((r) => ({
+    cuenta: r.client_account ?? "",
+    uid: idCorto(r.client_uid),
+    mes: mesDeRecompensa(r.reward_date),
+    reward: Number(r.reward_usd),
+    lotes: Number(r.volume_lots) || 0,
+  }));
 }

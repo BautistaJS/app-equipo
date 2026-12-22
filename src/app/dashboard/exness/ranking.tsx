@@ -1,69 +1,94 @@
 "use client";
 
-import { useState } from "react";
-import type { RevolutionCuenta } from "@/lib/revolution";
-import { ORIGEN_PROPIO } from "@/lib/revolution";
-import { fmtDate } from "@/lib/utils";
+import { useEffect, useState } from "react";
+import { createClient } from "@/lib/supabase/client";
+import type { ExnessRankingFila } from "@/lib/database.types";
+import { currentMonthKey, monthLabel } from "@/lib/utils";
 import EmptyState from "@/components/empty-state";
 
 const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
 const usd = (n: number) => "US$ " + n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const MEDALLAS = ["🥇", "🥈", "🥉"];
 
-/** Los clientes que más spread dieron en el mes, según el último corte de Revolution. */
-export default function Ranking({ cuentas, nombres, onImportar }: { cuentas: RevolutionCuenta[]; nombres: Map<string, string>; onImportar: () => void }) {
+function mesAnterior(mk: string) {
+  const [y, m] = mk.split("-").map(Number);
+  const d = new Date(y, m - 2, 1);
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+}
+
+/** Los clientes que más spread te dieron en el mes. El spread lo paga Exness todos los días y viene de su API. */
+export default function Ranking() {
+  const supabase = createClient();
+  const actual = currentMonthKey();
+  const [mes, setMes] = useState(actual);
+  const [filas, setFilas] = useState<ExnessRankingFila[] | null>(null);
   const [todos, setTodos] = useState(false);
-  const propias = cuentas.filter((c) => c.origen === ORIGEN_PROPIO && c.spread_mes > 0).sort((a, b) => b.spread_mes - a.spread_mes);
-  if (cuentas.length === 0) {
-    return (
-      <div className={CARD}>
-        <EmptyState variant="chart" title="Todavía no hay datos de spread" subtitle="El ranking sale del corte de Revolution. Importalo en la pestaña Revolution.">
-          <button type="button" onClick={onImportar} className="btn-primary mt-2">
-            Ir a Revolution
-          </button>
-        </EmptyState>
-      </div>
-    );
-  }
-  const total = propias.reduce((a, c) => a + c.spread_mes, 0);
-  const max = propias[0]?.spread_mes ?? 1;
-  const lista = todos ? propias : propias.slice(0, 20);
+
+  useEffect(() => {
+    let vigente = true;
+    setFilas(null);
+    supabase.rpc("exness_ranking_spread", { p_mes: mes }).then(({ data }) => {
+      if (vigente) setFilas(data ?? []);
+    });
+    return () => {
+      vigente = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [mes]);
+
+  const meses = [actual, mesAnterior(actual)];
+  const total = (filas ?? []).reduce((a, f) => a + Number(f.reward_usd), 0);
+  const max = Number(filas?.[0]?.reward_usd ?? 1);
+  const lista = todos ? (filas ?? []) : (filas ?? []).slice(0, 20);
+
   return (
     <div className={CARD}>
-      <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
-        <h3 className="text-[15px] font-semibold">Quién más spread dio este mes</h3>
-        <span className="text-[12px] text-ink-faint">Corte del {cuentas[0]?.corte ? fmtDate(cuentas[0].corte) : "—"}</span>
+      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 className="text-[15px] font-semibold">Quién más spread te dio</h3>
+        <select value={mes} onChange={(e) => setMes(e.target.value)} className="input w-auto" aria-label="Mes del ranking">
+          {meses.map((m) => (
+            <option key={m} value={m}>
+              {monthLabel(m)}
+            </option>
+          ))}
+        </select>
       </div>
-      <div className="flex flex-col gap-2.5">
-        {lista.map((c, i) => {
-          const nombre = nombres.get(c.cuenta) ?? (c.cuenta_trading ? nombres.get(c.cuenta_trading) : undefined);
-          return (
-            <div key={c.cuenta}>
-              <div className="mb-1 flex items-center justify-between gap-2 text-[13px]">
-                <span className="min-w-0 truncate">
-                  <span className="mr-1.5 inline-block w-6 text-center text-[12px] text-ink-faint">{MEDALLAS[i] ?? i + 1}</span>
-                  <span className="font-semibold">{nombre ?? `Cuenta ${c.cuenta}`}</span>
-                  {nombre && <span className="ml-1.5 text-[12px] text-ink-faint">{c.cuenta}</span>}
-                </span>
-                <span className="num flex-none text-ink-soft">
-                  {usd(c.spread_mes)} <span className="text-[11px] text-ink-faint">· tuyo {usd(c.spread_20)}</span>
-                </span>
+      {filas === null ? (
+        <p className="text-[13px] text-ink-faint">Cargando…</p>
+      ) : filas.length === 0 ? (
+        <EmptyState
+          variant="chart"
+          title="Todavía no hay spread de este mes"
+          subtitle="Se carga con la sincronización de Exness (cada hora). Si recién activaste esto, probá “Sincronizar ahora”."
+        />
+      ) : (
+        <>
+          <div className="flex flex-col gap-2.5">
+            {lista.map((f, i) => (
+              <div key={f.client_uid}>
+                <div className="mb-1 flex items-center justify-between gap-2 text-[13px]">
+                  <span className="min-w-0 truncate">
+                    <span className="mr-1.5 inline-block w-6 text-center text-[12px] text-ink-faint">{MEDALLAS[i] ?? i + 1}</span>
+                    <span className="font-semibold">{f.nombre ?? `Sin cargar · ID ${f.client_uid.replace(/^cta:/, "")}`}</span>
+                  </span>
+                  <span className="num flex-none text-ink-soft">{usd(Number(f.reward_usd))}</span>
+                </div>
+                <div className="h-2 rounded-full bg-surface-2">
+                  <div className="h-2 rounded-full" style={{ width: `${Math.max(3, (Number(f.reward_usd) / max) * 100)}%`, background: "var(--accent)" }} />
+                </div>
               </div>
-              <div className="h-2 rounded-full bg-surface-2">
-                <div className="h-2 rounded-full" style={{ width: `${Math.max(3, (c.spread_mes / max) * 100)}%`, background: "var(--accent)" }} />
-              </div>
-            </div>
-          );
-        })}
-      </div>
-      {propias.length > 20 && (
-        <button type="button" onClick={() => setTodos(!todos)} className="btn-ghost mt-3 text-[12px]">
-          {todos ? "Ver solo los 20 primeros" : `Ver las ${propias.length} cuentas`}
-        </button>
+            ))}
+          </div>
+          {filas.length > 20 && (
+            <button type="button" onClick={() => setTodos(!todos)} className="btn-ghost mt-3 text-[12px]">
+              {todos ? "Ver solo los 20 primeros" : `Ver los ${filas.length}`}
+            </button>
+          )}
+          <p className="mt-3 text-[12px] text-ink-faint">
+            {filas.length} clientes te dieron {usd(total)} en {monthLabel(mes)}. Es lo que paga Exness, al día de la última sincronización.
+          </p>
+        </>
       )}
-      <p className="mt-3 text-[12px] text-ink-faint">
-        {propias.length} cuentas generaron {usd(total)} este mes. Solo cuentas tuyas; los nombres salen de tus clientes cargados.
-      </p>
     </div>
   );
 }

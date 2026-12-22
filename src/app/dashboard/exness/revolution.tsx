@@ -79,17 +79,16 @@ export default function Revolution({
   const equipo = cuentas.filter((c) => c.origen === ORIGEN_EQUIPO);
   const falsas = propias.filter(esFalsa);
   const cuenta = (s: ReturnType<typeof situacion>) => propias.filter((c) => situacion(c) === s).length;
-  const spread = propias.reduce((a, c) => a + c.spread_mes, 0);
-  const tuyo = propias.reduce((a, c) => a + c.spread_20, 0);
+  const cpaMes = propias.reduce((a, c) => a + c.comision_mes, 0);
   const falsasMias = falsas.filter((c) => nombres.has(c.cuenta));
 
-  const porPartner = new Map<string, { cuentas: number; falsas: number; spread: number }>();
+  const porPartner = new Map<string, { cuentas: number; falsas: number; pendientes: number }>();
   for (const c of equipo) {
     const k = c.partner_origen ?? "Sin partner";
-    const p = porPartner.get(k) ?? { cuentas: 0, falsas: 0, spread: 0 };
+    const p = porPartner.get(k) ?? { cuentas: 0, falsas: 0, pendientes: 0 };
     p.cuentas++;
     if (esFalsa(c)) p.falsas++;
-    p.spread += c.spread_mes;
+    else if (situacion(c) === "pendiente") p.pendientes++;
     porPartner.set(k, p);
   }
   const partners = Array.from(porPartner, ([nombre, v]) => ({ nombre, ...v })).sort((a, b) => b.cuentas - a.cuentas);
@@ -99,15 +98,15 @@ export default function Revolution({
       <div className={CARD}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>
-            <h3 className="text-[15px] font-semibold">Lo que vas a ganar este mes</h3>
+            <h3 className="text-[15px] font-semibold">Tus cuentas en Revolution</h3>
             <p className="text-[12px] text-ink-faint">Corte del {cuentas[0]?.corte ? fmtDate(cuentas[0].corte) : "—"} · sale del CSV de Revolution</p>
           </div>
           {importador}
         </div>
         <div className="mt-3 rounded-lg border border-line bg-surface-2 px-4 py-3">
-          <div className="text-[12px] text-ink-faint">Tu 20% del spread</div>
-          <div className="num text-[26px] font-bold text-accent">{usd(tuyo)}</div>
-          <div className="text-[12px] text-ink-faint">sobre {usd(spread)} que generaron tus clientes</div>
+          <div className="text-[12px] text-ink-faint">CPA calculado del mes</div>
+          <div className="num text-[26px] font-bold text-accent">{usd(cpaMes)}</div>
+          <div className="text-[12px] text-ink-faint">Lo que paga Revolution por clientes calificados. El spread lo paga Exness (mirá la pestaña Ranking).</div>
         </div>
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
@@ -157,13 +156,13 @@ export default function Revolution({
             <span className="text-[11px] text-ink-faint">Partner</span>
             <span className="text-right text-[11px] text-ink-faint">Cuentas</span>
             <span className="text-right text-[11px] text-ink-faint">Falsas</span>
-            <span className="text-right text-[11px] text-ink-faint">Spread del mes</span>
+            <span className="text-right text-[11px] text-ink-faint">Pendientes</span>
             {partners.map((p) => (
               <div key={p.nombre} className="contents">
                 <span className="truncate font-semibold">{p.nombre}</span>
                 <span className="num text-right">{p.cuentas}</span>
                 <span className={`num text-right ${p.falsas ? "text-danger" : "text-ink-faint"}`}>{p.falsas}</span>
-                <span className="num text-right text-ink-soft">{usd(p.spread)}</span>
+                <span className="num text-right text-ink-soft">{p.pendientes}</span>
               </div>
             ))}
           </div>

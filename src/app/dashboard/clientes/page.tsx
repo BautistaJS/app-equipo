@@ -48,8 +48,8 @@ export default function ClientesPage() {
     searchParams.get("q") || searchParams.get("cliente") ? null : loadCache<ClientesCache>(CLIENTES_CACHE_KEY),
   );
   const [clientes, setClientes] = useState<Cliente[]>(() => cacheInicial?.clientes ?? []);
-  // Lo que dice el último corte de Revolution de cada cuenta de la página (falsa, spread del mes).
-  const [revo, setRevo] = useState<Record<string, { falsa: boolean; spread: number }>>({});
+  // Lo que dice el último corte de Revolution de cada cuenta de la página (si la marcó como falsa).
+  const [revo, setRevo] = useState<Record<string, { falsa: boolean }>>({});
   const [totalCount, setTotalCount] = useState(() => cacheInicial?.totalCount ?? 0);
   const [loading, setLoading] = useState(() => !cacheInicial);
   const [userId, setUserId] = useState<string | null>(null);
@@ -143,10 +143,10 @@ export default function ClientesPage() {
     if (cuentasPagina.length > 0) {
       supabase
         .from("revolution_cuentas")
-        .select("cuenta, usuario_unico, spread_mes")
+        .select("cuenta, usuario_unico")
         .in("cuenta", cuentasPagina)
         .then(({ data: rv }) =>
-          setRevo(Object.fromEntries((rv ?? []).map((r) => [r.cuenta, { falsa: /^falsa/i.test(r.usuario_unico ?? ""), spread: Number(r.spread_mes) }]))),
+          setRevo(Object.fromEntries((rv ?? []).map((r) => [r.cuenta, { falsa: /^falsa/i.test(r.usuario_unico ?? "") }]))),
         );
     }
     setTotalCount(count ?? 0);
@@ -814,11 +814,6 @@ export default function ClientesPage() {
                       {revo[c.cuenta?.trim() ?? ""]?.falsa && (
                         <span className="ml-2 rounded-full bg-danger-soft px-2 py-0.5 text-[10px] font-bold uppercase text-danger" title="Revolution la marcó como falsa o no única: no se paga">
                           Falsa
-                        </span>
-                      )}
-                      {revo[c.cuenta?.trim() ?? ""] && !revo[c.cuenta?.trim() ?? ""].falsa && revo[c.cuenta?.trim() ?? ""].spread > 0 && (
-                        <span className="ml-2 text-[11px] font-normal text-ink-faint" title="Spread del mes según el último corte de Revolution">
-                          spread US${revo[c.cuenta?.trim() ?? ""].spread.toFixed(0)}
                         </span>
                       )}
                     </Td>

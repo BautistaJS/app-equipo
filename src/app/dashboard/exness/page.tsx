@@ -124,7 +124,7 @@ export default function SincronizacionPage() {
 
       {tab === "avisos" && <Avisos eventos={eventos} />}
       {tab === "interesados" && userId && <Interesados userId={userId} />}
-      {tab === "ranking" && <Ranking cuentas={revolution} nombres={nombres} onImportar={() => setTab("revolution")} />}
+      {tab === "ranking" && <Ranking />}
       {tab === "revolution" && userId && <Revolution userId={userId} cuentas={revolution} nombres={nombres} recargar={load} />}
       {tab === "clientes" && <Vinculados cuentas={cuentas} />}
     </section>

@@ -604,6 +604,14 @@ export type ExnessInteresado = {
   whatsapp: string | null;
 };
 
+export type ExnessRankingFila = {
+  client_uid: string;
+  cliente_id: string | null;
+  nombre: string | null;
+  reward_usd: number;
+  lotes: number;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -833,6 +841,14 @@ export type Database = {
       exness_registrar_error: {
         Args: { p_secret: string; p_error: string };
         Returns: undefined;
+      };
+      exness_guardar_rewards: {
+        Args: { p_secret: string; p_rows: unknown };
+        Returns: number;
+      };
+      exness_ranking_spread: {
+        Args: { p_mes: string };
+        Returns: ExnessRankingFila[];
       };
       exness_interesados: {
         Args: Record<string, never>;

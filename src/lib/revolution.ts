@@ -15,6 +15,7 @@ export type RevolutionCuenta = {
   spread_mes: number;
   spread_20: number;
   spread_acumulado: number;
+  comision_mes: number;
   cpa: string | null;
   detalle: string | null;
   corte: string | null;
@@ -119,6 +120,7 @@ export function leerCorteRevolution(
       spread_mes: num(get(f, "Spread del mes")) ?? 0,
       spread_20: num(get(f, "20% del spread")) ?? 0,
       spread_acumulado: num(get(f, "Spread acumulado")) ?? 0,
+      comision_mes: num(get(f, "Comisión calculada del mes")) ?? 0,
       cpa: texto(get(f, "CPA / Comisión del partner")),
       detalle: texto(get(f, "Detalle de la comisión")),
       corte,
