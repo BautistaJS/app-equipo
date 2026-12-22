@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { createClient } from "@/lib/supabase/client";
 import type { ExnessRankingFila } from "@/lib/database.types";
 import { currentMonthKey, monthLabel } from "@/lib/utils";
@@ -69,7 +70,13 @@ export default function Ranking() {
                 <div className="mb-1 flex items-center justify-between gap-2 text-[13px]">
                   <span className="min-w-0 truncate">
                     <span className="mr-1.5 inline-block w-6 text-center text-[12px] text-ink-faint">{MEDALLAS[i] ?? i + 1}</span>
-                    <span className="font-semibold">{f.nombre ?? `Sin cargar · ID ${f.client_uid.replace(/^cta:/, "")}`}</span>
+                    {f.cliente_id ? (
+                      <Link href={`/dashboard/clientes/${f.cliente_id}`} className="font-semibold hover:text-accent">
+                        {f.nombre}
+                      </Link>
+                    ) : (
+                      <span className="font-semibold">{f.nombre ?? `Sin cargar · ID ${f.client_uid.replace(/^cta:/, "")}`}</span>
+                    )}
                   </span>
                   <span className="num flex-none text-ink-soft">{usd(Number(f.reward_usd))}</span>
                 </div>

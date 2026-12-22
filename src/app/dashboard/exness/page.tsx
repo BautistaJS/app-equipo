@@ -12,7 +12,7 @@ import { PageSkeleton } from "@/components/skeleton";
 import Avisos from "./avisos";
 import Interesados from "./interesados";
 import Ranking from "./ranking";
-import Revolution from "./revolution";
+import Revolution, { type EstadoRevolution } from "./revolution";
 import Vinculados from "./vinculados";
 
 const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
@@ -30,6 +30,7 @@ export default function SincronizacionPage() {
   const [eventos, setEventos] = useState<ExnessEvento[]>([]);
   const [cuentas, setCuentas] = useState<ExnessCuentaCliente[]>([]);
   const [revolution, setRevolution] = useState<RevolutionCuenta[]>([]);
+  const [estadoRevo, setEstadoRevo] = useState<EstadoRevolution | null>(null);
   const [nombres, setNombres] = useState<Map<string, string>>(new Map());
   const [esAdmin, setEsAdmin] = useState(false);
   const [sincronizando, setSincronizando] = useState(false);
@@ -40,14 +41,16 @@ export default function SincronizacionPage() {
     } = await supabase.auth.getUser();
     if (!user) return;
     setUserId(user.id);
-    const [{ data: perfil }, { data: est }, { data: ev, error }, { data: ctas }, { data: rev }, { data: cli }] = await Promise.all([
+    const [{ data: perfil }, { data: est }, { data: ev, error }, { data: ctas }, { data: rev }, { data: cli }, { data: estRevo }] = await Promise.all([
       supabase.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
       supabase.from("exness_sync_estado").select("*").eq("id", 1).maybeSingle(),
       supabase.from("exness_eventos").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.rpc("exness_mis_cuentas"),
       supabase.from("revolution_cuentas").select("*").eq("owner_id", user.id).limit(5000),
       supabase.from("clientes").select("nombre, cuenta").eq("owner_id", user.id).not("cuenta", "is", null).limit(5000),
+      supabase.from("revolution_sync_estado").select("*").eq("id", 1).maybeSingle(),
     ]);
+    setEstadoRevo(estRevo ?? null);
     setEsAdmin(!!perfil?.is_admin);
     setFaltaMigracion(!!error && /exness_eventos/.test(error.message));
     setEstado(est ?? null);
@@ -125,7 +128,7 @@ export default function SincronizacionPage() {
       {tab === "avisos" && <Avisos eventos={eventos} />}
       {tab === "interesados" && userId && <Interesados userId={userId} />}
       {tab === "ranking" && <Ranking />}
-      {tab === "revolution" && userId && <Revolution userId={userId} cuentas={revolution} nombres={nombres} recargar={load} />}
+      {tab === "revolution" && userId && <Revolution userId={userId} cuentas={revolution} nombres={nombres} recargar={load} estado={estadoRevo} esAdmin={esAdmin} />}
       {tab === "clientes" && <Vinculados cuentas={cuentas} />}
     </section>
   );

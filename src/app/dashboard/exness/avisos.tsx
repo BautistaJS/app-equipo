@@ -61,7 +61,7 @@ export default function Avisos({ eventos }: { eventos: ExnessEvento[] }) {
           {visibles.slice(0, cantidad).map((e) => (
             <Link
               key={e.id}
-              href={e.cliente_id ? `/dashboard/clientes?cliente=${e.cliente_id}` : "/dashboard/clientes"}
+              href={e.cliente_id ? `/dashboard/clientes/${e.cliente_id}` : "/dashboard/clientes"}
               className="flex items-start gap-3 border-t border-line py-2.5 first:border-t-0 hover:bg-surface-2"
             >
               <span className="flex-none text-[18px]" aria-hidden="true">

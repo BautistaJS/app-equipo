@@ -144,7 +144,7 @@ export default function EscribirHoy() {
           return (
             <div key={p.clienteId} className="flex flex-wrap items-center gap-x-3 gap-y-2 border-t border-line py-2.5">
               <div className="min-w-[150px] flex-1">
-                <Link href={`/dashboard/clientes?cliente=${p.clienteId}`} className="block truncate text-[13px] font-semibold">
+                <Link href={`/dashboard/clientes/${p.clienteId}`} className="block truncate text-[13px] font-semibold">
                   {p.nombre}
                 </Link>
                 <div className="text-[12px] text-ink-faint">{motivo}</div>

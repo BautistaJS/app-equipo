@@ -4,9 +4,11 @@ import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import { leerCorteRevolution, esFalsa, situacion, ORIGEN_EQUIPO, ORIGEN_PROPIO, type RevolutionCuenta } from "@/lib/revolution";
-import { fmtDate } from "@/lib/utils";
+import { fmtDate, fmtDateTime } from "@/lib/utils";
 import { useToast } from "@/components/toast-provider";
 import EmptyState from "@/components/empty-state";
+
+export type EstadoRevolution = { ultima: string | null; cuentas: number | null; corte: string | null; error: string | null };
 
 const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
 const usd = (n: number) => "US$ " + n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -17,16 +19,36 @@ export default function Revolution({
   cuentas,
   nombres,
   recargar,
+  estado,
+  esAdmin,
 }: {
   userId: string;
   cuentas: RevolutionCuenta[];
   nombres: Map<string, string>;
   recargar: () => Promise<void>;
+  estado: EstadoRevolution | null;
+  esAdmin: boolean;
 }) {
   const supabase = createClient();
   const notify = useToast();
   const archivo = useRef<HTMLInputElement>(null);
   const [importando, setImportando] = useState(false);
+  const [actualizando, setActualizando] = useState(false);
+
+  // El servidor entra a Revolution solo (dos veces por día); esto lo fuerza ahora.
+  async function actualizar() {
+    setActualizando(true);
+    try {
+      const res = await fetch("/api/revolution/sync", { method: "POST" });
+      const json = await res.json().catch(() => ({}));
+      if (!res.ok) notify(json.error ?? "No se pudo actualizar.", "error");
+      else notify(`Listo: ${json.cuentas} cuentas del corte del ${json.corte ? fmtDate(json.corte) : "—"}.`);
+    } catch {
+      notify("No se pudo actualizar. Revisá tu conexión.", "error");
+    }
+    await recargar();
+    setActualizando(false);
+  }
 
   async function importar(file: File) {
     setImportando(true);
@@ -56,22 +78,46 @@ export default function Revolution({
     }
   }
 
+  const estadoAuto = (
+    <div className="mb-4 flex flex-wrap items-center justify-between gap-2 rounded-xl border border-line bg-surface px-[18px] py-3 text-[13px] shadow-[var(--shadow)]">
+      <div className="min-w-0">
+        <span className="font-semibold">Se actualiza solo, dos veces por día.</span>{" "}
+        <span className="text-ink-faint">
+          {estado?.ultima ? `Última vez: ${fmtDateTime(estado.ultima)}.` : "Todavía no corrió."}
+        </span>
+        {estado?.error && <div className="mt-1 text-[12px] text-danger">Falló la última actualización: {estado.error}</div>}
+      </div>
+      {esAdmin && (
+        <button type="button" onClick={actualizar} disabled={actualizando} className="btn-ghost text-[13px]">
+          {actualizando ? "Actualizando… (puede tardar un minuto)" : "Actualizar ahora"}
+        </button>
+      )}
+    </div>
+  );
+
   const importador = (
     <>
       <input ref={archivo} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => e.target.files?.[0] && importar(e.target.files[0])} />
-      <button type="button" onClick={() => archivo.current?.click()} disabled={importando} className="btn-primary text-[13px]">
-        <Upload size={14} strokeWidth={2.2} /> {importando ? "Importando…" : "Importar corte"}
+      <button type="button" onClick={() => archivo.current?.click()} disabled={importando} className="btn-ghost text-[13px]">
+        <Upload size={14} strokeWidth={2.2} /> {importando ? "Importando…" : "Subir CSV a mano"}
       </button>
     </>
   );
 
   if (cuentas.length === 0) {
     return (
-      <div className={CARD}>
-        <EmptyState variant="chart" title="Importá tu primer corte de Revolution" subtitle="En Revolution: Comisiones → “Descargar detalle CSV”. Subí ese archivo acá y listo.">
-          <div className="mt-2">{importador}</div>
-        </EmptyState>
-      </div>
+      <>
+        {estadoAuto}
+        <div className={CARD}>
+          <EmptyState
+            variant="chart"
+            title="Todavía no hay un corte de Revolution"
+            subtitle="Apretá “Actualizar ahora” (hace falta cargar el usuario y la contraseña de Revolution en Vercel), o subí a mano el CSV de Comisiones → Descargar detalle CSV."
+          >
+            <div className="mt-2">{importador}</div>
+          </EmptyState>
+        </div>
+      </>
     );
   }
 
@@ -95,6 +141,7 @@ export default function Revolution({
 
   return (
     <div className="flex flex-col gap-4">
+      {estadoAuto}
       <div className={CARD}>
         <div className="flex flex-wrap items-center justify-between gap-2">
           <div>

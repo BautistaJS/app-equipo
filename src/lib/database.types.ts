@@ -656,6 +656,11 @@ export type Database = {
         { client_uid: string; owner_id: string; nombre?: string | null; email?: string | null; whatsapp?: string | null },
         { nombre?: string | null; email?: string | null; whatsapp?: string | null }
       >;
+      revolution_sync_estado: TableDef<
+        { id: number; ultima: string | null; cuentas: number | null; corte: string | null; error: string | null },
+        Partial<{ id: number; ultima: string | null; cuentas: number | null; corte: string | null; error: string | null }>,
+        Partial<{ ultima: string | null; cuentas: number | null; corte: string | null; error: string | null }>
+      >;
       revolution_cuentas: TableDef<RevolutionCuenta, RevolutionCuenta, Partial<RevolutionCuenta>>;
       presupuestos: TableDef<Presupuesto, Presupuesto, Partial<Presupuesto>>;
       exness_eventos: TableDef<ExnessEvento, Partial<ExnessEvento>, Partial<ExnessEvento>>;
@@ -839,6 +844,14 @@ export type Database = {
         Returns: { owner_id: string; titulo: string; cuerpo: string }[];
       };
       exness_registrar_error: {
+        Args: { p_secret: string; p_error: string };
+        Returns: undefined;
+      };
+      revolution_guardar: {
+        Args: { p_secret: string; p_rows: unknown };
+        Returns: number;
+      };
+      revolution_registrar_error: {
         Args: { p_secret: string; p_error: string };
         Returns: undefined;
       };
