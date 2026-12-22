@@ -610,6 +610,7 @@ export type ExnessRankingFila = {
   nombre: string | null;
   reward_usd: number;
   lotes: number;
+  ultima_operacion: string | null;
 };
 
 export type Database = {
