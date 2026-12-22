@@ -54,6 +54,7 @@ import PrimerosPasos from "@/components/primeros-pasos";
 import { loadCache, saveCache } from "@/lib/local-cache";
 import PlanDeHoy from "@/components/plan-de-hoy";
 import EscribirHoy from "@/components/escribir-hoy";
+import ProyeccionMes from "@/components/proyeccion-mes";
 import AnillosHoy from "@/components/anillos-hoy";
 import RankingGeneral from "@/components/ranking-general";
 
@@ -681,6 +682,8 @@ export default function ResumenPage() {
           <PlanDeHoy />
 
           <EscribirHoy />
+
+          <ProyeccionMes />
 
           <div className="mb-2 mt-2 text-[12px] font-semibold uppercase tracking-wide text-ink-faint">Tu negocio</div>
           <KpiCarousel className="mb-5">

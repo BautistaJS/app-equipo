@@ -16,6 +16,7 @@ import { PageSkeleton } from "@/components/skeleton";
 const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
 const RANGOS = ["—", "US$ 0–10", "US$ 10–50", "US$ 50–250", "US$ 250–1.000", "US$ 1.000–5.000", "más de US$ 5.000"];
 const EMOJI: Record<string, string> = {
+  riesgo_falsa: "🚨",
   deposito_fallido: "💳",
   primer_deposito: "💰",
   primera_operacion: "🚀",

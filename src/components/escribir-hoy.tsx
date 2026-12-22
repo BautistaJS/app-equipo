@@ -14,6 +14,10 @@ const MAXIMO = 5;
 
 // Orden = prioridad. Los mensajes no mencionan saldos ni datos que el cliente no contó.
 const MOTIVOS: Record<string, { motivo: string; mensaje: (nombre: string) => string }> = {
+  riesgo_falsa: {
+    motivo: "Puede retirar antes de los 60 días",
+    mensaje: (n) => `¡Hola ${n}! ¿Cómo venís? Una consulta antes de que muevas fondos: si retirás en los primeros 60 días se pierden beneficios de tu cuenta. Avisame y lo vemos juntos 🙌`,
+  },
   deposito_fallido: {
     motivo: "Le falló un depósito",
     mensaje: (n) => `¡Hola ${n}! Vi que tuviste un problema al depositar. ¿Querés que te ayude a resolverlo?`,

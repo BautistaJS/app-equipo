@@ -865,6 +865,10 @@ export type Database = {
         Args: { p_secret: string; p_rows: unknown };
         Returns: number;
       };
+      exness_spread_mes: {
+        Args: { p_mes: string };
+        Returns: { total: number; clientes: number }[];
+      };
       exness_ranking_spread: {
         Args: { p_mes: string };
         Returns: ExnessRankingFila[];
