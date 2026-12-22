@@ -11,6 +11,7 @@ import SectionCover from "@/components/section-cover";
 import { PageSkeleton } from "@/components/skeleton";
 import Avisos from "./avisos";
 import Interesados from "./interesados";
+import Quemadas from "./quemadas";
 import Equipo from "./equipo";
 import Falta from "./falta";
 import Ranking from "./ranking";
@@ -19,7 +20,7 @@ import Vinculados from "./vinculados";
 
 const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
 
-type Tab = "avisos" | "interesados" | "ranking" | "falta" | "revolution" | "equipo" | "clientes";
+type Tab = "avisos" | "interesados" | "ranking" | "falta" | "quemadas" | "revolution" | "equipo" | "clientes";
 
 export default function SincronizacionPage() {
   const supabase = createClient();
@@ -73,7 +74,7 @@ export default function SincronizacionPage() {
   useEffect(() => {
     // Los avisos de Equipo abren directo esa pestaña (?tab=equipo).
     const t = new URLSearchParams(window.location.search).get("tab");
-    if (t === "equipo" || t === "revolution" || t === "ranking" || t === "falta" || t === "interesados" || t === "clientes") setTab(t);
+    if (t === "equipo" || t === "revolution" || t === "ranking" || t === "falta" || t === "quemadas" || t === "interesados" || t === "clientes") setTab(t);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -99,6 +100,7 @@ export default function SincronizacionPage() {
     ...(esAdmin ? ([["interesados", "Interesados"]] as [Tab, string][]) : []),
     ["ranking", "Ranking"],
     ["falta", "Falta calificar"],
+    ["quemadas", "Quemadas"],
     ["revolution", "Revolution"],
     ["equipo", "Equipo"],
     ["clientes", "Clientes"],
@@ -143,6 +145,7 @@ export default function SincronizacionPage() {
       {tab === "interesados" && userId && <Interesados userId={userId} />}
       {tab === "ranking" && <Ranking />}
       {tab === "falta" && <Falta cuentas={revolution} clientes={fichas} vivos={vivos} />}
+      {tab === "quemadas" && userId && <Quemadas userId={userId} />}
       {tab === "revolution" && userId && <Revolution userId={userId} cuentas={revolution} nombres={nombres} recargar={load} estado={estadoRevo} esAdmin={esAdmin} />}
       {tab === "equipo" && userId && <Equipo userId={userId} cuentas={revolution} miNombre={miNombre} vivos={vivos} />}
       {tab === "clientes" && <Vinculados cuentas={cuentas} />}

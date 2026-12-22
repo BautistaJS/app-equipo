@@ -865,6 +865,20 @@ export type Database = {
         Args: { p_secret: string; p_rows: unknown };
         Returns: number;
       };
+      exness_cuentas_saldo: {
+        Args: Record<string, never>;
+        Returns: {
+          cuenta: string;
+          neto: number;
+          primer_deposito: string | null;
+          rango_saldo: number;
+          rango_deposito: number | null;
+          ultima_operacion: string | null;
+          cliente_id: string | null;
+          nombre: string | null;
+          estado: string | null;
+        }[];
+      };
       exness_efectividad_primera_operacion: {
         Args: Record<string, never>;
         Returns: { cliente_id: string; nombre: string; avisado: string; confirmada: boolean }[];
