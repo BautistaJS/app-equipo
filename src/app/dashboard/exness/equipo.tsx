@@ -28,7 +28,7 @@ export function mensajeSinClientes(partner: string, dias: number, ultimo: string
 }
 
 /** Tu red: quién está cerca de calificar, quién no fondea hace más de 20 días y el mensaje listo para mandarle a cada partner. */
-export default function Equipo({ userId, cuentas, miNombre }: { userId: string; cuentas: RevolutionCuenta[]; miNombre: string }) {
+export default function Equipo({ userId, cuentas, miNombre, vivos }: { userId: string; cuentas: RevolutionCuenta[]; miNombre: string; vivos: Map<string, number> }) {
   const supabase = createClient();
   const notify = useToast();
   const [telefonos, setTelefonos] = useState<Record<string, string>>({});
@@ -51,7 +51,7 @@ export default function Equipo({ userId, cuentas, miNombre }: { userId: string; 
     g.cuentas.push(c);
     if (esFalsa(c)) g.falsas++;
     else if (situacion(c) === "pendiente") g.pendientes++;
-    const cerca = cercaDeCalificar(c);
+    const cerca = cercaDeCalificar(c, vivos.get(c.cuenta));
     if (cerca) g.cerca.push({ c, ...cerca });
     mapa.set(k, g);
   }
@@ -164,7 +164,7 @@ export default function Equipo({ userId, cuentas, miNombre }: { userId: string; 
           </div>
         )}
         <p className="mt-2 text-[12px] text-ink-faint">
-          Medido como en el panel de Exness (lo que gana el partner, 20% del spread): para calificar, 300 → US$15, 600 → US$25, 1.000 → US$35, 3.000 → US$45, según lo depositado neto.
+          Medido como en el panel de Exness (lo que gana el partner, 20% del spread): para calificar, de 100 a 599 → US$15, de 600 a 999 → US$25, desde 1.000 → US$35, según lo depositado neto.
         </p>
       </section>
 

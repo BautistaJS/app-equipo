@@ -14,6 +14,14 @@ export async function sincronizarExness(secret: string) {
     const { data, error } = await supabase.rpc("exness_sincronizar", { p_secret: secret, p_cuentas: cuentas, p_clientes: clientes });
     if (error) throw new Error(error.message);
     const enviados = await sendPush(supabase, secret, data ?? [], "/dashboard/exness");
+    // Lo que ganó cada cliente (acumulado): sirve para medir cuánto le falta a cada cuenta para calificar.
+    try {
+      const acumulado = clientes.filter((c) => c.uid).map((c) => ({ uid: c.uid, reward: c.reward }));
+      const { error: errAcum } = await supabase.rpc("exness_guardar_acumulado", { p_secret: secret, p_rows: acumulado });
+      if (errAcum) throw new Error(errAcum.message);
+    } catch (e) {
+      await supabase.rpc("exness_registrar_error", { p_secret: secret, p_error: `Acumulado de spread: ${(e as Error).message}` });
+    }
     // El spread va aparte: si falla no se pierden los avisos, pero queda a la vista del administrador.
     try {
       const recompensas = await leerRecompensas();

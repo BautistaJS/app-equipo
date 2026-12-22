@@ -78,6 +78,7 @@ type ClienteExness = {
   deposit_amount: number | null;
   client_balance: number | null;
   trade_fn: string | null;
+  reward_usd: string | null;
   last_week_failed_deposit_count: number | null;
 };
 
@@ -108,6 +109,7 @@ export async function leerExness() {
       saldo: c.client_balance,
       operacion: soloFecha(c.trade_fn),
       fallidos: c.last_week_failed_deposit_count,
+      reward: Number(c.reward_usd) || 0,
     })),
   };
 }

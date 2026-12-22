@@ -865,6 +865,14 @@ export type Database = {
         Args: { p_secret: string; p_rows: unknown };
         Returns: number;
       };
+      exness_guardar_acumulado: {
+        Args: { p_secret: string; p_rows: unknown };
+        Returns: number;
+      };
+      exness_acumulado_cuentas: {
+        Args: Record<string, never>;
+        Returns: { cuenta: string; reward_usd: number }[];
+      };
       exness_spread_mes: {
         Args: { p_mes: string };
         Returns: { total: number; clientes: number }[];

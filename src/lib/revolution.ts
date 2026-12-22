@@ -135,12 +135,11 @@ export function leerCorteRevolution(
 
 // Reglas del equipo (las mismas que usa el aviso en la base de datos).
 // Medido como en el panel de Exness: lo que gana el partner (20% del spread acumulado) contra la meta
-// que depende de lo depositado neto: 300 → US$15, 600 → US$25, 1.000 → US$35, 3.000 → US$45.
+// que depende de lo depositado neto: de 100 a 599 → US$15, de 600 a 999 → US$25, desde 1.000 → US$35.
 export const TRAMOS_META: [number, number][] = [
-  [3000, 45],
   [1000, 35],
   [600, 25],
-  [300, 15],
+  [100, 15],
 ];
 export const FRACCION_CERCA = 0.4;
 export const NETO_MINIMO = 100;
@@ -148,20 +147,22 @@ export const DIAS_SIN_CLIENTES = 20;
 
 const diasEntre = (desde: string, hasta: Date) => Math.floor((hasta.getTime() - new Date(desde + "T00:00:00").getTime()) / 86_400_000);
 
-/** Meta de spread para calificar según el neto depositado (null si todavía no llega a US$300). */
+/** Meta de spread para calificar según el neto depositado (null si todavía no llega a US$100). */
 export const metaSpread = (neto: number | null) => TRAMOS_META.find(([min]) => (neto ?? 0) >= min)?.[1] ?? null;
 
-/** Lo que lleva ganado el partner con esta cuenta: 20% del spread acumulado. */
-export const progresoSpread = (c: Pick<RevolutionCuenta, "spread_acumulado">) => Math.round(c.spread_acumulado * 20) / 100;
+/** Lo que lleva ganado el partner con esta cuenta. Sale de Exness (se actualiza cada hora); si Exness no la tiene,
+ * del corte de Revolution (20% del spread acumulado). */
+export const progresoSpread = (c: Pick<RevolutionCuenta, "spread_acumulado">, vivo?: number | null) =>
+  vivo != null ? Math.round(vivo * 100) / 100 : Math.round(c.spread_acumulado * 20) / 100;
 
 const candidata = (c: RevolutionCuenta) =>
   /^verdadera/i.test(c.usuario_unico ?? "") && /^pendiente/i.test(c.estado ?? "") && (c.neto_acumulado ?? 0) >= NETO_MINIMO;
 
 /** Cuenta única, pendiente, con el 40% o más de la meta de spread cumplido. */
-export function cercaDeCalificar(c: RevolutionCuenta): { progreso: number; meta: number } | null {
+export function cercaDeCalificar(c: RevolutionCuenta, vivo?: number | null): { progreso: number; meta: number } | null {
   const meta = metaSpread(c.neto_acumulado);
   if (!candidata(c) || meta === null) return null;
-  const progreso = progresoSpread(c);
+  const progreso = progresoSpread(c, vivo);
   return progreso >= meta * FRACCION_CERCA && progreso < meta ? { progreso, meta } : null;
 }
 
@@ -172,4 +173,17 @@ export function sinTraerClientes(cuentasDelPartner: RevolutionCuenta[], hoy = ne
   const ultimo = fechas.reduce((a, b) => (a > b ? a : b));
   const dias = diasEntre(ultimo, hoy);
   return dias > DIAS_SIN_CLIENTES ? { dias, ultimo } : null;
+}
+
+/** Cuentas únicas y pendientes con al menos US$100 de neto, con cuánto llevan de la meta de spread. */
+export function faltaCalificar(cuentas: RevolutionCuenta[], vivos?: Map<string, number>) {
+  const filas: { c: RevolutionCuenta; progreso: number; meta: number; fraccion: number }[] = [];
+  for (const c of cuentas) {
+    if (!candidata(c)) continue;
+    const meta = metaSpread(c.neto_acumulado);
+    if (meta === null) continue;
+    const progreso = progresoSpread(c, vivos?.get(c.cuenta));
+    filas.push({ c, progreso, meta, fraccion: progreso / meta });
+  }
+  return filas.sort((a, b) => b.fraccion - a.fraccion);
 }
