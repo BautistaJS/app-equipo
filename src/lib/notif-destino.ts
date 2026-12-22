@@ -12,7 +12,7 @@ export function destinoNotificacion(n: Pick<Notificacion, "tipo" | "cliente_id">
     case "exness":
       return n.cliente_id
         ? { href: `/dashboard/clientes/${n.cliente_id}`, etiqueta: "Ver el cliente" }
-        : { href: /cerca de calificar|sin fondear/i.test(n.titulo ?? "") ? "/dashboard/exness?tab=equipo" : "/dashboard/exness", etiqueta: "Ver sincronización" };
+        : { href: /cerca de calificar|sin traer clientes|sin fondear/i.test(n.titulo ?? "") ? "/dashboard/exness?tab=equipo" : "/dashboard/exness", etiqueta: "Ver sincronización" };
     case "celebracion":
     case "aplauso":
       return { href: "/dashboard/equipo", etiqueta: "Ver en Equipo" };

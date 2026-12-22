@@ -3,7 +3,8 @@
 import { useEffect, useState } from "react";
 import { Copy, MessageCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { DIAS_SIN_FONDEAR, ORIGEN_EQUIPO, cercaDeCalificar, diasSinFondear, esFalsa, situacion, type RevolutionCuenta } from "@/lib/revolution";
+import { DIAS_SIN_CLIENTES, ORIGEN_EQUIPO, cercaDeCalificar, esFalsa, situacion, sinTraerClientes, type RevolutionCuenta } from "@/lib/revolution";
+import { fmtDate } from "@/lib/utils";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { useToast } from "@/components/toast-provider";
 import EmptyState from "@/components/empty-state";
@@ -14,8 +15,7 @@ const entero = (n: number) => "US$" + n.toLocaleString("es-AR", { maximumFractio
 const primerNombre = (n: string) => n.trim().split(/\s+/)[0];
 
 type Cerca = { c: RevolutionCuenta; progreso: number; meta: number };
-type Sin = { c: RevolutionCuenta; dias: number };
-type Grupo = { partner: string; cuentas: RevolutionCuenta[]; falsas: number; pendientes: number; cerca: Cerca[]; sin: Sin[] };
+type Grupo = { partner: string; cuentas: RevolutionCuenta[]; falsas: number; pendientes: number; cerca: Cerca[] };
 
 export function mensajeCerca(partner: string, filas: Cerca[]) {
   const lineas = filas.map(({ c, progreso, meta }) => `• Cuenta ${c.cuenta}: lleva ${money(progreso)} de US$${meta}, le faltan ${money(meta - progreso)}`);
@@ -23,10 +23,8 @@ export function mensajeCerca(partner: string, filas: Cerca[]) {
   return `Hola ${primerNombre(partner)}! 👋 Tenés ${uno ? "un cliente muy cerca" : `${filas.length} clientes muy cerca`} de calificar:\n${lineas.join("\n")}\nCon un par de operaciones más ya ${uno ? "califica" : "califican"}. ¿${uno ? "Le" : "Les"} escribís? 💪`;
 }
 
-export function mensajeSinFondear(partner: string, filas: Sin[]) {
-  const lineas = filas.map(({ c, dias }) => `• Cuenta ${c.cuenta}: hace ${dias} días que no fondea (neto ${entero(c.neto_acumulado ?? 0)})`);
-  const uno = filas.length === 1;
-  return `Hola ${primerNombre(partner)}! 👋 Tenés ${uno ? "un cliente que no fondea" : `${filas.length} clientes que no fondean`} hace más de ${DIAS_SIN_FONDEAR} días:\n${lineas.join("\n")}\nUn mensaje tuyo puede ayudar a que ${uno ? "vuelva" : "vuelvan"} a fondear y ${uno ? "califique" : "califiquen"}. ¿${uno ? "Le" : "Les"} escribís? 💪`;
+export function mensajeSinClientes(partner: string, dias: number, ultimo: string) {
+  return `Hola ${primerNombre(partner)}! 👋 Hace ${dias} días que no sumás un cliente nuevo (el último fue el ${fmtDate(ultimo)}).\n¿Cómo venís? Si querés armamos algo juntos para volver a sumar. 💪`;
 }
 
 /** Tu red: quién está cerca de calificar, quién no fondea hace más de 20 días y el mensaje listo para mandarle a cada partner. */
@@ -49,19 +47,21 @@ export default function Equipo({ userId, cuentas, miNombre }: { userId: string; 
   const mapa = new Map<string, Grupo>();
   for (const c of cuentas.filter((x) => x.origen !== "Bono personal")) {
     const k = c.origen === ORIGEN_EQUIPO ? (c.partner_origen ?? "Sin partner") : miNombre;
-    const g = mapa.get(k) ?? { partner: k, cuentas: [], falsas: 0, pendientes: 0, cerca: [], sin: [] };
+    const g = mapa.get(k) ?? { partner: k, cuentas: [], falsas: 0, pendientes: 0, cerca: [] };
     g.cuentas.push(c);
     if (esFalsa(c)) g.falsas++;
     else if (situacion(c) === "pendiente") g.pendientes++;
     const cerca = cercaDeCalificar(c);
     if (cerca) g.cerca.push({ c, ...cerca });
-    const d = diasSinFondear(c);
-    if (d !== null) g.sin.push({ c, dias: d });
     mapa.set(k, g);
   }
   const grupos = Array.from(mapa.values()).sort((a, b) => b.cuentas.length - a.cuentas.length);
   const conCerca = grupos.filter((g) => g.cerca.length).map((g) => ({ ...g, cerca: [...g.cerca].sort((a, b) => b.progreso / b.meta - a.progreso / a.meta) })).sort((a, b) => b.cerca.length - a.cerca.length);
-  const conSin = grupos.filter((g) => g.sin.length).map((g) => ({ ...g, sin: [...g.sin].sort((a, b) => b.dias - a.dias) })).sort((a, b) => b.sin.length - a.sin.length);
+  // Partners que llevan más de 20 días sin traer un cliente nuevo.
+  const sinClientes = grupos
+    .map((g) => ({ g, s: sinTraerClientes(g.cuentas) }))
+    .filter((x): x is { g: Grupo; s: { dias: number; ultimo: string } } => x.s !== null)
+    .sort((a, b) => b.s.dias - a.s.dias);
 
   if (grupos.length === 0) {
     return (
@@ -113,7 +113,7 @@ export default function Equipo({ userId, cuentas, miNombre }: { userId: string; 
   };
 
   const totCerca = conCerca.reduce((a, g) => a + g.cerca.length, 0);
-  const totSin = conSin.reduce((a, g) => a + g.sin.length, 0);
+  const totSin = sinClientes.length;
 
   return (
     <div className="flex flex-col gap-4">
@@ -121,7 +121,7 @@ export default function Equipo({ userId, cuentas, miNombre }: { userId: string; 
         {[
           [grupos.length, "partners"],
           [totCerca, "cerca de calificar"],
-          [totSin, `sin fondear +${DIAS_SIN_FONDEAR} días`],
+          [totSin, `sin traer clientes +${DIAS_SIN_CLIENTES} días`],
         ].map(([n, l]) => (
           <div key={l as string} className="rounded-xl border border-line bg-surface px-2 py-3 shadow-[var(--shadow)]">
             <div className="num text-[22px] font-bold">{n}</div>
@@ -169,25 +169,23 @@ export default function Equipo({ userId, cuentas, miNombre }: { userId: string; 
       </section>
 
       <section>
-        <h3 className="mb-2 text-[15px] font-semibold">Sin fondear hace más de {DIAS_SIN_FONDEAR} días</h3>
-        {conSin.length === 0 ? (
-          <div className={`${CARD} text-[13px] text-ink-faint`}>Nadie lleva tanto sin fondear.</div>
+        <h3 className="mb-2 text-[15px] font-semibold">Partners sin traer clientes hace más de {DIAS_SIN_CLIENTES} días</h3>
+        {sinClientes.length === 0 ? (
+          <div className={`${CARD} text-[13px] text-ink-faint`}>Todos sumaron clientes en los últimos {DIAS_SIN_CLIENTES} días.</div>
         ) : (
           <div className="flex flex-col gap-3">
-            {conSin.map((g) => (
+            {sinClientes.map(({ g, s }) => (
               <div key={g.partner} className={CARD}>
-                <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                <div className="flex flex-wrap items-center justify-between gap-2">
                   <span className="text-[15px] font-semibold">{g.partner}</span>
-                  {acciones(g.partner, mensajeSinFondear(g.partner, g.sin))}
+                  {acciones(g.partner, mensajeSinClientes(g.partner, s.dias, s.ultimo))}
                 </div>
-                {g.sin.map(({ c, dias }) => (
-                  <div key={c.cuenta} className="flex flex-wrap items-baseline justify-between gap-x-3 border-t border-line py-1.5 text-[13px] first:border-t-0">
-                    <span className="text-ink-soft">
-                      Cuenta <span className="num font-semibold text-ink">{c.cuenta}</span> · {entero(c.neto_acumulado ?? 0)}
-                    </span>
-                    <span className="text-ink-soft">hace {dias} días sin fondear</span>
-                  </div>
-                ))}
+                <div className="mt-1.5 flex flex-wrap items-baseline justify-between gap-x-3 text-[13px]">
+                  <span className="text-ink-soft">
+                    Último cliente: {fmtDate(s.ultimo)} · {g.cuentas.length} cuentas en total
+                  </span>
+                  <span className="num font-semibold text-warn">hace {s.dias} días</span>
+                </div>
               </div>
             ))}
           </div>

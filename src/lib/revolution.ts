@@ -144,7 +144,7 @@ export const TRAMOS_META: [number, number][] = [
 ];
 export const FRACCION_CERCA = 0.4;
 export const NETO_MINIMO = 100;
-export const DIAS_SIN_FONDEAR = 20;
+export const DIAS_SIN_CLIENTES = 20;
 
 const diasEntre = (desde: string, hasta: Date) => Math.floor((hasta.getTime() - new Date(desde + "T00:00:00").getTime()) / 86_400_000);
 
@@ -165,13 +165,11 @@ export function cercaDeCalificar(c: RevolutionCuenta): { progreso: number; meta:
   return progreso >= meta * FRACCION_CERCA && progreso < meta ? { progreso, meta } : null;
 }
 
-/** Días desde el último fondeo, si la cuenta lleva más de DIAS_SIN_FONDEAR sin fondear y está lejos de calificar. */
-export function diasSinFondear(c: RevolutionCuenta, hoy = new Date()): number | null {
-  if (!candidata(c) || cercaDeCalificar(c)) return null;
-  const meta = metaSpread(c.neto_acumulado);
-  if (meta !== null && progresoSpread(c) >= meta) return null;
-  const desde = c.ultimo_fondeo ?? c.primer_deposito;
-  if (!desde) return null;
-  const d = diasEntre(desde, hoy);
-  return d > DIAS_SIN_FONDEAR ? d : null;
+/** Cuántos días lleva un partner sin traer un cliente nuevo (primer depósito más reciente de sus cuentas, sin contar las falsas). */
+export function sinTraerClientes(cuentasDelPartner: RevolutionCuenta[], hoy = new Date()): { dias: number; ultimo: string } | null {
+  const fechas = cuentasDelPartner.filter((c) => !esFalsa(c) && c.primer_deposito).map((c) => c.primer_deposito as string);
+  if (fechas.length === 0) return null;
+  const ultimo = fechas.reduce((a, b) => (a > b ? a : b));
+  const dias = diasEntre(ultimo, hoy);
+  return dias > DIAS_SIN_CLIENTES ? { dias, ultimo } : null;
 }
