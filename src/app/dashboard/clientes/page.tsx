@@ -38,6 +38,9 @@ const CLIENTES_CACHE_KEY = "clientes_list_v1";
 type ClientesStats = { total: number; nuevos: number; calificados: number; comisionMes: number };
 type ClientesCache = { clientes: Cliente[]; totalCount: number; stats: ClientesStats; fechas: (string | null)[] };
 
+// Rangos de saldo que informa Exness.
+const RANGOS_SALDO = ["", "US$0–10", "US$10–50", "US$50–250", "US$250–1.000", "US$1.000–5.000", "más de US$5.000"];
+
 const PAGE_SIZE = 50;
 
 export default function ClientesPage() {
@@ -49,7 +52,9 @@ export default function ClientesPage() {
   );
   const [clientes, setClientes] = useState<Cliente[]>(() => cacheInicial?.clientes ?? []);
   // Lo que dice el último corte de Revolution de cada cuenta de la página (si la marcó como falsa).
-  const [revo, setRevo] = useState<Record<string, { falsa: boolean }>>({});
+  const [revo, setRevo] = useState<Record<string, { falsa: boolean; neto: number | null }>>({});
+  // Saldo de cada cliente según Exness: solo informa en qué rango está (1 = US$0–10 … 6 = más de US$5.000).
+  const [saldos, setSaldos] = useState<Record<string, number>>({});
   const [totalCount, setTotalCount] = useState(() => cacheInicial?.totalCount ?? 0);
   const [loading, setLoading] = useState(() => !cacheInicial);
   const [userId, setUserId] = useState<string | null>(null);
@@ -143,10 +148,10 @@ export default function ClientesPage() {
     if (cuentasPagina.length > 0) {
       supabase
         .from("revolution_cuentas")
-        .select("cuenta, usuario_unico")
+        .select("cuenta, usuario_unico, neto_acumulado")
         .in("cuenta", cuentasPagina)
         .then(({ data: rv }) =>
-          setRevo(Object.fromEntries((rv ?? []).map((r) => [r.cuenta, { falsa: /^falsa/i.test(r.usuario_unico ?? "") }]))),
+          setRevo(Object.fromEntries((rv ?? []).map((r) => [r.cuenta, { falsa: /^falsa/i.test(r.usuario_unico ?? ""), neto: r.neto_acumulado == null ? null : Number(r.neto_acumulado) }]))),
         );
     }
     setTotalCount(count ?? 0);
@@ -192,6 +197,11 @@ export default function ClientesPage() {
         const { data } = await supabase.from("profiles").select("nombre").eq("id", user.id).maybeSingle();
         setMeNombre(data?.nombre ?? null);
       }
+    });
+    supabase.rpc("exness_mis_cuentas").then(({ data }) => {
+      const m: Record<string, number> = {};
+      for (const f of data ?? []) if (f.rango_saldo && !m[f.cliente_id]) m[f.cliente_id] = f.rango_saldo;
+      setSaldos(m);
     });
     loadFechas();
     loadStats();
@@ -815,6 +825,13 @@ export default function ClientesPage() {
                         <span className="ml-2 rounded-full bg-danger-soft px-2 py-0.5 text-[10px] font-bold uppercase text-danger" title="Revolution la marcó como falsa o no única: no se paga">
                           Falsa
                         </span>
+                      )}
+                      {(saldos[c.id] || revo[c.cuenta?.trim() ?? ""]?.neto != null) && (
+                        <div className="mt-0.5 text-[11px] font-normal text-ink-faint">
+                          {saldos[c.id] ? `Saldo ${RANGOS_SALDO[saldos[c.id]]}` : ""}
+                          {saldos[c.id] && revo[c.cuenta?.trim() ?? ""]?.neto != null ? " · " : ""}
+                          {revo[c.cuenta?.trim() ?? ""]?.neto != null ? `neto US$${Math.round(revo[c.cuenta!.trim()].neto!).toLocaleString("es-AR")}` : ""}
+                        </div>
                       )}
                     </Td>
                     <Td>{c.telefono || "—"}</Td>

@@ -128,6 +128,7 @@ export default function ClientePage() {
   const ultimaOp = cuentas.map((c) => c.ultima_operacion).filter(Boolean).sort().at(-1) ?? cliente.exness_ultima_operacion;
   const dias = diasDesde(ultimaOp ?? null);
   const base = cuentas[0];
+  const neto = revo.length > 0 ? Math.max(...revo.map((r) => Number(r.neto_acumulado ?? 0))) : null;
   const contactoHace = ultimoContacto ? diasDesde(ultimoContacto.slice(0, 10)) : null;
 
   return (
@@ -194,9 +195,14 @@ export default function ClientePage() {
               <p className="mb-2 text-[13px]">
                 {dias === null ? "Sin operaciones registradas." : dias === 0 ? "Operó hoy." : `Última operación hace ${dias} día${dias === 1 ? "" : "s"}.`}
               </p>
-              <p className="mb-2 text-[12px] text-ink-soft">
-                Depósitos: {RANGOS[base.rango_deposito ?? 0]} · Saldo: {RANGOS[base.rango_saldo ?? 0]}
+              <p className="mb-1 text-[12px] text-ink-soft">
+                Saldo: <b>{RANGOS[base.rango_saldo ?? 0]}</b> · Depósitos: {RANGOS[base.rango_deposito ?? 0]}
               </p>
+              {neto !== null && (
+                <p className="mb-2 text-[12px] text-ink-soft">
+                  Neto depositado (Revolution): <b className="num">{usd(neto)}</b>
+                </p>
+              )}
               {cuentas.map((c) => (
                 <div key={c.cuenta} className="flex flex-wrap items-center gap-x-3 border-t border-line py-1.5 text-[12px]">
                   <span className="num font-semibold">{c.cuenta}</span>
