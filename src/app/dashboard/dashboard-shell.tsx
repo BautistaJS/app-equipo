@@ -58,7 +58,7 @@ const NAV = [
   { href: "/dashboard", label: "Resumen", Icon: LayoutDashboard, destacado: true },
   { href: "/dashboard/clientes", label: "Clientes", Icon: Users, destacado: true },
   { href: "/dashboard/finanzas", label: "Finanzas", Icon: Wallet, destacado: true },
-  { href: "/dashboard/exness", label: "Exness", Icon: RefreshCw, destacado: false },
+  { href: "/dashboard/exness", label: "Sincronización", Icon: RefreshCw, destacado: false },
   { href: "/dashboard/equipo", label: "Equipo", Icon: UsersRound, destacado: true },
   { href: "/dashboard/rendimiento", label: "Rendimiento anual", Icon: TrendingUp, destacado: false },
   { href: "/dashboard/perfil", label: "Perfil", Icon: UserCircle, destacado: false },

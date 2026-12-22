@@ -1,0 +1,174 @@
+"use client";
+
+import { useRef, useState } from "react";
+import { Upload } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { leerCorteRevolution, esFalsa, situacion, ORIGEN_EQUIPO, ORIGEN_PROPIO, type RevolutionCuenta } from "@/lib/revolution";
+import { fmtDate } from "@/lib/utils";
+import { useToast } from "@/components/toast-provider";
+import EmptyState from "@/components/empty-state";
+
+const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
+const usd = (n: number) => "US$ " + n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+
+/** Corte de Revolution: cuánto vas a ganar, qué cuentas salieron falsas y cómo viene tu red. */
+export default function Revolution({
+  userId,
+  cuentas,
+  nombres,
+  recargar,
+}: {
+  userId: string;
+  cuentas: RevolutionCuenta[];
+  nombres: Map<string, string>;
+  recargar: () => Promise<void>;
+}) {
+  const supabase = createClient();
+  const notify = useToast();
+  const archivo = useRef<HTMLInputElement>(null);
+  const [importando, setImportando] = useState(false);
+
+  async function importar(file: File) {
+    setImportando(true);
+    try {
+      const r = leerCorteRevolution(await file.text(), file.name, userId);
+      if ("error" in r) {
+        notify(r.error, "error");
+        return;
+      }
+      for (let i = 0; i < r.cuentas.length; i += 300) {
+        const { error } = await supabase.from("revolution_cuentas").upsert(r.cuentas.slice(i, i + 300), { onConflict: "owner_id,cuenta" });
+        if (error) throw new Error(error.message);
+      }
+      // Lo que no viene en este corte se borra: cada importación reemplaza a la anterior.
+      const viejas = cuentas.filter((c) => !r.cuentas.some((n) => n.cuenta === c.cuenta)).map((c) => c.cuenta);
+      for (let i = 0; i < viejas.length; i += 100) {
+        await supabase.from("revolution_cuentas").delete().eq("owner_id", userId).in("cuenta", viejas.slice(i, i + 100));
+      }
+      const propias = r.cuentas.filter((c) => c.origen === ORIGEN_PROPIO);
+      notify(`Corte importado: ${r.cuentas.length} cuentas (${propias.length} tuyas, ${propias.filter(esFalsa).length} falsas).`);
+      await recargar();
+    } catch (e) {
+      notify(/revolution_cuentas/.test((e as Error).message) ? "Falta correr la migración 073 en Supabase." : "No se pudo importar el archivo.", "error");
+    } finally {
+      setImportando(false);
+      if (archivo.current) archivo.current.value = "";
+    }
+  }
+
+  const importador = (
+    <>
+      <input ref={archivo} type="file" accept=".csv,text/csv" className="hidden" onChange={(e) => e.target.files?.[0] && importar(e.target.files[0])} />
+      <button type="button" onClick={() => archivo.current?.click()} disabled={importando} className="btn-primary text-[13px]">
+        <Upload size={14} strokeWidth={2.2} /> {importando ? "Importando…" : "Importar corte"}
+      </button>
+    </>
+  );
+
+  if (cuentas.length === 0) {
+    return (
+      <div className={CARD}>
+        <EmptyState variant="chart" title="Importá tu primer corte de Revolution" subtitle="En Revolution: Comisiones → “Descargar detalle CSV”. Subí ese archivo acá y listo.">
+          <div className="mt-2">{importador}</div>
+        </EmptyState>
+      </div>
+    );
+  }
+
+  const propias = cuentas.filter((c) => c.origen === ORIGEN_PROPIO);
+  const equipo = cuentas.filter((c) => c.origen === ORIGEN_EQUIPO);
+  const falsas = propias.filter(esFalsa);
+  const cuenta = (s: ReturnType<typeof situacion>) => propias.filter((c) => situacion(c) === s).length;
+  const spread = propias.reduce((a, c) => a + c.spread_mes, 0);
+  const tuyo = propias.reduce((a, c) => a + c.spread_20, 0);
+  const falsasMias = falsas.filter((c) => nombres.has(c.cuenta));
+
+  const porPartner = new Map<string, { cuentas: number; falsas: number; spread: number }>();
+  for (const c of equipo) {
+    const k = c.partner_origen ?? "Sin partner";
+    const p = porPartner.get(k) ?? { cuentas: 0, falsas: 0, spread: 0 };
+    p.cuentas++;
+    if (esFalsa(c)) p.falsas++;
+    p.spread += c.spread_mes;
+    porPartner.set(k, p);
+  }
+  const partners = Array.from(porPartner, ([nombre, v]) => ({ nombre, ...v })).sort((a, b) => b.cuentas - a.cuentas);
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className={CARD}>
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div>
+            <h3 className="text-[15px] font-semibold">Lo que vas a ganar este mes</h3>
+            <p className="text-[12px] text-ink-faint">Corte del {cuentas[0]?.corte ? fmtDate(cuentas[0].corte) : "—"} · sale del CSV de Revolution</p>
+          </div>
+          {importador}
+        </div>
+        <div className="mt-3 rounded-lg border border-line bg-surface-2 px-4 py-3">
+          <div className="text-[12px] text-ink-faint">Tu 20% del spread</div>
+          <div className="num text-[26px] font-bold text-accent">{usd(tuyo)}</div>
+          <div className="text-[12px] text-ink-faint">sobre {usd(spread)} que generaron tus clientes</div>
+        </div>
+        <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
+          {[
+            [propias.length, "Cuentas tuyas", ""],
+            [cuenta("pendiente"), "Pendientes de calificar", ""],
+            [cuenta("cpa"), "Con CPA reportado", ""],
+            [falsas.length, "Falsas (no se pagan)", falsas.length ? "text-danger" : ""],
+          ].map(([n, l, color]) => (
+            <div key={l as string} className="rounded-lg border border-line px-3 py-2.5">
+              <div className={`num text-[20px] font-bold ${color}`}>{n}</div>
+              <div className="text-[11px] text-ink-faint">{l}</div>
+            </div>
+          ))}
+        </div>
+      </div>
+
+      <div className={CARD}>
+        <h3 className="text-[15px] font-semibold">Cuentas falsas o no únicas</h3>
+        <p className="mb-2 text-[12px] text-ink-faint">
+          Revolution no las paga (por ejemplo, ya tenían cuenta en Exness o retiraron antes de tiempo).
+          {falsasMias.length > 0 ? ` ${falsasMias.length} son de clientes que tenés cargados.` : ""}
+        </p>
+        {falsas.length === 0 ? (
+          <p className="text-[13px] font-semibold text-success">Ninguna cuenta tuya salió falsa ✓</p>
+        ) : (
+          <div className="max-h-[50vh] overflow-y-auto">
+            {[...falsas].sort((a, b) => Number(nombres.has(b.cuenta)) - Number(nombres.has(a.cuenta))).map((c) => (
+              <div key={c.cuenta} className="flex flex-wrap items-center gap-x-3 border-t border-line py-2 text-[13px] first:border-t-0">
+                <span className="num font-semibold">{c.cuenta}</span>
+                <span className="min-w-0 flex-1 truncate text-ink-soft">{nombres.get(c.cuenta) ?? "Sin cargar en Clientes"}</span>
+                <span className="text-[12px] text-ink-faint">{c.primer_deposito ? fmtDate(c.primer_deposito) : ""}</span>
+              </div>
+            ))}
+          </div>
+        )}
+      </div>
+
+      {partners.length > 0 && (
+        <details className={`group ${CARD}`}>
+          <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-semibold">
+            <span className="flex-1">Tu equipo ({partners.length} partners)</span>
+            <span className="text-[12px] text-accent group-open:hidden">Ver</span>
+            <span className="hidden text-[12px] text-accent group-open:inline">Ocultar</span>
+          </summary>
+          <p className="mb-2 mt-2 text-[12px] text-ink-faint">Cuentas de otros partners de tu red (solo seguimiento: no suman a tu comisión directa).</p>
+          <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 gap-y-1.5 text-[13px]">
+            <span className="text-[11px] text-ink-faint">Partner</span>
+            <span className="text-right text-[11px] text-ink-faint">Cuentas</span>
+            <span className="text-right text-[11px] text-ink-faint">Falsas</span>
+            <span className="text-right text-[11px] text-ink-faint">Spread del mes</span>
+            {partners.map((p) => (
+              <div key={p.nombre} className="contents">
+                <span className="truncate font-semibold">{p.nombre}</span>
+                <span className="num text-right">{p.cuentas}</span>
+                <span className={`num text-right ${p.falsas ? "text-danger" : "text-ink-faint"}`}>{p.falsas}</span>
+                <span className="num text-right text-ink-soft">{usd(p.spread)}</span>
+              </div>
+            ))}
+          </div>
+        </details>
+      )}
+    </div>
+  );
+}

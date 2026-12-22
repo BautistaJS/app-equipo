@@ -1,3 +1,5 @@
+import type { RevolutionCuenta } from "@/lib/revolution";
+
 export type Profile = {
   id: string;
   nombre: string;
@@ -590,6 +592,18 @@ export type Presupuesto = {
   monto: number;
 };
 
+export type ExnessInteresado = {
+  client_uid: string;
+  registro: string | null;
+  cuentas: string | null;
+  cuenta: string | null;
+  ftd: boolean;
+  ftt: boolean;
+  nombre: string | null;
+  email: string | null;
+  whatsapp: string | null;
+};
+
 export type Database = {
   public: {
     Tables: {
@@ -629,6 +643,12 @@ export type Database = {
         Partial<RetiroAhorro>
       >;
       cliente_contactos: TableDef<ClienteContacto, Partial<ClienteContacto> & { owner_id: string; cliente_id: string }, Partial<ClienteContacto>>;
+      exness_interesados: TableDef<
+        { client_uid: string; owner_id: string; nombre: string | null; email: string | null; whatsapp: string | null; updated_at: string },
+        { client_uid: string; owner_id: string; nombre?: string | null; email?: string | null; whatsapp?: string | null },
+        { nombre?: string | null; email?: string | null; whatsapp?: string | null }
+      >;
+      revolution_cuentas: TableDef<RevolutionCuenta, RevolutionCuenta, Partial<RevolutionCuenta>>;
       presupuestos: TableDef<Presupuesto, Presupuesto, Partial<Presupuesto>>;
       exness_eventos: TableDef<ExnessEvento, Partial<ExnessEvento>, Partial<ExnessEvento>>;
       exness_sync_estado: TableDef<ExnessSyncEstado, Partial<ExnessSyncEstado>, Partial<ExnessSyncEstado>>;
@@ -813,6 +833,10 @@ export type Database = {
       exness_registrar_error: {
         Args: { p_secret: string; p_error: string };
         Returns: undefined;
+      };
+      exness_interesados: {
+        Args: Record<string, never>;
+        Returns: ExnessInteresado[];
       };
       exness_personas_nuevas: {
         Args: Record<string, never>;
