@@ -661,6 +661,11 @@ export type Database = {
         Partial<{ id: number; ultima: string | null; cuentas: number | null; corte: string | null; error: string | null }>,
         Partial<{ ultima: string | null; cuentas: number | null; corte: string | null; error: string | null }>
       >;
+      partner_contactos: TableDef<
+        { owner_id: string; partner: string; whatsapp: string | null },
+        { owner_id: string; partner: string; whatsapp?: string | null },
+        { whatsapp?: string | null }
+      >;
       revolution_cuentas: TableDef<RevolutionCuenta, RevolutionCuenta, Partial<RevolutionCuenta>>;
       presupuestos: TableDef<Presupuesto, Presupuesto, Partial<Presupuesto>>;
       exness_eventos: TableDef<ExnessEvento, Partial<ExnessEvento>, Partial<ExnessEvento>>;
@@ -849,7 +854,7 @@ export type Database = {
       };
       revolution_guardar: {
         Args: { p_secret: string; p_rows: unknown };
-        Returns: number;
+        Returns: { owner_id: string; titulo: string; cuerpo: string }[];
       };
       revolution_registrar_error: {
         Args: { p_secret: string; p_error: string };

@@ -3,7 +3,7 @@
 import { useRef, useState } from "react";
 import { Upload } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { leerCorteRevolution, esFalsa, situacion, ORIGEN_EQUIPO, ORIGEN_PROPIO, type RevolutionCuenta } from "@/lib/revolution";
+import { leerCorteRevolution, esFalsa, situacion, ORIGEN_PROPIO, type RevolutionCuenta } from "@/lib/revolution";
 import { fmtDate, fmtDateTime } from "@/lib/utils";
 import { useToast } from "@/components/toast-provider";
 import EmptyState from "@/components/empty-state";
@@ -122,22 +122,12 @@ export default function Revolution({
   }
 
   const propias = cuentas.filter((c) => c.origen === ORIGEN_PROPIO);
-  const equipo = cuentas.filter((c) => c.origen === ORIGEN_EQUIPO);
   const falsas = propias.filter(esFalsa);
   const cuenta = (s: ReturnType<typeof situacion>) => propias.filter((c) => situacion(c) === s).length;
   const cpaMes = propias.reduce((a, c) => a + c.comision_mes, 0);
+  const spread = propias.reduce((a, c) => a + c.spread_mes, 0);
+  const tuyo = propias.reduce((a, c) => a + c.spread_20, 0);
   const falsasMias = falsas.filter((c) => nombres.has(c.cuenta));
-
-  const porPartner = new Map<string, { cuentas: number; falsas: number; pendientes: number }>();
-  for (const c of equipo) {
-    const k = c.partner_origen ?? "Sin partner";
-    const p = porPartner.get(k) ?? { cuentas: 0, falsas: 0, pendientes: 0 };
-    p.cuentas++;
-    if (esFalsa(c)) p.falsas++;
-    else if (situacion(c) === "pendiente") p.pendientes++;
-    porPartner.set(k, p);
-  }
-  const partners = Array.from(porPartner, ([nombre, v]) => ({ nombre, ...v })).sort((a, b) => b.cuentas - a.cuentas);
 
   return (
     <div className="flex flex-col gap-4">
@@ -151,9 +141,17 @@ export default function Revolution({
           {importador}
         </div>
         <div className="mt-3 rounded-lg border border-line bg-surface-2 px-4 py-3">
-          <div className="text-[12px] text-ink-faint">CPA calculado del mes</div>
-          <div className="num text-[26px] font-bold text-accent">{usd(cpaMes)}</div>
-          <div className="text-[12px] text-ink-faint">Lo que paga Revolution por clientes calificados. El spread lo paga Exness (mirá la pestaña Ranking).</div>
+          <div className="text-[12px] text-ink-faint">Total mensual calculado por Revolution</div>
+          <div className="num text-[26px] font-bold text-accent">{usd(cpaMes + tuyo)}</div>
+          <div className="mt-1 grid gap-0.5 text-[12px] text-ink-soft">
+            <span>
+              20% del spread: <b className="num">{usd(tuyo)}</b> <span className="text-ink-faint">(sobre {usd(spread)} que generaron tus clientes)</span>
+            </span>
+            <span>
+              CPA calculado: <b className="num">{usd(cpaMes)}</b> <span className="text-ink-faint">(se suma cuando hay clientes calificados)</span>
+            </span>
+          </div>
+          <div className="mt-1.5 text-[11px] text-ink-faint">Es lo que muestra el panel de Revolution. El spread que te paga Exness cada día está en la pestaña Ranking.</div>
         </div>
         <div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-4">
           {[
@@ -191,30 +189,6 @@ export default function Revolution({
         )}
       </div>
 
-      {partners.length > 0 && (
-        <details className={`group ${CARD}`}>
-          <summary className="flex cursor-pointer list-none items-center gap-2 text-[15px] font-semibold">
-            <span className="flex-1">Tu equipo ({partners.length} partners)</span>
-            <span className="text-[12px] text-accent group-open:hidden">Ver</span>
-            <span className="hidden text-[12px] text-accent group-open:inline">Ocultar</span>
-          </summary>
-          <p className="mb-2 mt-2 text-[12px] text-ink-faint">Cuentas de otros partners de tu red (solo seguimiento: no suman a tu comisión directa).</p>
-          <div className="grid grid-cols-[1fr_auto_auto_auto] gap-x-4 gap-y-1.5 text-[13px]">
-            <span className="text-[11px] text-ink-faint">Partner</span>
-            <span className="text-right text-[11px] text-ink-faint">Cuentas</span>
-            <span className="text-right text-[11px] text-ink-faint">Falsas</span>
-            <span className="text-right text-[11px] text-ink-faint">Pendientes</span>
-            {partners.map((p) => (
-              <div key={p.nombre} className="contents">
-                <span className="truncate font-semibold">{p.nombre}</span>
-                <span className="num text-right">{p.cuentas}</span>
-                <span className={`num text-right ${p.falsas ? "text-danger" : "text-ink-faint"}`}>{p.falsas}</span>
-                <span className="num text-right text-ink-soft">{p.pendientes}</span>
-              </div>
-            ))}
-          </div>
-        </details>
-      )}
     </div>
   );
 }

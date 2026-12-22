@@ -6,6 +6,7 @@ import puppeteer from "puppeteer-core";
 import { createClient } from "@supabase/supabase-js";
 import type { Database } from "@/lib/database.types";
 import { leerCorteRevolution } from "@/lib/revolution";
+import { sendPush } from "@/lib/push-server";
 
 const URL_LOGIN = process.env.REVOLUTION_LOGIN_URL?.trim() || "https://revolution.postaffiliatepro.com/affiliates/login.php";
 const URL_PANEL = URL_LOGIN.replace(/login\.php.*$/, "panel.php");
@@ -89,9 +90,10 @@ export async function sincronizarRevolution(secret: string) {
     const { nombre, texto } = await descargarCorte();
     const r = leerCorteRevolution(texto, nombre, "");
     if ("error" in r) throw new Error(r.error);
-    const { error } = await supabase.rpc("revolution_guardar", { p_secret: secret, p_rows: r.cuentas });
+    const { data: avisos, error } = await supabase.rpc("revolution_guardar", { p_secret: secret, p_rows: r.cuentas });
     if (error) throw new Error(error.message);
-    return { cuentas: r.cuentas.length, corte: r.corte };
+    await sendPush(supabase, secret, avisos ?? [], "/dashboard/exness?tab=equipo").catch(() => 0);
+    return { cuentas: r.cuentas.length, corte: r.corte, avisos: avisos?.length ?? 0 };
   } catch (err) {
     const mensaje = (err as Error).message;
     await supabase.rpc("revolution_registrar_error", { p_secret: secret, p_error: mensaje });

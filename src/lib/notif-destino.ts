@@ -1,7 +1,7 @@
 import type { Notificacion } from "@/lib/database.types";
 
 /** A dónde lleva tocar cada notificación (y cómo se llama el destino). Las de un cliente puntual lo abren ya filtrado. */
-export function destinoNotificacion(n: Pick<Notificacion, "tipo" | "cliente_id">): { href: string; etiqueta: string } {
+export function destinoNotificacion(n: Pick<Notificacion, "tipo" | "cliente_id"> & { titulo?: string }): { href: string; etiqueta: string } {
   switch (n.tipo) {
     case "cliente_viejo":
     case "seguimiento_cliente":
@@ -12,7 +12,7 @@ export function destinoNotificacion(n: Pick<Notificacion, "tipo" | "cliente_id">
     case "exness":
       return n.cliente_id
         ? { href: `/dashboard/clientes/${n.cliente_id}`, etiqueta: "Ver el cliente" }
-        : { href: "/dashboard/exness", etiqueta: "Ver sincronización" };
+        : { href: /cerca de calificar|sin fondear/i.test(n.titulo ?? "") ? "/dashboard/exness?tab=equipo" : "/dashboard/exness", etiqueta: "Ver sincronización" };
     case "celebracion":
     case "aplauso":
       return { href: "/dashboard/equipo", etiqueta: "Ver en Equipo" };

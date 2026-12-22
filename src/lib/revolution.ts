@@ -8,6 +8,7 @@ export type RevolutionCuenta = {
   cuenta_trading: string | null;
   partner_origen: string | null;
   primer_deposito: string | null;
+  ultimo_fondeo: string | null;
   usuario_unico: string | null;
   estado: string | null;
   neto_d1: number | null;
@@ -113,6 +114,7 @@ export function leerCorteRevolution(
       cuenta_trading: texto(get(f, "Cuenta Trading")),
       partner_origen: texto(get(f, "Partner de origen")),
       primer_deposito: fecha(get(f, "Primer depósito")),
+      ultimo_fondeo: fecha(get(f, "Corte del último refondeo observado")) ?? fecha(get(f, "Primer depósito")),
       usuario_unico: texto(get(f, "Usuario único")),
       estado: texto(get(f, "Estado")),
       neto_d1: num(get(f, "Neto D+1")),
@@ -129,4 +131,47 @@ export function leerCorteRevolution(
   const cuentas = Array.from(porCuenta.values()).map((c) => ({ ...c, corte }));
   if (cuentas.length === 0) return { error: "No encontré cuentas en el archivo." };
   return { cuentas, corte };
+}
+
+// Reglas del equipo (las mismas que usa el aviso en la base de datos).
+// Medido como en el panel de Exness: lo que gana el partner (20% del spread acumulado) contra la meta
+// que depende de lo depositado neto: 300 → US$15, 600 → US$25, 1.000 → US$35, 3.000 → US$45.
+export const TRAMOS_META: [number, number][] = [
+  [3000, 45],
+  [1000, 35],
+  [600, 25],
+  [300, 15],
+];
+export const FRACCION_CERCA = 0.4;
+export const NETO_MINIMO = 100;
+export const DIAS_SIN_FONDEAR = 20;
+
+const diasEntre = (desde: string, hasta: Date) => Math.floor((hasta.getTime() - new Date(desde + "T00:00:00").getTime()) / 86_400_000);
+
+/** Meta de spread para calificar según el neto depositado (null si todavía no llega a US$300). */
+export const metaSpread = (neto: number | null) => TRAMOS_META.find(([min]) => (neto ?? 0) >= min)?.[1] ?? null;
+
+/** Lo que lleva ganado el partner con esta cuenta: 20% del spread acumulado. */
+export const progresoSpread = (c: Pick<RevolutionCuenta, "spread_acumulado">) => Math.round(c.spread_acumulado * 20) / 100;
+
+const candidata = (c: RevolutionCuenta) =>
+  /^verdadera/i.test(c.usuario_unico ?? "") && /^pendiente/i.test(c.estado ?? "") && (c.neto_acumulado ?? 0) >= NETO_MINIMO;
+
+/** Cuenta única, pendiente, con el 40% o más de la meta de spread cumplido. */
+export function cercaDeCalificar(c: RevolutionCuenta): { progreso: number; meta: number } | null {
+  const meta = metaSpread(c.neto_acumulado);
+  if (!candidata(c) || meta === null) return null;
+  const progreso = progresoSpread(c);
+  return progreso >= meta * FRACCION_CERCA && progreso < meta ? { progreso, meta } : null;
+}
+
+/** Días desde el último fondeo, si la cuenta lleva más de DIAS_SIN_FONDEAR sin fondear y está lejos de calificar. */
+export function diasSinFondear(c: RevolutionCuenta, hoy = new Date()): number | null {
+  if (!candidata(c) || cercaDeCalificar(c)) return null;
+  const meta = metaSpread(c.neto_acumulado);
+  if (meta !== null && progresoSpread(c) >= meta) return null;
+  const desde = c.ultimo_fondeo ?? c.primer_deposito;
+  if (!desde) return null;
+  const d = diasEntre(desde, hoy);
+  return d > DIAS_SIN_FONDEAR ? d : null;
 }

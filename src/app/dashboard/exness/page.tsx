@@ -11,13 +11,14 @@ import SectionCover from "@/components/section-cover";
 import { PageSkeleton } from "@/components/skeleton";
 import Avisos from "./avisos";
 import Interesados from "./interesados";
+import Equipo from "./equipo";
 import Ranking from "./ranking";
 import Revolution, { type EstadoRevolution } from "./revolution";
 import Vinculados from "./vinculados";
 
 const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
 
-type Tab = "avisos" | "interesados" | "ranking" | "revolution" | "clientes";
+type Tab = "avisos" | "interesados" | "ranking" | "revolution" | "equipo" | "clientes";
 
 export default function SincronizacionPage() {
   const supabase = createClient();
@@ -33,6 +34,7 @@ export default function SincronizacionPage() {
   const [estadoRevo, setEstadoRevo] = useState<EstadoRevolution | null>(null);
   const [nombres, setNombres] = useState<Map<string, string>>(new Map());
   const [esAdmin, setEsAdmin] = useState(false);
+  const [miNombre, setMiNombre] = useState("Vos");
   const [sincronizando, setSincronizando] = useState(false);
 
   async function load() {
@@ -42,7 +44,7 @@ export default function SincronizacionPage() {
     if (!user) return;
     setUserId(user.id);
     const [{ data: perfil }, { data: est }, { data: ev, error }, { data: ctas }, { data: rev }, { data: cli }, { data: estRevo }] = await Promise.all([
-      supabase.from("profiles").select("is_admin").eq("id", user.id).maybeSingle(),
+      supabase.from("profiles").select("is_admin, nombre").eq("id", user.id).maybeSingle(),
       supabase.from("exness_sync_estado").select("*").eq("id", 1).maybeSingle(),
       supabase.from("exness_eventos").select("*").order("created_at", { ascending: false }).limit(200),
       supabase.rpc("exness_mis_cuentas"),
@@ -52,6 +54,7 @@ export default function SincronizacionPage() {
     ]);
     setEstadoRevo(estRevo ?? null);
     setEsAdmin(!!perfil?.is_admin);
+    if (perfil?.nombre) setMiNombre(perfil.nombre);
     setFaltaMigracion(!!error && /exness_eventos/.test(error.message));
     setEstado(est ?? null);
     setEventos(ev ?? []);
@@ -62,6 +65,9 @@ export default function SincronizacionPage() {
   }
 
   useEffect(() => {
+    // Los avisos de Equipo abren directo esa pestaña (?tab=equipo).
+    const t = new URLSearchParams(window.location.search).get("tab");
+    if (t === "equipo" || t === "revolution" || t === "ranking" || t === "interesados" || t === "clientes") setTab(t);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -87,6 +93,7 @@ export default function SincronizacionPage() {
     ...(esAdmin ? ([["interesados", "Interesados"]] as [Tab, string][]) : []),
     ["ranking", "Ranking"],
     ["revolution", "Revolution"],
+    ["equipo", "Equipo"],
     ["clientes", "Clientes"],
   ];
 
@@ -129,6 +136,7 @@ export default function SincronizacionPage() {
       {tab === "interesados" && userId && <Interesados userId={userId} />}
       {tab === "ranking" && <Ranking />}
       {tab === "revolution" && userId && <Revolution userId={userId} cuentas={revolution} nombres={nombres} recargar={load} estado={estadoRevo} esAdmin={esAdmin} />}
+      {tab === "equipo" && userId && <Equipo userId={userId} cuentas={revolution} miNombre={miNombre} />}
       {tab === "clientes" && <Vinculados cuentas={cuentas} />}
     </section>
   );
