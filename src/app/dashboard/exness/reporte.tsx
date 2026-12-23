@@ -66,7 +66,7 @@ function Resumen({ datos, cuentas }: { datos: ReporteDatos; cuentas: RevolutionC
   return (
     <div className="flex flex-col gap-4">
       <div>
-        <h3 className="text-[15px] font-semibold capitalize">{monthLabel(mes)}</h3>
+        <h3 className="text-[15px] font-semibold first-letter:uppercase">{monthLabel(mes)}</h3>
         <p className="mb-2 text-[12px] text-ink-faint">Contra {monthLabel(antes)}. Los conteos se comparan hasta el mismo día del mes.</p>
         <div className="grid grid-cols-2 gap-2 md:grid-cols-4">
           <Dato titulo="Spread de Exness" valor={usd(Number(spread?.usd ?? 0))}>
