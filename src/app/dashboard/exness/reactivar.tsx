@@ -41,7 +41,7 @@ const GRUPOS: Record<Grupo, { titulo: string; ayuda: string; mensaje: string }> 
 const ORDEN: Grupo[] = ["parados", "nunca", "poco", "sin_saldo"];
 const GUARDADO = "reactivar-mensajes";
 
-type Persona = { id: string; nombre: string; ultima: string | null; saldo: number | null; ftd: boolean };
+type Persona = { id: string; nombre: string; telefono: string | null | undefined; ultima: string | null; saldo: number | null; ftd: boolean };
 
 const diasDesde = (iso: string) => Math.round((new Date(todayLocalISO() + "T00:00:00").getTime() - new Date(iso + "T00:00:00").getTime()) / 86_400_000);
 
@@ -87,12 +87,23 @@ export default function Reactivar({ userId, cuentas }: { userId: string; cuentas
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [userId]);
 
-  // Una fila por cliente: la última operación de cualquiera de sus cuentas.
+  // Una fila por persona: si está cargada dos veces en Clientes comparte las mismas cuentas de Exness.
+  const porCliente = new Map<string, ExnessCuentaCliente[]>();
+  for (const c of cuentas) porCliente.set(c.cliente_id, [...(porCliente.get(c.cliente_id) ?? []), c]);
   const personas = new Map<string, Persona>();
-  for (const c of cuentas) {
-    const p = personas.get(c.cliente_id) ?? { id: c.cliente_id, nombre: c.nombre, ultima: null, saldo: c.rango_saldo, ftd: !!c.ftd };
-    if (c.ultima_operacion && (!p.ultima || c.ultima_operacion > p.ultima)) p.ultima = c.ultima_operacion;
-    personas.set(c.cliente_id, p);
+  const esLaMisma = new Map<string, string>(); // ficha repetida → ficha que se muestra
+  const vistas = new Map<string, string>();
+  for (const [id, lista] of porCliente) {
+    const clave = Array.from(new Set(lista.map((c) => c.cuenta))).sort().join(",");
+    const otra = vistas.get(clave);
+    if (otra) {
+      esLaMisma.set(id, otra);
+      if (!linkWhatsApp(telefonos[otra], "")) personas.get(otra)!.telefono = telefonos[id];
+      continue;
+    }
+    vistas.set(clave, id);
+    const ultima = lista.reduce<string | null>((u, c) => (c.ultima_operacion && (!u || c.ultima_operacion > u) ? c.ultima_operacion : u), null);
+    personas.set(id, { id, nombre: lista[0].nombre, telefono: telefonos[id], ultima, saldo: lista[0].rango_saldo, ftd: !!lista[0].ftd });
   }
 
   function grupoDe(p: Persona): Grupo | null {
@@ -108,7 +119,8 @@ export default function Reactivar({ userId, cuentas }: { userId: string; cuentas
 
   const primero = new Map<string, string>();
   const ultimo = new Map<string, string>();
-  for (const c of contactos) {
+  for (const x of contactos) {
+    const c = { ...x, cliente_id: esLaMisma.get(x.cliente_id) ?? x.cliente_id };
     const dia = new Date(c.created_at).toLocaleDateString("en-CA");
     if (!primero.has(c.cliente_id) || dia < primero.get(c.cliente_id)!) primero.set(c.cliente_id, dia);
     if (!ultimo.has(c.cliente_id) || dia > ultimo.get(c.cliente_id)!) ultimo.set(c.cliente_id, dia);
@@ -174,7 +186,7 @@ export default function Reactivar({ userId, cuentas }: { userId: string; cuentas
         ) : (
           lista.map((p) => {
             const escrito = ultimo.get(p.id);
-            const wa = linkWhatsApp(telefonos[p.id], plantilla.replaceAll("{nombre}", p.nombre.trim().split(/\s+/)[0]));
+            const wa = linkWhatsApp(p.telefono, plantilla.replaceAll("{nombre}", p.nombre.trim().split(/\s+/)[0]));
             return (
               <div key={p.id} className={`flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line py-2.5 ${escrito ? "opacity-60" : ""}`}>
                 <div className="min-w-[160px] flex-1">
