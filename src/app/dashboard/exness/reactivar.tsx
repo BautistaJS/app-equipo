@@ -187,7 +187,7 @@ export default function Reactivar({ userId, cuentas }: { userId: string; cuentas
                   </div>
                 </div>
                 {wa ? (
-                  <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-primary flex-none px-3 py-1.5 text-[12px]">
+                  <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-primary inline-flex flex-none items-center gap-1 px-3 py-1.5 text-[12px]">
                     <MessageCircle size={14} strokeWidth={2.2} /> WhatsApp
                   </a>
                 ) : (
@@ -195,7 +195,7 @@ export default function Reactivar({ userId, cuentas }: { userId: string; cuentas
                     Cargar teléfono
                   </Link>
                 )}
-                <button type="button" onClick={() => hecho(p.id)} className="btn-ghost flex-none text-[12px]" aria-label={`Anotar que le escribiste a ${p.nombre}`}>
+                <button type="button" onClick={() => hecho(p.id)} className="btn-ghost inline-flex flex-none items-center gap-1 text-[12px]" aria-label={`Anotar que le escribiste a ${p.nombre}`}>
                   <Check size={14} strokeWidth={2.4} /> Ya le escribí
                 </button>
               </div>
