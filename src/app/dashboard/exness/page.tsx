@@ -15,6 +15,7 @@ import Quemadas from "./quemadas";
 import Equipo from "./equipo";
 import Falta from "./falta";
 import Ranking from "./ranking";
+import Reactivar from "./reactivar";
 import Reporte from "./reporte";
 import Revolution, { type EstadoRevolution } from "./revolution";
 import Vinculados from "./vinculados";
@@ -29,9 +30,18 @@ async function leerCorte(supabase: ReturnType<typeof createClient>, ownerId: str
   }
 }
 
+async function leerMisCuentas(supabase: ReturnType<typeof createClient>) {
+  const filas: ExnessCuentaCliente[] = [];
+  for (let desde = 0; ; desde += 1000) {
+    const { data } = await supabase.rpc("exness_mis_cuentas").range(desde, desde + 999);
+    filas.push(...(data ?? []));
+    if ((data?.length ?? 0) < 1000) return { data: filas };
+  }
+}
+
 const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
 
-type Tab = "avisos" | "reporte" | "interesados" | "ranking" | "falta" | "quemadas" | "revolution" | "equipo" | "clientes";
+type Tab = "avisos" | "reporte" | "reactivar" | "interesados" | "ranking" | "falta" | "quemadas" | "revolution" | "equipo" | "clientes";
 
 export default function SincronizacionPage() {
   const supabase = createClient();
@@ -62,7 +72,7 @@ export default function SincronizacionPage() {
       supabase.from("profiles").select("is_admin, nombre").eq("id", user.id).maybeSingle(),
       supabase.from("exness_sync_estado").select("*").eq("id", 1).maybeSingle(),
       supabase.from("exness_eventos").select("*").order("created_at", { ascending: false }).limit(200),
-      supabase.rpc("exness_mis_cuentas"),
+      leerMisCuentas(supabase),
       leerCorte(supabase, user.id),
       supabase.from("clientes").select("id, nombre, cuenta").eq("owner_id", user.id).not("cuenta", "is", null).limit(5000),
       supabase.from("revolution_sync_estado").select("*").eq("id", 1).maybeSingle(),
@@ -85,7 +95,7 @@ export default function SincronizacionPage() {
   useEffect(() => {
     // Los avisos de Equipo abren directo esa pestaña (?tab=equipo).
     const t = new URLSearchParams(window.location.search).get("tab");
-    if (t === "reporte" || t === "equipo" || t === "revolution" || t === "ranking" || t === "falta" || t === "quemadas" || t === "interesados" || t === "clientes") setTab(t);
+    if (t === "reporte" || t === "reactivar" || t === "equipo" || t === "revolution" || t === "ranking" || t === "falta" || t === "quemadas" || t === "interesados" || t === "clientes") setTab(t);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -110,6 +120,7 @@ export default function SincronizacionPage() {
     ["avisos", "Avisos"],
     ...(esAdmin ? ([["reporte", "Reporte"]] as [Tab, string][]) : []),
     ...(esAdmin ? ([["interesados", "Interesados"]] as [Tab, string][]) : []),
+    ["reactivar", "Reactivar"],
     ["ranking", "Ranking"],
     ["falta", "Falta calificar"],
     ["quemadas", "Quemadas"],
@@ -156,6 +167,7 @@ export default function SincronizacionPage() {
       {tab === "avisos" && <Avisos eventos={eventos} />}
       {tab === "reporte" && esAdmin && <Reporte cuentas={revolution} miNombre={miNombre} />}
       {tab === "interesados" && userId && <Interesados userId={userId} />}
+      {tab === "reactivar" && userId && <Reactivar userId={userId} cuentas={cuentas} />}
       {tab === "ranking" && <Ranking />}
       {tab === "falta" && <Falta cuentas={revolution} clientes={fichas} vivos={vivos} />}
       {tab === "quemadas" && userId && <Quemadas userId={userId} esAdmin={esAdmin} />}
