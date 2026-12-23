@@ -30,6 +30,9 @@ export async function sincronizarExness(secret: string) {
     } catch (e) {
       await supabase.rpc("exness_registrar_error", { p_secret: secret, p_error: `Ranking de spread: ${(e as Error).message}` });
     }
+    // Foto del mes para los reportes. Si falta la migración 086 no frena nada.
+    const { error: errFoto } = await supabase.rpc("reporte_guardar_foto", { p_secret: secret });
+    if (errFoto) console.error("Foto mensual:", errFoto.message);
     return { cuentas: cuentas.length, clientes: clientes.length, avisos: data?.length ?? 0, enviados };
   } catch (err) {
     const mensaje = (err as Error).message;

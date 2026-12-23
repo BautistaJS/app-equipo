@@ -909,6 +909,14 @@ export type Database = {
         Args: { p_secret: string; p_rows: unknown };
         Returns: number;
       };
+      reporte_datos: {
+        Args: Record<string, never>;
+        Returns: unknown;
+      };
+      reporte_guardar_foto: {
+        Args: { p_secret: string };
+        Returns: number;
+      };
       exness_acumulado_cuentas: {
         Args: Record<string, never>;
         Returns: { cuenta: string; reward_usd: number }[];
