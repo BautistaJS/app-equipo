@@ -108,7 +108,7 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
   }
 
   // Depósitos hechos mientras había una operación abierta que terminó perdiendo. Montos chicos (menos del 10% del saldo) no cuentan.
-  const rescates = movimientos.filter((m) => m.monto > 0 && m.monto >= 0.1 * saldoAl(m.fecha - 1) && perdidas.some((o) => o.abre < m.fecha && o.cierra > m.fecha));
+  const rescates = afuera.filter((m) => m.monto > 0 && m.monto >= 0.1 * saldoAl(m.fecha - 1) && perdidas.some((o) => o.abre < m.fecha && o.cierra > m.fecha));
   if (rescates.length) {
     const total = suma(rescates.map((m) => m.monto));
     hallazgos.push({

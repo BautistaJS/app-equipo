@@ -164,11 +164,6 @@ export default function Revisar({ userId }: { userId: string }) {
                 </div>
               ))}
             </div>
-            <p className="mt-2 text-[12px] text-ink-faint">
-              {Math.abs(a.entreCuentas) >= 0.5 &&
-                `Entre sus propias cuentas de Exness ${a.entreCuentas < 0 ? "sacó" : "sumó"} ${usd(Math.abs(a.entreCuentas))} en neto (las idas y vueltas no cuentan como depósito ni retiro). `}
-              Saldo según el resumen: {usd(a.saldo)}.
-            </p>
           </div>
 
           <div className={CARD}>
