@@ -9,7 +9,8 @@ export type Operacion = {
   sl: number;
   resultado: number;
 };
-export type Movimiento = { fecha: number; monto: number };
+/** `interno`: pasó plata entre sus propias cuentas de Exness; no entró ni salió de su bolsillo. */
+export type Movimiento = { fecha: number; monto: number; interno: boolean };
 export type Estado = { cuenta: string | null; operaciones: Operacion[]; movimientos: Movimiento[] };
 
 const FECHA = String.raw`(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})`;
@@ -47,7 +48,7 @@ export function leerEstado(renglones: string[]): Estado {
     }
     const b = r.match(BALANCE);
     // "D-NULL" es la compensación de Exness por saldo negativo, no plata que puso el cliente.
-    if (b && !/NULL/i.test(b[2])) movimientos.push({ fecha: aFecha(b[1]), monto: aNumero(b[3]) });
+    if (b && !/NULL/i.test(b[2])) movimientos.push({ fecha: aFecha(b[1]), monto: aNumero(b[3]), interno: /ALLINT|-INT-/i.test(b[2]) });
   }
   return { cuenta, operaciones: operaciones.sort((a, b) => a.abre - b.abre), movimientos };
 }
@@ -64,8 +65,11 @@ export type Clave = "peores" | "sin_stop" | "rescate" | "tamano" | "doble" | "pi
 export type Hallazgo = { clave: Clave; titulo: string; detalle: string; mensaje: string; peso: number };
 
 export function analizar({ operaciones: ops, movimientos }: Estado) {
-  const depositado = suma(movimientos.filter((m) => m.monto > 0).map((m) => m.monto));
-  const retirado = -suma(movimientos.filter((m) => m.monto < 0).map((m) => m.monto));
+  const afuera = movimientos.filter((m) => !m.interno);
+  const depositado = suma(afuera.filter((m) => m.monto > 0).map((m) => m.monto));
+  const retirado = -suma(afuera.filter((m) => m.monto < 0).map((m) => m.monto));
+  const entreCuentas = suma(movimientos.filter((m) => m.interno).map((m) => m.monto));
+  const saldo = depositado - retirado + entreCuentas + suma(ops.map((o) => o.resultado));
   const neto = suma(ops.map((o) => o.resultado));
   const ganadas = ops.filter((o) => o.resultado > 0);
   const perdidas = ops.filter((o) => o.resultado < 0);
@@ -103,8 +107,8 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
     });
   }
 
-  // Depósitos hechos mientras había una operación abierta que terminó perdiendo.
-  const rescates = movimientos.filter((m) => m.monto > 0 && perdidas.some((o) => o.abre < m.fecha && o.cierra > m.fecha));
+  // Depósitos hechos mientras había una operación abierta que terminó perdiendo. Montos chicos (menos del 10% del saldo) no cuentan.
+  const rescates = movimientos.filter((m) => m.monto > 0 && m.monto >= 0.1 * saldoAl(m.fecha - 1) && perdidas.some((o) => o.abre < m.fecha && o.cierra > m.fecha));
   if (rescates.length) {
     const total = suma(rescates.map((m) => m.monto));
     hallazgos.push({
@@ -192,6 +196,8 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
   }
 
   return {
+    entreCuentas,
+    saldo,
     porSimbolo,
     conStop,
     depositado,
