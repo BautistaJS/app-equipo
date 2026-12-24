@@ -185,7 +185,7 @@ export function analizar({ operaciones: ops, movimientos, inicial, sinPlata }: E
       clave: "doble",
       titulo: "Repitió la misma operación",
       detalle: `${cuantas(dobles.length, "vez", "veces")} abrió otra igual (mismo activo y dirección) con la anterior todavía abierta, y perdió.`,
-      mensaje: "Abriste dos veces la misma operación, así que cuando salió mal dolió el doble.",
+      mensaje: `${cuantas(dobles.length, "vez", "veces")} abriste otra operación igual con la anterior todavía abierta, y perdiste. Así, cuando sale mal, duele el doble.`,
       peso: 55,
     });
   }
@@ -226,7 +226,7 @@ export function analizar({ operaciones: ops, movimientos, inicial, sinPlata }: E
       clave: "apurado",
       titulo: "Opera apurado",
       detalle: `${cuantas(relampago, "operación duró", "operaciones duraron")} menos de 2 minutos y ${cuantas(calientes, "vez", "veces")} volvió a entrar antes de 3 minutos después de perder.`,
-      mensaje: "Varias veces volviste a entrar enseguida después de perder. Ahí se opera caliente.",
+      mensaje: `Estás operando muy apurado: ${cuantas(relampago, "operación duró", "operaciones duraron")} menos de 2 minutos y ${cuantas(calientes, "vez", "veces")} volviste a entrar antes de 3 minutos después de perder. Ahí se opera caliente.`,
       peso: 40,
     });
   }
@@ -272,13 +272,15 @@ export function analizar({ operaciones: ops, movimientos, inicial, sinPlata }: E
 
 export type Analisis = ReturnType<typeof analizar>;
 
-/** Una regla por error, con los números de esa cuenta. Solo salen las de sus tres errores más graves. */
+/** Una regla por error, con los números de esa cuenta. */
 export function reglasPara(claves: Clave[], datos: { saldo?: number | null; pierdeTipica?: number; enCero?: number; total?: number } = {}) {
   const { saldo, pierdeTipica, enCero = 0, total = 0 } = datos;
   const tope =
     saldo == null
       ? "arriesgá como máximo el 2% de tu cuenta en cada operación"
-      : saldo < 50
+      : saldo < 1
+        ? "la cuenta quedó en cero: antes de volver a cargar, practicá en demo"
+        : saldo < 50
         ? `con ${usd(saldo)} en la cuenta casi cualquier operación es demasiado grande: seguí en demo por ahora`
         : `antes de entrar fijate cuánto perdés si toca el stop: no más de ${usd(saldo * 0.02)}`;
   const casiSiempreEnCero = total > 0 && enCero / total >= 0.25;
@@ -294,7 +296,8 @@ export function reglasPara(claves: Clave[], datos: { saldo?: number | null; pier
       : `que el objetivo sea el doble del stop${pierdeTipica ? `: si arriesgás ${usd(pierdeTipica)}, buscá ${usd(pierdeTipica * 2)}` : ""}`,
     apurado: "después de una pérdida, 15 minutos sin tocar nada. Máximo 5 operaciones por día",
   };
-  return claves.slice(0, 3).map((c) => regla[c]);
+  // Las dos hablan del stop: alcanza con una.
+  return claves.filter((c) => c !== "peores" || !claves.includes("sin_stop")).map((c) => regla[c]);
 }
 
 const CIERRE: Record<Clave, string> = {
@@ -354,10 +357,10 @@ function fraseDeposito(dep: Deposito, inicial = 0) {
 }
 
 export function mensajeRevision(a: Analisis, nombre: string | null, dep: Deposito = depositoDe(a)) {
-  // "Pierde más de lo que gana" ya lo cuenta la frase de aciertos: no se repite, pero su regla sí va.
-  const principales = a.hallazgos.slice(0, 3);
+  // Van todos los errores. "Pierde más de lo que gana" ya lo cuenta la frase de aciertos; su regla sí va.
+  const principales = a.hallazgos;
   const intro = `${fraseDeposito(dep, a.inicial)} Miré tus ${a.total} operaciones: ${a.neto < 0 ? `quedaste ${usd(a.neto)} abajo` : `vas ${usd(a.neto)} arriba`}.`;
-  const cuerpo = [fraseAciertos(a), ...a.hallazgos.filter((h) => h.clave !== "pierde_mas").slice(0, 3).map((h) => h.mensaje)];
+  const cuerpo = [fraseAciertos(a), ...a.hallazgos.filter((h) => h.clave !== "pierde_mas").map((h) => h.mensaje)];
   // Si un solo activo explica la mayor parte de lo perdido, se lo dice.
   const [activo, datosActivo] = Object.entries(a.porSimbolo).sort((x, y) => x[1].neto - y[1].neto)[0] ?? [];
   if (activo && a.neto < 0 && datosActivo.neto <= a.neto * 0.6 && Object.keys(a.porSimbolo).length > 1) {
@@ -455,6 +458,6 @@ export type Guardado = Resumen & { informe?: Analisis; mensajeEditado?: string; 
 export function mensajeGuardado(datos: Guardado, nombre: string | null, dep: Deposito) {
   if (datos.mensajeEditado) return datos.mensajeEditado;
   if (datos.informe) return mensajeRevision(datos.informe, nombre, dep);
-  return armar(nombre, `${fraseDeposito(dep)} Estuve mirando tu resumen y te paso lo que vi.`, [fraseAciertos(datos), ...datos.errores.filter((e) => e !== "pierde_mas").slice(0, 3).map((e) => FRASE_ERROR[e])], datos.errores, datos, datos.neto);
+  return armar(nombre, `${fraseDeposito(dep)} Estuve mirando tu resumen y te paso lo que vi.`, [fraseAciertos(datos), ...datos.errores.filter((e) => e !== "pierde_mas").map((e) => FRASE_ERROR[e])], datos.errores, datos, datos.neto);
 }
 
