@@ -11,6 +11,7 @@ import { currentMonthKey, fmtDate, fmtDateTime, monthLabel, todayLocalISO } from
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { useToast } from "@/components/toast-provider";
 import ClienteComentarios from "@/components/cliente-comentarios";
+import RevisionGuardada from "@/components/revision-guardada";
 import { PageSkeleton } from "@/components/skeleton";
 
 const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
@@ -184,6 +185,16 @@ export default function ClientePage() {
           ))}
         </dl>
       </div>
+
+      {userId && (
+        <RevisionGuardada
+          userId={userId}
+          clienteId={id}
+          cuentas={[cliente.cuenta?.trim(), ...cuentas.map((c) => c.cuenta)].filter(Boolean).join(",")}
+          nombre={cliente.nombre}
+          telefono={cliente.telefono}
+        />
+      )}
 
       <div className="mb-4 grid gap-4 lg:grid-cols-2">
         <div className={CARD}>
