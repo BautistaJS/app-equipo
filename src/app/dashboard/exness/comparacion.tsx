@@ -63,7 +63,7 @@ export default function Comparacion({ userId, version }: { userId: string; versi
           {[
             ["depositado en esos períodos", usd(c.depositado)],
             ["resultado operando", usd(c.neto)],
-            [`ganadas (de ${c.operaciones})`, `${c.pctGanadas}%`],
+            [`ganadas (${c.pctEnCero}% en cero)`, `${c.pctGanadas}%`],
             ["operaciones con stop", `${c.pctConStop}%`],
           ].map(([l, v]) => (
             <div key={l} className="rounded-lg bg-surface-2 px-2 py-2">

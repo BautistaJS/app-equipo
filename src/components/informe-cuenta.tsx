@@ -11,7 +11,7 @@ export function CifrasCuenta({ a }: { a: Analisis }) {
           ["puso de afuera", a.sinPlata ? "—" : usdEntero(a.depositado)],
           ["retiró afuera", a.sinPlata ? "—" : usdEntero(a.retirado)],
           ["resultado operando", usdEntero(a.neto)],
-          [`ganadas de ${a.total}`, String(a.ganadas)],
+          [`ganadas / perdidas / en cero (de ${a.total})`, `${a.ganadas} / ${a.perdidas} / ${a.enCero ?? 0}`],
         ].map(([l, v]) => (
           <div key={l} className="rounded-lg bg-surface-2 px-2 py-2">
             <div className="num text-[17px] font-bold">{v}</div>
@@ -19,6 +19,7 @@ export function CifrasCuenta({ a }: { a: Analisis }) {
           </div>
         ))}
       </div>
+      <p className="mt-2 text-[12px] text-ink-faint">En cero (break even): las que cerraron entre -US$0,50 y +US$0,50.</p>
       {a.sinPlata && (
         <p className="mt-2 text-[12px] text-warn">
           El CSV trae solo las operaciones: no dice cuánto depositó ni cuánto tenía, así que no se mide el riesgo por operación. Para eso pedile el resumen en PDF.

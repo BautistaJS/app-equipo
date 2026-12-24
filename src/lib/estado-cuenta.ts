@@ -90,6 +90,9 @@ export function leerHistorialCsv(texto: string): Estado {
   return { sinPlata: true, cuenta: null, inicial: 0, movimientos: [], operaciones: operaciones.sort((a, b) => a.abre - b.abre) };
 }
 
+/** Hasta US$0,50 para arriba o para abajo es salir en cero (break even): ni ganada ni perdida. */
+export const BREAK_EVEN = 0.5;
+
 const suma = (a: number[]) => a.reduce((t, n) => t + n, 0);
 const mediana = (a: number[]) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : 0);
 const usd = (n: number) => "US$" + Math.abs(n).toLocaleString("es-AR", { maximumFractionDigits: Math.abs(n) < 10 ? 2 : 0 });
@@ -105,8 +108,9 @@ export function analizar({ operaciones: ops, movimientos, inicial, sinPlata }: E
   const depositado = suma(afuera.filter((m) => m.monto > 0).map((m) => m.monto));
   const retirado = -suma(afuera.filter((m) => m.monto < 0).map((m) => m.monto));
   const neto = suma(ops.map((o) => o.resultado));
-  const ganadas = ops.filter((o) => o.resultado > 0);
-  const perdidas = ops.filter((o) => o.resultado < 0);
+  const ganadas = ops.filter((o) => o.resultado > BREAK_EVEN);
+  const perdidas = ops.filter((o) => o.resultado < -BREAK_EVEN);
+  const enCero = ops.length - ganadas.length - perdidas.length;
   const perdidaBruta = -suma(perdidas.map((o) => o.resultado));
   /** Saldo cerrado justo antes de abrir: depósitos y retiros hasta ahí más lo ya cerrado. */
   const saldoAl = (t: number) => inicial + suma(movimientos.filter((m) => m.fecha <= t).map((m) => m.monto)) + suma(ops.filter((o) => o.cierra < t).map((o) => o.resultado));
@@ -204,7 +208,7 @@ export function analizar({ operaciones: ops, movimientos, inicial, sinPlata }: E
     hallazgos.push({
       clave: "pierde_mas",
       titulo: "Cuando pierde, pierde más de lo que gana",
-      detalle: `Ganó ${ganadas.length} y perdió ${perdidas.length}. Ganancia típica ${usd(gana)}, pérdida típica ${usd(pierde)}.`,
+      detalle: `Ganó ${ganadas.length}, perdió ${perdidas.length} y ${enCero} salieron en cero. Ganancia típica ${usd(gana)}, pérdida típica ${usd(pierde)}.`,
       mensaje: `Cuando ganabas, ganabas poco (${usd(gana)} aprox) y cuando perdías, perdías más (${usd(pierde)}).`,
       peso: 50,
     });
@@ -214,7 +218,7 @@ export function analizar({ operaciones: ops, movimientos, inicial, sinPlata }: E
   const calientes = ops.filter((o) => {
     let previa: Operacion | undefined;
     for (const p of porCierre) if (p.cierra <= o.abre) previa = p;
-    return !!previa && previa.resultado < 0 && o.abre - previa.cierra < 180_000;
+    return !!previa && previa.resultado < -BREAK_EVEN && o.abre - previa.cierra < 180_000;
   }).length;
   const relampago = ops.filter((o) => o.cierra - o.abre < 120_000).length;
   if (calientes >= 5 || (relampago >= 3 && relampago >= ops.length * 0.15)) {
@@ -254,6 +258,7 @@ export function analizar({ operaciones: ops, movimientos, inicial, sinPlata }: E
     total: ops.length,
     ganadas: ganadas.length,
     perdidas: perdidas.length,
+    enCero,
     hallazgos: hallazgos.sort((a, b) => b.peso - a.peso),
     bien,
   };
@@ -286,6 +291,8 @@ export type Resumen = {
   total: number;
   ganadas: number;
   perdidas: number;
+  /** Falta en las revisiones guardadas antes de separar el break even. */
+  enCero?: number;
   conStop: number;
   depositado: number;
   retirado: number;
@@ -298,6 +305,7 @@ export const resumir = (a: Analisis): Resumen => ({
   total: a.total,
   ganadas: a.ganadas,
   perdidas: a.perdidas,
+  enCero: a.enCero,
   conStop: a.conStop,
   depositado: a.depositado,
   retirado: a.retirado,
@@ -338,6 +346,7 @@ export function comparar(lista: Resumen[]) {
     depositado: total((r) => r.depositado),
     operaciones: ops,
     pctGanadas: ops ? Math.round((total((r) => r.ganadas) / ops) * 100) : 0,
+    pctEnCero: ops ? Math.round((total((r) => r.enCero ?? 0) / ops) * 100) : 0,
     pctConStop: ops ? Math.round((total((r) => r.conStop) / ops) * 100) : 0,
     errores,
     simbolos: Array.from(simbolos, ([nombre, v]) => ({ nombre, ...v })).sort((a, b) => b.ops - a.ops),
