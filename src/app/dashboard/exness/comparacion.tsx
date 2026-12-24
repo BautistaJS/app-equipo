@@ -61,7 +61,7 @@ export default function Comparacion({ userId, version }: { userId: string; versi
         </p>
         <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
           {[
-            ["depositado en esos períodos", usd(c.depositado)],
+            ["depositado", usd(c.depositado)],
             ["resultado operando", usd(c.neto)],
             [`ganadas (${c.pctEnCero}% en cero)`, `${c.pctGanadas}%`],
             ["operaciones con stop", `${c.pctConStop}%`],

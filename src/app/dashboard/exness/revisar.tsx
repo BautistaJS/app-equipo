@@ -6,7 +6,7 @@ import { Copy, FileUp, MessageCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
 import Comparacion from "./comparacion";
 import { CifrasCuenta, ErroresCuenta } from "@/components/informe-cuenta";
-import { analizar, leerEstado, leerHistorialCsv, mensajeRevision, resumir, type Analisis, type Estado } from "@/lib/estado-cuenta";
+import { analizar, depositoDe, leerEstado, leerHistorialCsv, mensajeRevision, resumir, type Analisis, type Estado, type Guardado } from "@/lib/estado-cuenta";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { useToast } from "@/components/toast-provider";
 
@@ -34,7 +34,8 @@ async function renglonesDelPdf(archivo: File) {
   return renglones;
 }
 
-type Revision = { analisis: Analisis; estado: Estado; cuenta: string | null; cliente: { id: string; nombre: string; telefono: string | null } | null };
+type Revision = { analisis: Analisis; estado: Estado; cuenta: string | null; cliente: Cliente; revolution: number | null; depositoManual?: number };
+type Cliente = { id: string; nombre: string; telefono: string | null; fondeo: string | null } | null;
 
 export default function Revisar({ userId }: { userId: string }) {
   const supabase = createClient();
@@ -45,39 +46,68 @@ export default function Revisar({ userId }: { userId: string }) {
   const [mensaje, setMensaje] = useState("");
   const [version, setVersion] = useState(0);
   const [numero, setNumero] = useState("");
+  const [aMano, setAMano] = useState("");
 
   /** Guarda solo el resumen de resultados (una fila por cuenta: el PDF nuevo pisa al anterior). */
-  async function guardar(estado: Estado, analisis: Analisis, clienteId: string | null, texto: string) {
-    if (!estado.cuenta) return false;
+  async function guardar(r: Revision, texto?: string) {
+    const { estado, analisis } = r;
+    const dep = depositoDe({ depositado: analisis.depositado, depositoManual: r.depositoManual }, { fondeo: r.cliente?.fondeo, revolution: r.revolution });
+    // Solo se guarda como editado si es distinto del que arma la app.
+    const editado = texto && texto !== mensajeRevision(analisis, r.cliente?.nombre ?? null, dep) ? texto : undefined;
+    if (!r.cuenta) return false;
     const fecha = (t: number) => new Date(t).toISOString().slice(0, 10);
     const { error } = await supabase.from("revisiones_cuentas").upsert({
       owner_id: userId,
-      cuenta: estado.cuenta,
-      cliente_id: clienteId,
+      cuenta: r.cuenta,
+      cliente_id: r.cliente?.id ?? null,
       desde: fecha(estado.operaciones[0].abre),
       hasta: fecha(Math.max(...estado.operaciones.map((o) => o.cierra))),
-      datos: { ...resumir(analisis), informe: analisis, mensaje: texto },
+      datos: { ...resumir(analisis), informe: analisis, mensajeEditado: editado, depositoManual: r.depositoManual, depositoUsado: dep?.monto ?? null },
       updated_at: new Date().toISOString(),
     });
     return !error;
   }
 
-  async function buscarCliente(cuenta: string): Promise<Revision["cliente"]> {
-    const { data } = await supabase.from("clientes").select("id, nombre, telefono").eq("owner_id", userId).eq("cuenta", cuenta).limit(1);
-    return data?.[0] ?? null;
+  /** Lo que ya está anotado de esa cuenta: el cliente y el neto de Revolution. */
+  async function buscarAnotado(cuenta: string | null): Promise<{ cliente: Cliente; revolution: number | null; depositoManual?: number }> {
+    if (!cuenta) return { cliente: null, revolution: null };
+    const [{ data: previa }, { data: cl }, { data: rv }] = await Promise.all([
+      // El depósito que hayas puesto a mano no se pierde al volver a subir el resumen.
+      supabase.from("revisiones_cuentas").select("datos").eq("owner_id", userId).eq("cuenta", cuenta).limit(1),
+
+      supabase.from("clientes").select("id, nombre, telefono, fondeo").eq("owner_id", userId).eq("cuenta", cuenta).limit(1),
+      supabase.from("revolution_cuentas").select("neto_acumulado").eq("owner_id", userId).eq("cuenta", cuenta).limit(1),
+    ]);
+    return { cliente: cl?.[0] ?? null, revolution: rv?.[0]?.neto_acumulado ?? null, depositoManual: (previa?.[0]?.datos as Guardado | undefined)?.depositoManual };
+  }
+
+  const armarMensaje = (r: Revision) =>
+    mensajeRevision(r.analisis, r.cliente?.nombre ?? null, depositoDe({ depositado: r.analisis.depositado, depositoManual: r.depositoManual }, { fondeo: r.cliente?.fondeo, revolution: r.revolution }));
+
+  /** Guarda, muestra el resultado y rearma el mensaje. */
+  async function actualizar(nueva: Revision) {
+    if (nueva.cuenta) {
+      if (await guardar(nueva)) {
+        notify("Guardada en la comparación.");
+        setVersion((v) => v + 1);
+      } else notify("No se pudo guardar. ¿Corriste la migración 087?", "error");
+    }
+    setRev(nueva);
+    setMensaje(armarMensaje(nueva));
   }
 
   /** El CSV no dice de qué cuenta es: se la pone a mano para vincular al cliente y guardarlo. */
   async function asignarCuenta() {
     const cuenta = numero.trim();
     if (!rev || !/^\d{4,}$/.test(cuenta)) return notify("Poné el número de cuenta (solo números).", "error");
-    const cliente = await buscarCliente(cuenta);
-    if (await guardar({ ...rev.estado, cuenta }, rev.analisis, cliente?.id ?? null, mensajeRevision(rev.analisis, cliente?.nombre ?? null))) {
-      notify("Guardada en la comparación.");
-      setVersion((v) => v + 1);
-    } else notify("No se pudo guardar. ¿Corriste la migración 087?", "error");
-    setRev({ ...rev, cuenta, cliente });
-    setMensaje(mensajeRevision(rev.analisis, cliente?.nombre ?? null));
+    const anotado = await buscarAnotado(cuenta);
+    await actualizar({ ...rev, cuenta, ...anotado, depositoManual: rev.depositoManual ?? anotado.depositoManual });
+  }
+
+  async function ponerDeposito() {
+    const monto = Number(aMano.replace(",", "."));
+    if (!rev || !(monto > 0)) return notify("Poné cuánto depositó.", "error");
+    await actualizar({ ...rev, depositoManual: monto });
   }
 
   async function cargar(archivos: File[]) {
@@ -94,16 +124,16 @@ export default function Revisar({ userId }: { userId: string }) {
           fallaron.push(archivo.name);
           continue;
         }
-        let cliente: Revision["cliente"] = null;
-        if (estado.cuenta) cliente = await buscarCliente(estado.cuenta);
         const analisis = analizar(estado);
-        if (await guardar(estado, analisis, cliente?.id ?? null, mensajeRevision(analisis, cliente?.nombre ?? null))) guardadas++;
+        const nueva: Revision = { analisis, estado, cuenta: estado.cuenta, ...(await buscarAnotado(estado.cuenta)) };
+        if (await guardar(nueva)) guardadas++;
         // Con varios archivos, abajo se muestra el detalle del primero.
         if (!mostrado) {
           mostrado = true;
-          setRev({ analisis, estado, cuenta: estado.cuenta, cliente });
+          setRev(nueva);
+          setMensaje(armarMensaje(nueva));
           setNumero("");
-          setMensaje(mensajeRevision(analisis, cliente?.nombre ?? null));
+          setAMano("");
         }
       } catch (e) {
         console.error(e);
@@ -128,6 +158,7 @@ export default function Revisar({ userId }: { userId: string }) {
   }
 
   const a = rev?.analisis;
+  const deposito = rev ? depositoDe({ depositado: rev.analisis.depositado, depositoManual: rev.depositoManual }, { fondeo: rev.cliente?.fondeo, revolution: rev.revolution }) : null;
   const wa = rev?.cliente ? linkWhatsApp(rev.cliente.telefono, mensaje) : null;
 
   return (
@@ -168,7 +199,15 @@ export default function Revisar({ userId }: { userId: string }) {
                 <span className="num text-ink-faint">{rev.cuenta}</span>
               </h3>
             </div>
-            <CifrasCuenta a={a} />
+            <CifrasCuenta a={a} deposito={deposito} />
+            {!deposito && (
+              <div className="mt-2 flex flex-wrap items-center gap-2">
+                <input value={aMano} onChange={(e) => setAMano(e.target.value)} inputMode="decimal" placeholder="¿Cuánto depositó? (US$)" aria-label="Cuánto depositó" className="input w-52" />
+                <button type="button" onClick={ponerDeposito} className="btn-primary px-3 py-1.5 text-[12px]">
+                  Agregar depósito
+                </button>
+              </div>
+            )}
             {a.sinPlata && !rev.cuenta && (
               <div className="mt-2 flex flex-wrap items-center gap-2">
                 <input value={numero} onChange={(e) => setNumero(e.target.value)} inputMode="numeric" placeholder="N.º de cuenta" aria-label="Número de cuenta de este historial" className="input w-44" />
@@ -188,7 +227,7 @@ export default function Revisar({ userId }: { userId: string }) {
             <h3 className="mb-2 text-[15px] font-semibold">Mensaje para mandarle</h3>
             <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} onBlur={() => {
               // Lo que edites queda guardado en la ficha.
-              if (rev.cuenta) guardar({ ...rev.estado, cuenta: rev.cuenta }, rev.analisis, rev.cliente?.id ?? null, mensaje);
+              if (rev.cuenta) guardar(rev, mensaje);
             }} rows={14} className="input w-full" aria-label="Mensaje para el cliente" />
             <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" onClick={copiar} className="btn-ghost inline-flex items-center gap-1 text-[13px]">

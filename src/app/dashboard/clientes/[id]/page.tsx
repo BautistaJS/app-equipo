@@ -193,6 +193,7 @@ export default function ClientePage() {
           cuentas={[cliente.cuenta?.trim(), ...cuentas.map((c) => c.cuenta)].filter(Boolean).join(",")}
           nombre={cliente.nombre}
           telefono={cliente.telefono}
+          fondeo={cliente.fondeo}
         />
       )}
 

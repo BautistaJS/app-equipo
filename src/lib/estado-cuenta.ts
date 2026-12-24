@@ -328,10 +328,35 @@ export function fraseAciertos(a: { ganadas: number; perdidas: number; enCero?: n
   return `En cantidad, ${cuenta}.${montos}`;
 }
 
-export function mensajeRevision(a: Analisis, nombre: string | null) {
+export type Deposito = { monto: number; fuente: "resumen" | "anotado" | "revolution" | "manual" } | null;
+
+/** "$300", "1.000" o "300,50" → número. */
+function leerMonto(texto: string | null | undefined) {
+  let t = (texto ?? "").replace(/[^\d.,]/g, "");
+  if (/^\d{1,3}(\.\d{3})+(,\d+)?$/.test(t)) t = t.replace(/\./g, "");
+  const n = Number(t.replace(",", "."));
+  return Number.isFinite(n) && n > 0 ? n : null;
+}
+
+/** El depósito para el reporte: el del resumen; si no figura, el anotado en el cliente; si no, Revolution; si no, el puesto a mano. */
+export function depositoDe(datos: { depositado: number; depositoManual?: number }, anotado: { fondeo?: string | null; revolution?: number | null } = {}): Deposito {
+  if (datos.depositado > 0) return { monto: datos.depositado, fuente: "resumen" };
+  const fondeo = leerMonto(anotado.fondeo);
+  if (fondeo) return { monto: fondeo, fuente: "anotado" };
+  if (anotado.revolution && anotado.revolution > 0) return { monto: anotado.revolution, fuente: "revolution" };
+  return datos.depositoManual ? { monto: datos.depositoManual, fuente: "manual" } : null;
+}
+
+function fraseDeposito(dep: Deposito, inicial = 0) {
+  if (!dep) return "En este resumen no figura cuánto depositaste.";
+  if (dep.fuente === "resumen") return `Depositaste ${usd(dep.monto)}${inicial > 0 ? `, y ya tenías ${usd(inicial)} en la cuenta cuando empieza el resumen` : ""}.`;
+  return `Depositaste ${usd(dep.monto)}${dep.fuente === "manual" ? "" : " según mis registros"} (en este resumen no figura).`;
+}
+
+export function mensajeRevision(a: Analisis, nombre: string | null, dep: Deposito = depositoDe(a)) {
   // "Pierde más de lo que gana" ya lo cuenta la frase de aciertos: no se repite, pero su regla sí va.
   const principales = a.hallazgos.slice(0, 3);
-  const intro = `Miré tus ${a.total} operaciones: ${a.neto < 0 ? `quedaste ${usd(a.neto)} abajo` : `vas ${usd(a.neto)} arriba`}.`;
+  const intro = `${fraseDeposito(dep, a.inicial)} Miré tus ${a.total} operaciones: ${a.neto < 0 ? `quedaste ${usd(a.neto)} abajo` : `vas ${usd(a.neto)} arriba`}.`;
   const cuerpo = [fraseAciertos(a), ...a.hallazgos.filter((h) => h.clave !== "pierde_mas").slice(0, 3).map((h) => h.mensaje)];
   // Si un solo activo explica la mayor parte de lo perdido, se lo dice.
   const [activo, datosActivo] = Object.entries(a.porSimbolo).sort((x, y) => x[1].neto - y[1].neto)[0] ?? [];
@@ -401,7 +426,7 @@ export function comparar(lista: Resumen[]) {
     cuentas: lista.length,
     enGanancia: lista.filter((r) => r.neto > 0).length,
     neto: total((r) => r.neto),
-    depositado: total((r) => r.depositado),
+    depositado: total((r) => (r as Guardado).depositoUsado ?? r.depositado),
     operaciones: ops,
     pctGanadas: ops ? Math.round((total((r) => r.ganadas) / ops) * 100) : 0,
     pctEnCero: ops ? Math.round((total((r) => r.enCero ?? 0) / ops) * 100) : 0,
@@ -423,12 +448,13 @@ const FRASE_ERROR: Record<Clave, string> = {
   apurado: "Varias veces volviste a entrar enseguida después de perder. Ahí se opera caliente.",
 };
 
+/** Lo que hay en la columna `datos` de cada revisión. */
+export type Guardado = Resumen & { informe?: Analisis; mensajeEditado?: string; depositoManual?: number; depositoUsado?: number | null };
+
 /** El mensaje de una revisión guardada: el que editaste, o el armado a partir de sus errores. */
-export function mensajeGuardado(datos: Resumen & { informe?: Analisis; mensaje?: string }, nombre: string | null) {
-  // Los guardados con las cinco reglas fijas de antes no estaban editados: se arman de nuevo.
-  if (datos.mensaje && !datos.mensaje.includes(REGLAS_VIEJAS)) return datos.mensaje;
-  if (datos.informe) return mensajeRevision(datos.informe, nombre);
-  return armar(nombre, "Estuve mirando tu resumen y te paso lo que vi.", [fraseAciertos(datos), ...datos.errores.filter((e) => e !== "pierde_mas").slice(0, 3).map((e) => FRASE_ERROR[e])], datos.errores, datos, datos.neto);
+export function mensajeGuardado(datos: Guardado, nombre: string | null, dep: Deposito) {
+  if (datos.mensajeEditado) return datos.mensajeEditado;
+  if (datos.informe) return mensajeRevision(datos.informe, nombre, dep);
+  return armar(nombre, `${fraseDeposito(dep)} Estuve mirando tu resumen y te paso lo que vi.`, [fraseAciertos(datos), ...datos.errores.filter((e) => e !== "pierde_mas").slice(0, 3).map((e) => FRASE_ERROR[e])], datos.errores, datos, datos.neto);
 }
 
-const REGLAS_VIEJAS = "siempre con stop loss y sin moverlo en contra, arriesgar como máximo el 2% por operación, no abrir dos veces lo mismo";

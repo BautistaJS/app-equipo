@@ -1,14 +1,16 @@
-import { fraseAciertos, reglasPara, type Analisis } from "@/lib/estado-cuenta";
+import { fraseAciertos, reglasPara, type Analisis, type Deposito } from "@/lib/estado-cuenta";
 
 export const usdEntero = (n: number) => (n < 0 ? "-" : "") + "US$" + Math.abs(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 
 /** Las cuatro cifras de una revisión y sus avisos sobre datos que faltan. */
-export function CifrasCuenta({ a }: { a: Analisis }) {
+const FUENTE = { resumen: "según el resumen", anotado: "anotado en el cliente", revolution: "según Revolution", manual: "cargado a mano" };
+
+export function CifrasCuenta({ a, deposito }: { a: Analisis; deposito: Deposito }) {
   return (
     <>
       <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
         {[
-          ["puso de afuera", a.sinPlata ? "—" : usdEntero(a.depositado)],
+          [deposito ? `depositó (${FUENTE[deposito.fuente]})` : "depósito", deposito ? usdEntero(deposito.monto) : "no figura"],
           ["retiró afuera", a.sinPlata ? "—" : usdEntero(a.retirado)],
           ["resultado operando", usdEntero(a.neto)],
           [`ganadas / perdidas / en cero (de ${a.total})`, `${a.ganadas} / ${a.perdidas} / ${a.enCero ?? 0}`],
@@ -21,9 +23,10 @@ export function CifrasCuenta({ a }: { a: Analisis }) {
       </div>
       <p className="mt-2 text-[12px] text-ink-faint">En cero (break even): las que cerraron entre -US$0,50 y +US$0,50.</p>
       <p className="mt-2 text-[13px]">{fraseAciertos(a)}</p>
+      {deposito?.fuente !== "resumen" && <p className="mt-2 text-[12px] text-warn">En este archivo no figura el depósito{deposito ? `: se usa el ${FUENTE[deposito.fuente]}.` : "."}</p>}
       {a.sinPlata && (
         <p className="mt-2 text-[12px] text-warn">
-          El CSV trae solo las operaciones: no dice cuánto depositó ni cuánto tenía, así que no se mide el riesgo por operación. Para eso pedile el resumen en PDF.
+          El CSV trae solo las operaciones: no dice cuánto tenía la cuenta, así que no se mide el riesgo por operación. Para eso pedile el resumen en PDF.
         </p>
       )}
       {a.inicial > 0 && a.desde && (
