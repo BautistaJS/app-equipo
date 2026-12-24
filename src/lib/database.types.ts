@@ -668,6 +668,11 @@ export type Database = {
         { whatsapp?: string | null }
       >;
       revolution_cuentas: TableDef<RevolutionCuenta, RevolutionCuenta, Partial<RevolutionCuenta>>;
+      revisiones_cuentas: TableDef<
+        { owner_id: string; cuenta: string; cliente_id: string | null; desde: string | null; hasta: string | null; datos: unknown; updated_at: string },
+        { owner_id: string; cuenta: string; cliente_id?: string | null; desde?: string | null; hasta?: string | null; datos: unknown; updated_at?: string },
+        { cliente_id?: string | null; datos?: unknown }
+      >;
       presupuestos: TableDef<Presupuesto, Presupuesto, Partial<Presupuesto>>;
       exness_eventos: TableDef<ExnessEvento, Partial<ExnessEvento>, Partial<ExnessEvento>>;
       exness_sync_estado: TableDef<ExnessSyncEstado, Partial<ExnessSyncEstado>, Partial<ExnessSyncEstado>>;

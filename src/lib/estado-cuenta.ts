@@ -60,7 +60,8 @@ const dia = (t: number) => `${new Date(t).getUTCDate()}/${new Date(t).getUTCMont
 export const nombreSimbolo = (s: string) =>
   /^XAU/i.test(s) ? "oro" : /^XAG/i.test(s) ? "plata" : /^BTC/i.test(s) ? "bitcoin" : /^ETH/i.test(s) ? "ethereum" : /OIL/i.test(s) ? "petróleo" : s.replace(/m$/, "");
 
-export type Hallazgo = { titulo: string; detalle: string; mensaje: string; peso: number };
+export type Clave = "peores" | "sin_stop" | "rescate" | "tamano" | "doble" | "pierde_mas" | "apurado";
+export type Hallazgo = { clave: Clave; titulo: string; detalle: string; mensaje: string; peso: number };
 
 export function analizar({ operaciones: ops, movimientos }: Estado) {
   const depositado = suma(movimientos.filter((m) => m.monto > 0).map((m) => m.monto));
@@ -82,6 +83,7 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
     const cuales = peores.map((o) => `${nombreSimbolo(o.simbolo)} del ${dia(o.abre)} (${usd(o.resultado)}${o.sl ? "" : ", sin stop"})`).join(" y ");
     const pct = Math.round((enPeores / base) * 100);
     hallazgos.push({
+      clave: "peores",
       titulo: "Dos operaciones se llevaron buena parte de la pérdida",
       detalle: `${cuales}: ${usd(enPeores)}, el ${pct}% de todo lo perdido.`,
       mensaje: `Lo más grave fueron dos operaciones: ${cuales}. Entre las dos se fueron ${usd(enPeores)}, el ${pct}% de todo lo que perdiste.`,
@@ -93,6 +95,7 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
   if (sinStop.length) {
     const total = -suma(sinStop.map((o) => o.resultado));
     hallazgos.push({
+      clave: "sin_stop",
       titulo: "Pérdidas sin stop loss",
       detalle: `${cuantas(sinStop.length, "operación perdedora terminó", "operaciones perdedoras terminaron")} sin stop: ${usd(total)}.`,
       mensaje: `${sinStop.length === 1 ? "Una operación perdedora no tenía" : `${sinStop.length} operaciones perdedoras no tenían`} stop, y ahí se fueron ${usd(total)}.`,
@@ -105,6 +108,7 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
   if (rescates.length) {
     const total = suma(rescates.map((m) => m.monto));
     hallazgos.push({
+      clave: "rescate",
       titulo: "Cargó plata con una operación perdedora abierta",
       detalle: `${rescates.length} depósito${rescates.length === 1 ? "" : "s"} (${usd(total)}) mientras había operaciones abiertas que terminaron en pérdida.`,
       mensaje: `Cargaste ${usd(total)} mientras tenías operaciones abiertas que venían perdiendo. No sirve poner plata para aguantar una operación.`,
@@ -123,6 +127,7 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
     const g = grandes[0];
     const pct = Math.min(100, Math.round(g.parte * 100));
     hallazgos.push({
+      clave: "tamano",
       titulo: "Arriesgó demasiado en una sola operación",
       detalle: `${cuantas(grandes.length, "operación perdió", "operaciones perdieron")} el 10% del saldo o más. La peor: el ${dia(g.o.abre)} en ${nombreSimbolo(g.o.simbolo)}, ${usd(g.o.resultado)} con ${usd(g.saldo)} en la cuenta (${pct}%).`,
       mensaje: `Arriesgaste demasiado para lo que tenías: el ${dia(g.o.abre)} había ${usd(g.saldo)} y perdiste ${usd(g.o.resultado)} en una sola de ${nombreSimbolo(g.o.simbolo)}.`,
@@ -134,6 +139,7 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
   const dobles = perdidas.filter((b) => perdidas.some((a) => a !== b && a.simbolo === b.simbolo && a.tipo === b.tipo && a.abre < b.abre && b.abre - a.abre < 1_800_000 && a.cierra > b.abre));
   if (dobles.length) {
     hallazgos.push({
+      clave: "doble",
       titulo: "Repitió la misma operación",
       detalle: `${cuantas(dobles.length, "vez", "veces")} abrió otra igual (mismo activo y dirección) con la anterior todavía abierta, y perdió.`,
       mensaje: "Abriste dos veces la misma operación, así que cuando salió mal dolió el doble.",
@@ -145,6 +151,7 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
   const pierde = -mediana(perdidas.map((o) => o.resultado));
   if (ganadas.length && perdidas.length && pierde > gana) {
     hallazgos.push({
+      clave: "pierde_mas",
       titulo: "Cuando pierde, pierde más de lo que gana",
       detalle: `Ganó ${ganadas.length} y perdió ${perdidas.length}. Ganancia típica ${usd(gana)}, pérdida típica ${usd(pierde)}.`,
       mensaje: `Cuando ganabas, ganabas poco (${usd(gana)} aprox) y cuando perdías, perdías más (${usd(pierde)}).`,
@@ -161,6 +168,7 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
   const relampago = ops.filter((o) => o.cierra - o.abre < 120_000).length;
   if (calientes >= 5 || (relampago >= 3 && relampago >= ops.length * 0.15)) {
     hallazgos.push({
+      clave: "apurado",
       titulo: "Opera apurado",
       detalle: `${cuantas(relampago, "operación duró", "operaciones duraron")} menos de 2 minutos y ${cuantas(calientes, "vez", "veces")} volvió a entrar antes de 3 minutos después de perder.`,
       mensaje: "Varias veces volviste a entrar enseguida después de perder. Ahí se opera caliente.",
@@ -175,7 +183,17 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
   if (ops.length && conStop / ops.length >= 0.5) bien.push("en la mayoría de las operaciones pusiste stop, o sea que sabés hacerlo");
   if (bienSimbolos.length) bien.push(`en ${bienSimbolos.map(nombreSimbolo).join(" y ")} te fue mejor`);
 
+  const porSimbolo: Record<string, { ops: number; neto: number }> = {};
+  for (const o of ops) {
+    const k = nombreSimbolo(o.simbolo);
+    porSimbolo[k] ??= { ops: 0, neto: 0 };
+    porSimbolo[k].ops++;
+    porSimbolo[k].neto += o.resultado;
+  }
+
   return {
+    porSimbolo,
+    conStop,
     depositado,
     retirado,
     neto,
@@ -205,4 +223,68 @@ export function mensajeRevision(a: Analisis, nombre: string | null) {
     a.neto < 0 ? "No cargues nada todavía. Practiquemos una semana en demo y lo vemos juntos, te va?" : "Cuando quieras lo repasamos juntos, te va?",
   );
   return partes.join("\n\n");
+}
+
+// ---------- Comparación entre cuentas revisadas ----------
+
+/** Lo que se guarda de cada revisión (el PDF y las operaciones no se guardan). */
+export type Resumen = {
+  total: number;
+  ganadas: number;
+  perdidas: number;
+  conStop: number;
+  depositado: number;
+  retirado: number;
+  neto: number;
+  errores: Clave[];
+  porSimbolo: Record<string, { ops: number; neto: number }>;
+};
+
+export const resumir = (a: Analisis): Resumen => ({
+  total: a.total,
+  ganadas: a.ganadas,
+  perdidas: a.perdidas,
+  conStop: a.conStop,
+  depositado: a.depositado,
+  retirado: a.retirado,
+  neto: a.neto,
+  errores: a.hallazgos.map((h) => h.clave),
+  porSimbolo: a.porSimbolo,
+});
+
+export const NOMBRE_ERROR: Record<Clave, string> = {
+  peores: "Dos operaciones explican gran parte de la pérdida",
+  sin_stop: "Pérdidas sin stop loss",
+  rescate: "Cargan plata para aguantar una pérdida",
+  tamano: "Arriesgan demasiado por operación",
+  doble: "Repiten la misma operación",
+  pierde_mas: "Pierden más de lo que ganan por operación",
+  apurado: "Operan apurados",
+};
+
+export function comparar(lista: Resumen[]) {
+  const total = (f: (r: Resumen) => number) => suma(lista.map(f));
+  const errores = (Object.keys(NOMBRE_ERROR) as Clave[])
+    .map((clave) => ({ clave, cuentas: lista.filter((r) => r.errores.includes(clave)).length }))
+    .filter((e) => e.cuentas > 0)
+    .sort((a, b) => b.cuentas - a.cuentas);
+  const simbolos = new Map<string, { ops: number; neto: number }>();
+  for (const r of lista) {
+    for (const [s, v] of Object.entries(r.porSimbolo)) {
+      const x = simbolos.get(s) ?? { ops: 0, neto: 0 };
+      simbolos.set(s, { ops: x.ops + v.ops, neto: x.neto + v.neto });
+    }
+  }
+  const ops = total((r) => r.total);
+  return {
+    cuentas: lista.length,
+    enGanancia: lista.filter((r) => r.neto > 0).length,
+    neto: total((r) => r.neto),
+    depositado: total((r) => r.depositado),
+    operaciones: ops,
+    pctGanadas: ops ? Math.round((total((r) => r.ganadas) / ops) * 100) : 0,
+    pctConStop: ops ? Math.round((total((r) => r.conStop) / ops) * 100) : 0,
+    errores,
+    simbolos: Array.from(simbolos, ([nombre, v]) => ({ nombre, ...v })).sort((a, b) => b.ops - a.ops),
+  };
 }

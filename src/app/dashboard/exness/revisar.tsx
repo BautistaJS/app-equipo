@@ -4,7 +4,8 @@ import { useState } from "react";
 import Link from "next/link";
 import { Copy, FileUp, MessageCircle } from "lucide-react";
 import { createClient } from "@/lib/supabase/client";
-import { analizar, leerEstado, mensajeRevision, REGLAS, type Analisis } from "@/lib/estado-cuenta";
+import Comparacion from "./comparacion";
+import { analizar, leerEstado, mensajeRevision, resumir, REGLAS, type Analisis, type Estado } from "@/lib/estado-cuenta";
 import { linkWhatsApp } from "@/lib/whatsapp";
 import { useToast } from "@/components/toast-provider";
 
@@ -42,28 +43,60 @@ export default function Revisar({ userId }: { userId: string }) {
   const [error, setError] = useState<string | null>(null);
   const [rev, setRev] = useState<Revision | null>(null);
   const [mensaje, setMensaje] = useState("");
+  const [version, setVersion] = useState(0);
 
-  async function cargar(archivo: File) {
+  /** Guarda solo el resumen de resultados (una fila por cuenta: el PDF nuevo pisa al anterior). */
+  async function guardar(estado: Estado, analisis: Analisis, clienteId: string | null) {
+    if (!estado.cuenta) return false;
+    const fecha = (t: number) => new Date(t).toISOString().slice(0, 10);
+    const { error } = await supabase.from("revisiones_cuentas").upsert({
+      owner_id: userId,
+      cuenta: estado.cuenta,
+      cliente_id: clienteId,
+      desde: fecha(estado.operaciones[0].abre),
+      hasta: fecha(Math.max(...estado.operaciones.map((o) => o.cierra))),
+      datos: resumir(analisis),
+      updated_at: new Date().toISOString(),
+    });
+    return !error;
+  }
+
+  async function cargar(archivos: File[]) {
     setLeyendo(true);
     setError(null);
     setRev(null);
-    try {
-      const estado = leerEstado(await renglonesDelPdf(archivo));
-      if (estado.operaciones.length === 0) {
-        setError("No encontré operaciones cerradas. Tiene que ser el PDF del resumen de cuenta (statement) de Exness.");
-      } else {
+    const fallaron: string[] = [];
+    let mostrado = false;
+    let guardadas = 0;
+    for (const archivo of archivos) {
+      try {
+        const estado = leerEstado(await renglonesDelPdf(archivo));
+        if (estado.operaciones.length === 0) {
+          fallaron.push(archivo.name);
+          continue;
+        }
         let cliente: Revision["cliente"] = null;
         if (estado.cuenta) {
           const { data } = await supabase.from("clientes").select("id, nombre, telefono").eq("owner_id", userId).eq("cuenta", estado.cuenta).limit(1);
           cliente = data?.[0] ?? null;
         }
         const analisis = analizar(estado);
-        setRev({ analisis, cuenta: estado.cuenta, cliente });
-        setMensaje(mensajeRevision(analisis, cliente?.nombre ?? null));
+        if (await guardar(estado, analisis, cliente?.id ?? null)) guardadas++;
+        // Con varios archivos, abajo se muestra el detalle del primero.
+        if (!mostrado) {
+          mostrado = true;
+          setRev({ analisis, cuenta: estado.cuenta, cliente });
+          setMensaje(mensajeRevision(analisis, cliente?.nombre ?? null));
+        }
+      } catch (e) {
+        console.error(e);
+        fallaron.push(archivo.name);
       }
-    } catch (e) {
-      console.error(e);
-      setError("No pude leer ese archivo.");
+    }
+    if (fallaron.length) setError(`No pude leer: ${fallaron.join(", ")}. Tiene que ser el PDF del resumen de cuenta (statement) de Exness con operaciones cerradas.`);
+    if (guardadas) {
+      notify(guardadas === 1 ? "Guardada en la comparación." : `${guardadas} cuentas guardadas en la comparación.`);
+      setVersion((v) => v + 1);
     }
     setLeyendo(false);
   }
@@ -84,18 +117,19 @@ export default function Revisar({ userId }: { userId: string }) {
     <div className="flex flex-col gap-4">
       <div className={CARD}>
         <h3 className="text-[15px] font-semibold">Revisión de cuenta</h3>
-        <p className="mb-3 mt-1 text-[13px] text-ink-soft">Subí el resumen de Exness en PDF y te marco los errores y el mensaje para el cliente. El archivo no se guarda ni sale de tu dispositivo.</p>
+        <p className="mb-3 mt-1 text-[13px] text-ink-soft">Subí el resumen de Exness en PDF y te marco los errores y el mensaje para el cliente. Podés elegir varios a la vez. El PDF no se guarda ni sale de tu dispositivo: solo queda el resumen de resultados, para comparar.</p>
         <label className="btn-primary inline-flex cursor-pointer items-center gap-2">
           <FileUp size={15} /> {leyendo ? "Leyendo…" : "Elegir PDF"}
           <input
             type="file"
             accept="application/pdf"
+            multiple
             className="sr-only"
             disabled={leyendo}
             onChange={(e) => {
-              const f = e.target.files?.[0];
+              const f = Array.from(e.target.files ?? []);
               e.target.value = "";
-              if (f) cargar(f);
+              if (f.length) cargar(f);
             }}
           />
         </label>
@@ -166,6 +200,8 @@ export default function Revisar({ userId }: { userId: string }) {
           </div>
         </>
       )}
+
+      <Comparacion userId={userId} version={version} />
     </div>
   );
 }
