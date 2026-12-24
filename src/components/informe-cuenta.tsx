@@ -1,4 +1,4 @@
-import { reglasPara, type Analisis } from "@/lib/estado-cuenta";
+import { fraseAciertos, reglasPara, type Analisis } from "@/lib/estado-cuenta";
 
 export const usdEntero = (n: number) => (n < 0 ? "-" : "") + "US$" + Math.abs(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 
@@ -20,6 +20,7 @@ export function CifrasCuenta({ a }: { a: Analisis }) {
         ))}
       </div>
       <p className="mt-2 text-[12px] text-ink-faint">En cero (break even): las que cerraron entre -US$0,50 y +US$0,50.</p>
+      <p className="mt-2 text-[13px]">{fraseAciertos(a)}</p>
       {a.sinPlata && (
         <p className="mt-2 text-[12px] text-warn">
           El CSV trae solo las operaciones: no dice cuánto depositó ni cuánto tenía, así que no se mide el riesgo por operación. Para eso pedile el resumen en PDF.

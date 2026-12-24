@@ -264,6 +264,7 @@ export function analizar({ operaciones: ops, movimientos, inicial, sinPlata }: E
     enCero,
     saldo: sinPlata ? null : Math.max(0, inicial + suma(movimientos.map((m) => m.monto)) + neto),
     pierdeTipica: pierde,
+    ganaTipica: gana,
     hallazgos: hallazgos.sort((a, b) => b.peso - a.peso),
     bien,
   };
@@ -316,10 +317,22 @@ function armar(nombre: string | null, intro: string, cuerpo: string[], claves: C
   return partes.join("\n\n");
 }
 
+/** Cuántas gana y cuántas pierde, y qué significa: va en todas las devoluciones. */
+export function fraseAciertos(a: { ganadas: number; perdidas: number; enCero?: number; neto: number; ganaTipica?: number; pierdeTipica?: number }) {
+  const cuenta = `ganaste ${a.ganadas}, perdiste ${a.perdidas}${a.enCero ? ` y ${a.enCero} salieron en cero` : ""}`;
+  const montos = a.ganaTipica && a.pierdeTipica ? ` La ganancia típica es ${usd(a.ganaTipica)} y la pérdida típica ${usd(a.pierdeTipica)}.` : "";
+  if (a.neto > 0) return `Sos rentable en este período: ${cuenta}.${montos}`;
+  if (a.ganadas > a.perdidas) {
+    return `Algo bueno que quiero que sepas: ganás más veces de las que perdés (${cuenta}), o sea que acertar sabés.${montos} Por eso igual quedás abajo: lo que hay que achicar son las pérdidas.`;
+  }
+  return `En cantidad, ${cuenta}.${montos}`;
+}
+
 export function mensajeRevision(a: Analisis, nombre: string | null) {
+  // "Pierde más de lo que gana" ya lo cuenta la frase de aciertos: no se repite, pero su regla sí va.
   const principales = a.hallazgos.slice(0, 3);
   const intro = `Miré tus ${a.total} operaciones: ${a.neto < 0 ? `quedaste ${usd(a.neto)} abajo` : `vas ${usd(a.neto)} arriba`}.`;
-  const cuerpo = principales.map((h) => h.mensaje);
+  const cuerpo = [fraseAciertos(a), ...a.hallazgos.filter((h) => h.clave !== "pierde_mas").slice(0, 3).map((h) => h.mensaje)];
   // Si un solo activo explica la mayor parte de lo perdido, se lo dice.
   const [activo, datosActivo] = Object.entries(a.porSimbolo).sort((x, y) => x[1].neto - y[1].neto)[0] ?? [];
   if (activo && a.neto < 0 && datosActivo.neto <= a.neto * 0.6 && Object.keys(a.porSimbolo).length > 1) {
@@ -415,7 +428,7 @@ export function mensajeGuardado(datos: Resumen & { informe?: Analisis; mensaje?:
   // Los guardados con las cinco reglas fijas de antes no estaban editados: se arman de nuevo.
   if (datos.mensaje && !datos.mensaje.includes(REGLAS_VIEJAS)) return datos.mensaje;
   if (datos.informe) return mensajeRevision(datos.informe, nombre);
-  return armar(nombre, "Estuve mirando tu resumen y te paso lo que vi.", datos.errores.slice(0, 3).map((e) => FRASE_ERROR[e]), datos.errores, datos, datos.neto);
+  return armar(nombre, "Estuve mirando tu resumen y te paso lo que vi.", [fraseAciertos(datos), ...datos.errores.filter((e) => e !== "pierde_mas").slice(0, 3).map((e) => FRASE_ERROR[e])], datos.errores, datos, datos.neto);
 }
 
 const REGLAS_VIEJAS = "siempre con stop loss y sin moverlo en contra, arriesgar como máximo el 2% por operación, no abrir dos veces lo mismo";
