@@ -8,11 +8,13 @@ export type Operacion = {
   lotes: number;
   sl: number;
   resultado: number;
+  /** Cómo se cerró según el CSV ("sl", "tp", "user", "so" = cierre forzado). El PDF no lo trae. */
+  motivo?: string;
 };
 /** `interno`: pasó plata entre sus propias cuentas de Exness; no entró ni salió de su bolsillo. */
 export type Movimiento = { fecha: number; monto: number; interno: boolean };
 /** `inicial`: lo que ya había en la cuenta cuando empieza el período del resumen. */
-export type Estado = { cuenta: string | null; inicial: number; operaciones: Operacion[]; movimientos: Movimiento[] };
+export type Estado = { sinPlata?: boolean; cuenta: string | null; inicial: number; operaciones: Operacion[]; movimientos: Movimiento[] };
 
 const FECHA = String.raw`(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})`;
 const NUM = String.raw`(-?[\d.]+)`;
@@ -62,6 +64,32 @@ export function leerEstado(renglones: string[]): Estado {
 }
 
 const cuantas = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
+/** El CSV de "Historial de operaciones" de Exness: trae las operaciones, pero no depósitos, saldo ni número de cuenta. */
+export function leerHistorialCsv(texto: string): Estado {
+  const [cabecera = "", ...filas] = texto.replace(/^\uFEFF/, "").trim().split(/\r?\n/);
+  const columnas = cabecera.split(",").map((c) => c.trim().toLowerCase());
+  const operaciones: Operacion[] = [];
+  if (["opening_time_utc", "closing_time_utc", "type", "profit", "symbol"].every((c) => columnas.includes(c))) {
+    for (const fila of filas) {
+      const celdas = fila.split(",");
+      const v = (c: string) => celdas[columnas.indexOf(c)]?.trim() ?? "";
+      const tipo = v("type");
+      if ((tipo !== "buy" && tipo !== "sell") || !v("closing_time_utc")) continue;
+      operaciones.push({
+        tipo,
+        abre: Date.parse(v("opening_time_utc").slice(0, 19) + "Z"),
+        cierra: Date.parse(v("closing_time_utc").slice(0, 19) + "Z"),
+        simbolo: v("symbol"),
+        lotes: Number(v("lots")),
+        sl: Number(v("stop_loss")),
+        resultado: Number(v("profit")) + Number(v("commission")) + Number(v("swap")),
+        motivo: v("close_reason").toLowerCase(),
+      });
+    }
+  }
+  return { sinPlata: true, cuenta: null, inicial: 0, movimientos: [], operaciones: operaciones.sort((a, b) => a.abre - b.abre) };
+}
+
 const suma = (a: number[]) => a.reduce((t, n) => t + n, 0);
 const mediana = (a: number[]) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : 0);
 const usd = (n: number) => "US$" + Math.abs(n).toLocaleString("es-AR", { maximumFractionDigits: Math.abs(n) < 10 ? 2 : 0 });
@@ -69,10 +97,10 @@ const dia = (t: number) => `${new Date(t).getUTCDate()}/${new Date(t).getUTCMont
 export const nombreSimbolo = (s: string) =>
   /^XAU/i.test(s) ? "oro" : /^XAG/i.test(s) ? "plata" : /^BTC/i.test(s) ? "bitcoin" : /^ETH/i.test(s) ? "ethereum" : /OIL/i.test(s) ? "petróleo" : s.replace(/m$/, "");
 
-export type Clave = "peores" | "sin_stop" | "rescate" | "tamano" | "doble" | "pierde_mas" | "apurado";
+export type Clave = "forzado" | "peores" | "sin_stop" | "rescate" | "tamano" | "doble" | "pierde_mas" | "apurado";
 export type Hallazgo = { clave: Clave; titulo: string; detalle: string; mensaje: string; peso: number };
 
-export function analizar({ operaciones: ops, movimientos, inicial }: Estado) {
+export function analizar({ operaciones: ops, movimientos, inicial, sinPlata }: Estado) {
   const afuera = movimientos.filter((m) => !m.interno);
   const depositado = suma(afuera.filter((m) => m.monto > 0).map((m) => m.monto));
   const retirado = -suma(afuera.filter((m) => m.monto < 0).map((m) => m.monto));
@@ -126,7 +154,8 @@ export function analizar({ operaciones: ops, movimientos, inicial }: Estado) {
     });
   }
 
-  const grandes = perdidas
+  // Sin saber cuánta plata había (CSV) no se puede medir el riesgo por operación.
+  const grandes = (sinPlata ? [] : perdidas)
     .map((o) => {
       const saldo = saldoAl(o.abre);
       return { o, saldo, parte: saldo > 0 ? -o.resultado / saldo : 0 };
@@ -154,6 +183,18 @@ export function analizar({ operaciones: ops, movimientos, inicial }: Estado) {
       detalle: `${cuantas(dobles.length, "vez", "veces")} abrió otra igual (mismo activo y dirección) con la anterior todavía abierta, y perdió.`,
       mensaje: "Abriste dos veces la misma operación, así que cuando salió mal dolió el doble.",
       peso: 55,
+    });
+  }
+
+  const forzados = perdidas.filter((o) => o.motivo === "so");
+  if (forzados.length) {
+    const total = -suma(forzados.map((o) => o.resultado));
+    hallazgos.push({
+      clave: "forzado",
+      titulo: "Exness le cerró operaciones por falta de margen",
+      detalle: `${cuantas(forzados.length, "operación cerrada", "operaciones cerradas")} a la fuerza (stop out): ${usd(total)}.`,
+      mensaje: `Exness te cerró ${cuantas(forzados.length, "operación", "operaciones")} porque la cuenta ya no aguantaba: ${usd(total)}. Eso es estar operando mucho más grande de lo que la cuenta permite.`,
+      peso: 95,
     });
   }
 
@@ -204,6 +245,7 @@ export function analizar({ operaciones: ops, movimientos, inicial }: Estado) {
   return {
     inicial,
     desde: ops[0]?.abre ?? null,
+    sinPlata: !!sinPlata,
     porSimbolo,
     conStop,
     depositado,
@@ -265,6 +307,7 @@ export const resumir = (a: Analisis): Resumen => ({
 });
 
 export const NOMBRE_ERROR: Record<Clave, string> = {
+  forzado: "Cierres forzados por falta de margen",
   peores: "Dos operaciones explican gran parte de la pérdida",
   sin_stop: "Pérdidas sin stop loss",
   rescate: "Cargan plata para aguantar una pérdida",
