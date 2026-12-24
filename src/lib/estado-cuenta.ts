@@ -232,10 +232,13 @@ export function analizar({ operaciones: ops, movimientos, inicial, sinPlata }: E
   }
 
   const conStop = ops.filter((o) => o.sl).length;
-  const bienSimbolos = Array.from(new Set(ops.map((o) => o.simbolo))).filter((s) => suma(ops.filter((o) => o.simbolo === s).map((o) => o.resultado)) > 0);
+  const bienSimbolos = Array.from(new Set(ops.map((o) => o.simbolo))).filter((s) => {
+    const del = ops.filter((o) => o.simbolo === s);
+    return del.length >= 10 && suma(del.map((o) => o.resultado)) > 0;
+  });
   const bien: string[] = [];
   if (neto > 0) bien.push(`terminaste ${usd(neto)} arriba`);
-  if (ops.length && conStop / ops.length >= 0.5) bien.push("en la mayoría de las operaciones pusiste stop, o sea que sabés hacerlo");
+  if (ops.length && conStop / ops.length >= (sinStop.length ? 0.9 : 0.5)) bien.push("en la mayoría de las operaciones pusiste stop, o sea que sabés hacerlo");
   if (bienSimbolos.length) bien.push(`en ${bienSimbolos.map(nombreSimbolo).join(" y ")} te fue mejor`);
 
   const porSimbolo: Record<string, { ops: number; neto: number }> = {};
@@ -259,6 +262,8 @@ export function analizar({ operaciones: ops, movimientos, inicial, sinPlata }: E
     ganadas: ganadas.length,
     perdidas: perdidas.length,
     enCero,
+    saldo: sinPlata ? null : Math.max(0, inicial + suma(movimientos.map((m) => m.monto)) + neto),
+    pierdeTipica: pierde,
     hallazgos: hallazgos.sort((a, b) => b.peso - a.peso),
     bien,
   };
@@ -266,22 +271,62 @@ export function analizar({ operaciones: ops, movimientos, inicial, sinPlata }: E
 
 export type Analisis = ReturnType<typeof analizar>;
 
-export const REGLAS = [
-  "siempre con stop loss y sin moverlo en contra",
-  "arriesgar como máximo el 2% por operación",
-  "no abrir dos veces lo mismo",
-  "no cargar plata para salvar una operación",
-  "si perdés dos seguidas, cerrás por hoy",
-];
+/** Una regla por error, con los números de esa cuenta. Solo salen las de sus tres errores más graves. */
+export function reglasPara(claves: Clave[], datos: { saldo?: number | null; pierdeTipica?: number; enCero?: number; total?: number } = {}) {
+  const { saldo, pierdeTipica, enCero = 0, total = 0 } = datos;
+  const tope =
+    saldo == null
+      ? "arriesgá como máximo el 2% de tu cuenta en cada operación"
+      : saldo < 50
+        ? `con ${usd(saldo)} en la cuenta casi cualquier operación es demasiado grande: seguí en demo por ahora`
+        : `antes de entrar fijate cuánto perdés si toca el stop: no más de ${usd(saldo * 0.02)}`;
+  const casiSiempreEnCero = total > 0 && enCero / total >= 0.25;
+  const regla: Record<Clave, string> = {
+    forzado: "bajá el lote a 0,01 y tené una sola operación abierta hasta que dejes de sufrir cierres forzados",
+    peores: "poné el stop antes de entrar y aceptá esa pérdida: una sola operación no puede borrar semanas",
+    sin_stop: "ninguna operación sin stop, se pone en el momento de entrar y no se corre en contra",
+    rescate: "si una operación va mal, se cierra. No se carga plata para aguantarla",
+    tamano: tope,
+    doble: "una sola operación abierta por activo: nada de sumar otra igual",
+    pierde_mas: casiSiempreEnCero
+      ? "no corras el stop a la entrada apenas se mueve a favor: dejá que llegue al objetivo, y que el objetivo sea el doble del stop"
+      : `que el objetivo sea el doble del stop${pierdeTipica ? `: si arriesgás ${usd(pierdeTipica)}, buscá ${usd(pierdeTipica * 2)}` : ""}`,
+    apurado: "después de una pérdida, 15 minutos sin tocar nada. Máximo 5 operaciones por día",
+  };
+  return claves.slice(0, 3).map((c) => regla[c]);
+}
+
+const CIERRE: Record<Clave, string> = {
+  forzado: "Antes de volver a operar en real, hagamos una semana en demo con 0,01. Te va?",
+  peores: "La próxima antes de entrar pasame dónde va el stop y lo vemos. Dale?",
+  sin_stop: "Probá una semana sin una sola operación sin stop y mandame el resumen. Te va?",
+  rescate: "Antes de cargar de nuevo, escribime y lo vemos juntos. Dale?",
+  tamano: "Si querés calculamos juntos qué lote te corresponde. Te va?",
+  doble: "Probá una semana con una sola operación a la vez y contame cómo te sentís. Dale?",
+  pierde_mas: "Elegimos juntos un par de entradas y vemos dónde poner el objetivo, te va?",
+  apurado: "Probá una semana operando menos y mandame el resumen para compararlo. Dale?",
+};
+
+function armar(nombre: string | null, intro: string, cuerpo: string[], claves: Clave[], datos: Parameters<typeof reglasPara>[1], neto: number) {
+  const partes = [`Hola${nombre ? ` ${nombre.trim().split(/\s+/)[0]}` : ""}! ${intro}`, ...cuerpo];
+  if (claves.length) {
+    partes.push(`Para esta semana:\n${reglasPara(claves, datos).map((r) => `• ${r}`).join("\n")}`);
+    partes.push(CIERRE[claves[0]]);
+  } else partes.push(neto < 0 ? "Lo vemos juntos esta semana?" : "Vas bien. Seguí igual y lo repasamos en un tiempo.");
+  return partes.join("\n\n");
+}
 
 export function mensajeRevision(a: Analisis, nombre: string | null) {
-  const partes = [`Hola${nombre ? ` ${nombre.trim().split(/\s+/)[0]}` : ""}! Estuve mirando tu resumen y te paso lo que vi.`, ...a.hallazgos.map((h) => h.mensaje)];
-  if (a.bien.length) partes.push(`Lo bueno: ${a.bien.join("; ")}.`);
-  partes.push(`De ahora en más: ${REGLAS.join(", ")}.`);
-  partes.push(
-    a.neto < 0 ? "No cargues nada todavía. Practiquemos una semana en demo y lo vemos juntos, te va?" : "Cuando quieras lo repasamos juntos, te va?",
-  );
-  return partes.join("\n\n");
+  const principales = a.hallazgos.slice(0, 3);
+  const intro = `Miré tus ${a.total} operaciones: ${a.neto < 0 ? `quedaste ${usd(a.neto)} abajo` : `vas ${usd(a.neto)} arriba`}.`;
+  const cuerpo = principales.map((h) => h.mensaje);
+  // Si un solo activo explica la mayor parte de lo perdido, se lo dice.
+  const [activo, datosActivo] = Object.entries(a.porSimbolo).sort((x, y) => x[1].neto - y[1].neto)[0] ?? [];
+  if (activo && a.neto < 0 && datosActivo.neto <= a.neto * 0.6 && Object.keys(a.porSimbolo).length > 1) {
+    cuerpo.push(`Donde más se te va es en ${activo}: ${usd(datosActivo.neto)} en ${datosActivo.ops} operaciones.`);
+  }
+  if (a.bien.length) cuerpo.push(`Lo bueno: ${a.bien.join("; ")}.`);
+  return armar(nombre, intro, cuerpo, principales.map((h) => h.clave), a, a.neto);
 }
 
 // ---------- Comparación entre cuentas revisadas ----------
@@ -367,12 +412,10 @@ const FRASE_ERROR: Record<Clave, string> = {
 
 /** El mensaje de una revisión guardada: el que editaste, o el armado a partir de sus errores. */
 export function mensajeGuardado(datos: Resumen & { informe?: Analisis; mensaje?: string }, nombre: string | null) {
-  if (datos.mensaje) return datos.mensaje;
+  // Los guardados con las cinco reglas fijas de antes no estaban editados: se arman de nuevo.
+  if (datos.mensaje && !datos.mensaje.includes(REGLAS_VIEJAS)) return datos.mensaje;
   if (datos.informe) return mensajeRevision(datos.informe, nombre);
-  return [
-    `Hola${nombre ? ` ${nombre.trim().split(/\s+/)[0]}` : ""}! Estuve mirando tu resumen y te paso lo que vi.`,
-    ...datos.errores.map((e) => FRASE_ERROR[e]),
-    `De ahora en más: ${REGLAS.join(", ")}.`,
-    datos.neto < 0 ? "No cargues nada todavía. Practiquemos una semana en demo y lo vemos juntos, te va?" : "Cuando quieras lo repasamos juntos, te va?",
-  ].join("\n\n");
+  return armar(nombre, "Estuve mirando tu resumen y te paso lo que vi.", datos.errores.slice(0, 3).map((e) => FRASE_ERROR[e]), datos.errores, datos, datos.neto);
 }
+
+const REGLAS_VIEJAS = "siempre con stop loss y sin moverlo en contra, arriesgar como máximo el 2% por operación, no abrir dos veces lo mismo";

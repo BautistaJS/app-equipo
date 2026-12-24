@@ -108,6 +108,11 @@ export default function RevisionGuardada({ userId, clienteId, cuentas, nombre, t
                     Guardar cambios
                   </button>
                 )}
+                {f.datos.mensaje && (
+                  <button type="button" onClick={() => guardar(f, "")} className="btn-ghost text-[12px]">
+                    Volver al armado automático
+                  </button>
+                )}
                 <button type="button" onClick={() => copiar(mensaje)} className="btn-ghost inline-flex items-center gap-1 text-[12px]">
                   <Copy size={14} /> Copiar mensaje
                 </button>

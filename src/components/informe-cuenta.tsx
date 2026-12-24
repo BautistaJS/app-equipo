@@ -1,4 +1,4 @@
-import { REGLAS, type Analisis } from "@/lib/estado-cuenta";
+import { reglasPara, type Analisis } from "@/lib/estado-cuenta";
 
 export const usdEntero = (n: number) => (n < 0 ? "-" : "") + "US$" + Math.abs(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
 
@@ -49,7 +49,11 @@ export function ErroresCuenta({ a }: { a: Analisis }) {
           ))}
         </ol>
       )}
-      <p className="mt-3 text-[12px] text-ink-faint">Reglas para darle: {REGLAS.join("; ")}. El resumen muestra el stop con el que se cerró cada operación, no si lo movió antes.</p>
+      {a.hallazgos.length > 0 && (
+        <p className="mt-3 text-[12px] text-ink-faint">
+          Reglas para esta persona: {reglasPara(a.hallazgos.map((h) => h.clave), a).join("; ")}. El resumen muestra el stop con el que se cerró cada operación, no si lo movió antes.
+        </p>
+      )}
     </>
   );
 }
