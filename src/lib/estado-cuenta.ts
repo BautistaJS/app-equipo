@@ -1,0 +1,207 @@
+// Lee el "statement" (resumen de cuenta) de Exness y encuentra los errores de manejo. Sin base de datos ni red.
+
+export type Operacion = {
+  tipo: "buy" | "sell";
+  abre: number;
+  cierra: number;
+  simbolo: string;
+  lotes: number;
+  sl: number;
+  resultado: number;
+};
+export type Movimiento = { fecha: number; monto: number };
+export type Estado = { cuenta: string | null; operaciones: Operacion[]; movimientos: Movimiento[] };
+
+const FECHA = String.raw`(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})`;
+const NUM = String.raw`(-?[\d.]+)`;
+// id tipo apertura símbolo precio lotes cierre precio lotes S/L T/P comisión impuestos swap resultado
+const OPERACION = new RegExp(
+  `^\\d+ (buy|sell) ${FECHA} (\\S+) ${NUM} ${NUM} ${FECHA} ${NUM} ${NUM} ${NUM} ${NUM} ${NUM} ${NUM} ${NUM} (-?\\d{1,3}(?: \\d{3})*(?:\\.\\d+)?)$`,
+);
+const BALANCE = new RegExp(`^\\d+ balance ${FECHA} (.*?)\\s(-?\\d{1,3}(?: \\d{3})*(?:\\.\\d+)?)$`);
+
+const aFecha = (s: string) => Date.parse(s.replace(" ", "T") + "Z");
+const aNumero = (s: string) => Number(s.replace(/ /g, ""));
+
+/** Recibe el PDF ya pasado a renglones de texto. */
+export function leerEstado(renglones: string[]): Estado {
+  const operaciones: Operacion[] = [];
+  const movimientos: Movimiento[] = [];
+  let cuenta: string | null = null;
+  for (const crudo of renglones) {
+    const r = crudo.replace(/\s+/g, " ").trim();
+    cuenta ??= r.match(/Account: ?(\d+)/)?.[1] ?? null;
+    const op = r.match(OPERACION);
+    if (op) {
+      const [, tipo, abre, simbolo, , lotes, cierra, , , sl, , comision, impuestos, swap, ganancia] = op;
+      operaciones.push({
+        tipo: tipo as "buy" | "sell",
+        abre: aFecha(abre),
+        cierra: aFecha(cierra),
+        simbolo,
+        lotes: Number(lotes),
+        sl: Number(sl),
+        resultado: aNumero(ganancia) + Number(comision) + Number(impuestos) + Number(swap),
+      });
+      continue;
+    }
+    const b = r.match(BALANCE);
+    // "D-NULL" es la compensación de Exness por saldo negativo, no plata que puso el cliente.
+    if (b && !/NULL/i.test(b[2])) movimientos.push({ fecha: aFecha(b[1]), monto: aNumero(b[3]) });
+  }
+  return { cuenta, operaciones: operaciones.sort((a, b) => a.abre - b.abre), movimientos };
+}
+
+const suma = (a: number[]) => a.reduce((t, n) => t + n, 0);
+const mediana = (a: number[]) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : 0);
+const usd = (n: number) => "US$" + Math.abs(n).toLocaleString("es-AR", { maximumFractionDigits: Math.abs(n) < 10 ? 2 : 0 });
+const dia = (t: number) => `${new Date(t).getUTCDate()}/${new Date(t).getUTCMonth() + 1}`;
+export const nombreSimbolo = (s: string) =>
+  /^XAU/i.test(s) ? "oro" : /^XAG/i.test(s) ? "plata" : /^BTC/i.test(s) ? "bitcoin" : /^ETH/i.test(s) ? "ethereum" : /OIL/i.test(s) ? "petróleo" : s.replace(/m$/, "");
+
+export type Hallazgo = { titulo: string; detalle: string; mensaje: string; peso: number };
+
+export function analizar({ operaciones: ops, movimientos }: Estado) {
+  const depositado = suma(movimientos.filter((m) => m.monto > 0).map((m) => m.monto));
+  const retirado = -suma(movimientos.filter((m) => m.monto < 0).map((m) => m.monto));
+  const neto = suma(ops.map((o) => o.resultado));
+  const ganadas = ops.filter((o) => o.resultado > 0);
+  const perdidas = ops.filter((o) => o.resultado < 0);
+  const perdidaBruta = -suma(perdidas.map((o) => o.resultado));
+  /** Saldo cerrado justo antes de abrir: depósitos y retiros hasta ahí más lo ya cerrado. */
+  const saldoAl = (t: number) => suma(movimientos.filter((m) => m.fecha <= t).map((m) => m.monto)) + suma(ops.filter((o) => o.cierra < t).map((o) => o.resultado));
+
+  const hallazgos: Hallazgo[] = [];
+
+  const peores = [...perdidas].sort((a, b) => a.resultado - b.resultado).slice(0, 2);
+  const enPeores = -suma(peores.map((o) => o.resultado));
+  // El porcentaje va sobre lo que perdió de verdad (neto); si esas dos superan el neto, sobre la suma de pérdidas.
+  const base = neto < 0 && enPeores <= -neto ? -neto : perdidaBruta;
+  if (peores.length === 2 && perdidas.length > 4 && enPeores / base >= 0.25) {
+    const cuales = peores.map((o) => `${nombreSimbolo(o.simbolo)} del ${dia(o.abre)} (${usd(o.resultado)}${o.sl ? "" : ", sin stop"})`).join(" y ");
+    const pct = Math.round((enPeores / base) * 100);
+    hallazgos.push({
+      titulo: "Dos operaciones se llevaron buena parte de la pérdida",
+      detalle: `${cuales}: ${usd(enPeores)}, el ${pct}% de todo lo perdido.`,
+      mensaje: `Lo más grave fueron dos operaciones: ${cuales}. Entre las dos se fueron ${usd(enPeores)}, el ${pct}% de todo lo que perdiste.`,
+      peso: 100,
+    });
+  }
+
+  const sinStop = perdidas.filter((o) => !o.sl);
+  if (sinStop.length) {
+    const total = -suma(sinStop.map((o) => o.resultado));
+    hallazgos.push({
+      titulo: "Pérdidas sin stop loss",
+      detalle: `${sinStop.length} operaciones perdedoras terminaron sin stop y sumaron ${usd(total)}.`,
+      mensaje: `${sinStop.length === 1 ? "Una operación perdedora no tenía" : `${sinStop.length} operaciones perdedoras no tenían`} stop, y ahí se fueron ${usd(total)}.`,
+      peso: 90 * Math.min(1, total / (perdidaBruta || 1) + 0.3),
+    });
+  }
+
+  // Depósitos hechos mientras había una operación abierta que terminó perdiendo.
+  const rescates = movimientos.filter((m) => m.monto > 0 && perdidas.some((o) => o.abre < m.fecha && o.cierra > m.fecha));
+  if (rescates.length) {
+    const total = suma(rescates.map((m) => m.monto));
+    hallazgos.push({
+      titulo: "Cargó plata con una operación perdedora abierta",
+      detalle: `${rescates.length} depósito${rescates.length === 1 ? "" : "s"} (${usd(total)}) mientras había operaciones abiertas que terminaron en pérdida.`,
+      mensaje: `Cargaste ${usd(total)} mientras tenías operaciones abiertas que venían perdiendo. No sirve poner plata para aguantar una operación.`,
+      peso: 80,
+    });
+  }
+
+  const grandes = perdidas
+    .map((o) => {
+      const saldo = saldoAl(o.abre);
+      return { o, saldo, parte: saldo > 0 ? -o.resultado / saldo : 0 };
+    })
+    .filter((x) => x.parte >= 0.1)
+    .sort((a, b) => b.parte - a.parte);
+  if (grandes.length) {
+    const g = grandes[0];
+    const pct = Math.min(100, Math.round(g.parte * 100));
+    hallazgos.push({
+      titulo: "Arriesgó demasiado en una sola operación",
+      detalle: `${grandes.length} operaciones perdieron el 10% del saldo o más. La peor: el ${dia(g.o.abre)} en ${nombreSimbolo(g.o.simbolo)}, ${usd(g.o.resultado)} con ${usd(g.saldo)} en la cuenta (${pct}%).`,
+      mensaje: `Arriesgaste demasiado para lo que tenías: el ${dia(g.o.abre)} había ${usd(g.saldo)} y perdiste ${usd(g.o.resultado)} en una sola de ${nombreSimbolo(g.o.simbolo)}.`,
+      peso: 70,
+    });
+  }
+
+  // Dos entradas iguales (mismo activo y dirección) abiertas a la vez, con menos de 30 minutos de diferencia.
+  const dobles = perdidas.filter((b) => perdidas.some((a) => a !== b && a.simbolo === b.simbolo && a.tipo === b.tipo && a.abre < b.abre && b.abre - a.abre < 1_800_000 && a.cierra > b.abre));
+  if (dobles.length) {
+    hallazgos.push({
+      titulo: "Repitió la misma operación",
+      detalle: `${dobles.length} veces abrió otra igual (mismo activo y dirección) con la anterior todavía abierta, y perdió.`,
+      mensaje: "Abriste dos veces la misma operación, así que cuando salió mal dolió el doble.",
+      peso: 55,
+    });
+  }
+
+  const gana = mediana(ganadas.map((o) => o.resultado));
+  const pierde = -mediana(perdidas.map((o) => o.resultado));
+  if (ganadas.length && perdidas.length && pierde > gana) {
+    hallazgos.push({
+      titulo: "Cuando pierde, pierde más de lo que gana",
+      detalle: `Ganó ${ganadas.length} y perdió ${perdidas.length}. Ganancia típica ${usd(gana)}, pérdida típica ${usd(pierde)}.`,
+      mensaje: `Cuando ganabas, ganabas poco (${usd(gana)} aprox) y cuando perdías, perdías más (${usd(pierde)}).`,
+      peso: 50,
+    });
+  }
+
+  const porCierre = [...ops].sort((a, b) => a.cierra - b.cierra);
+  const calientes = ops.filter((o) => {
+    let previa: Operacion | undefined;
+    for (const p of porCierre) if (p.cierra <= o.abre) previa = p;
+    return !!previa && previa.resultado < 0 && o.abre - previa.cierra < 180_000;
+  }).length;
+  const relampago = ops.filter((o) => o.cierra - o.abre < 120_000).length;
+  if (calientes >= 5 || relampago >= ops.length * 0.15) {
+    hallazgos.push({
+      titulo: "Opera apurado",
+      detalle: `${relampago} operaciones duraron menos de 2 minutos y ${calientes} veces volvió a entrar antes de 3 minutos después de perder.`,
+      mensaje: "Varias veces volviste a entrar enseguida después de perder. Ahí se opera caliente.",
+      peso: 40,
+    });
+  }
+
+  const conStop = ops.filter((o) => o.sl).length;
+  const bienSimbolos = Array.from(new Set(ops.map((o) => o.simbolo))).filter((s) => suma(ops.filter((o) => o.simbolo === s).map((o) => o.resultado)) > 0);
+  const bien: string[] = [];
+  if (neto > 0) bien.push(`terminaste ${usd(neto)} arriba`);
+  if (ops.length && conStop / ops.length >= 0.5) bien.push("en la mayoría de las operaciones pusiste stop, o sea que sabés hacerlo");
+  if (bienSimbolos.length) bien.push(`en ${bienSimbolos.map(nombreSimbolo).join(" y ")} te fue mejor`);
+
+  return {
+    depositado,
+    retirado,
+    neto,
+    total: ops.length,
+    ganadas: ganadas.length,
+    perdidas: perdidas.length,
+    hallazgos: hallazgos.sort((a, b) => b.peso - a.peso),
+    bien,
+  };
+}
+
+export type Analisis = ReturnType<typeof analizar>;
+
+export const REGLAS = [
+  "siempre con stop loss y sin moverlo en contra",
+  "arriesgar como máximo el 2% por operación",
+  "no abrir dos veces lo mismo",
+  "no cargar plata para salvar una operación",
+  "si perdés dos seguidas, cerrás por hoy",
+];
+
+export function mensajeRevision(a: Analisis, nombre: string | null) {
+  const partes = [`Hola${nombre ? ` ${nombre.trim().split(/\s+/)[0]}` : ""}! Estuve mirando tu resumen y te paso lo que vi.`, ...a.hallazgos.map((h) => h.mensaje)];
+  if (a.bien.length) partes.push(`Lo bueno: ${a.bien.join("; ")}.`);
+  partes.push(`De ahora en más: ${REGLAS.join(", ")}.`);
+  partes.push(
+    a.neto < 0 ? "No cargues nada todavía. Practiquemos una semana en demo y lo vemos juntos, te va?" : "Cuando quieras lo repasamos juntos, te va?",
+  );
+  return partes.join("\n\n");
+}

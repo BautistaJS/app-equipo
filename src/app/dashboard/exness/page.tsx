@@ -15,6 +15,7 @@ import Quemadas from "./quemadas";
 import Equipo from "./equipo";
 import Falta from "./falta";
 import Ranking from "./ranking";
+import Revisar from "./revisar";
 import Reactivar from "./reactivar";
 import Reporte from "./reporte";
 import Revolution, { type EstadoRevolution } from "./revolution";
@@ -41,7 +42,7 @@ async function leerMisCuentas(supabase: ReturnType<typeof createClient>) {
 
 const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
 
-type Tab = "avisos" | "reporte" | "reactivar" | "interesados" | "ranking" | "falta" | "quemadas" | "revolution" | "equipo" | "clientes";
+type Tab = "avisos" | "reporte" | "reactivar" | "revisar" | "interesados" | "ranking" | "falta" | "quemadas" | "revolution" | "equipo" | "clientes";
 
 export default function SincronizacionPage() {
   const supabase = createClient();
@@ -95,7 +96,7 @@ export default function SincronizacionPage() {
   useEffect(() => {
     // Los avisos de Equipo abren directo esa pestaña (?tab=equipo).
     const t = new URLSearchParams(window.location.search).get("tab");
-    if (t === "reporte" || t === "reactivar" || t === "equipo" || t === "revolution" || t === "ranking" || t === "falta" || t === "quemadas" || t === "interesados" || t === "clientes") setTab(t);
+    if (t === "reporte" || t === "reactivar" || t === "revisar" || t === "equipo" || t === "revolution" || t === "ranking" || t === "falta" || t === "quemadas" || t === "interesados" || t === "clientes") setTab(t);
     load();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -121,6 +122,7 @@ export default function SincronizacionPage() {
     ...(esAdmin ? ([["reporte", "Reporte"]] as [Tab, string][]) : []),
     ...(esAdmin ? ([["interesados", "Interesados"]] as [Tab, string][]) : []),
     ["reactivar", "Reactivar"],
+    ["revisar", "Revisar cuenta"],
     ["ranking", "Ranking"],
     ["falta", "Falta calificar"],
     ["quemadas", "Quemadas"],
@@ -168,6 +170,7 @@ export default function SincronizacionPage() {
       {tab === "reporte" && esAdmin && <Reporte cuentas={revolution} miNombre={miNombre} />}
       {tab === "interesados" && userId && <Interesados userId={userId} />}
       {tab === "reactivar" && userId && <Reactivar userId={userId} cuentas={cuentas} />}
+      {tab === "revisar" && userId && <Revisar userId={userId} />}
       {tab === "ranking" && <Ranking />}
       {tab === "falta" && <Falta cuentas={revolution} clientes={fichas} vivos={vivos} />}
       {tab === "quemadas" && userId && <Quemadas userId={userId} esAdmin={esAdmin} />}

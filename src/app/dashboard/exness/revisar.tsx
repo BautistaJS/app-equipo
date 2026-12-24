@@ -1,0 +1,171 @@
+"use client";
+
+import { useState } from "react";
+import Link from "next/link";
+import { Copy, FileUp, MessageCircle } from "lucide-react";
+import { createClient } from "@/lib/supabase/client";
+import { analizar, leerEstado, mensajeRevision, REGLAS, type Analisis } from "@/lib/estado-cuenta";
+import { linkWhatsApp } from "@/lib/whatsapp";
+import { useToast } from "@/components/toast-provider";
+
+const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
+const usd = (n: number) => (n < 0 ? "-" : "") + "US$" + Math.abs(n).toLocaleString("es-AR", { maximumFractionDigits: 0 });
+
+/** Pasa el PDF a renglones de texto en el navegador: el archivo no se sube a ningún lado. */
+async function renglonesDelPdf(archivo: File) {
+  const pdfjs = await import("pdfjs-dist/legacy/build/pdf.mjs");
+  pdfjs.GlobalWorkerOptions.workerSrc = new URL("pdfjs-dist/legacy/build/pdf.worker.min.mjs", import.meta.url).toString();
+  const doc = await pdfjs.getDocument({ data: new Uint8Array(await archivo.arrayBuffer()) }).promise;
+  const renglones: string[] = [];
+  for (let n = 1; n <= doc.numPages; n++) {
+    const { items } = await (await doc.getPage(n)).getTextContent();
+    // Se juntan los textos que están a la misma altura y se ordenan de izquierda a derecha.
+    const filas: { y: number; celdas: { x: number; t: string }[] }[] = [];
+    for (const it of items) {
+      if (!("str" in it) || !it.str.trim()) continue;
+      const [, , , , x, y] = it.transform as number[];
+      let fila = filas.find((f) => Math.abs(f.y - y) < 3);
+      if (!fila) filas.push((fila = { y, celdas: [] }));
+      fila.celdas.push({ x, t: it.str.trim() });
+    }
+    for (const f of filas.sort((a, b) => b.y - a.y)) renglones.push(f.celdas.sort((a, b) => a.x - b.x).map((c) => c.t).join(" "));
+  }
+  return renglones;
+}
+
+type Revision = { analisis: Analisis; cuenta: string | null; cliente: { id: string; nombre: string; telefono: string | null } | null };
+
+export default function Revisar({ userId }: { userId: string }) {
+  const supabase = createClient();
+  const notify = useToast();
+  const [leyendo, setLeyendo] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [rev, setRev] = useState<Revision | null>(null);
+  const [mensaje, setMensaje] = useState("");
+
+  async function cargar(archivo: File) {
+    setLeyendo(true);
+    setError(null);
+    setRev(null);
+    try {
+      const estado = leerEstado(await renglonesDelPdf(archivo));
+      if (estado.operaciones.length === 0) {
+        setError("No encontré operaciones cerradas. Tiene que ser el PDF del resumen de cuenta (statement) de Exness.");
+      } else {
+        let cliente: Revision["cliente"] = null;
+        if (estado.cuenta) {
+          const { data } = await supabase.from("clientes").select("id, nombre, telefono").eq("owner_id", userId).eq("cuenta", estado.cuenta).limit(1);
+          cliente = data?.[0] ?? null;
+        }
+        const analisis = analizar(estado);
+        setRev({ analisis, cuenta: estado.cuenta, cliente });
+        setMensaje(mensajeRevision(analisis, cliente?.nombre ?? null));
+      }
+    } catch (e) {
+      console.error(e);
+      setError("No pude leer ese archivo.");
+    }
+    setLeyendo(false);
+  }
+
+  async function copiar() {
+    try {
+      await navigator.clipboard.writeText(mensaje);
+      notify("Mensaje copiado.");
+    } catch {
+      notify("No se pudo copiar.", "error");
+    }
+  }
+
+  const a = rev?.analisis;
+  const wa = rev?.cliente ? linkWhatsApp(rev.cliente.telefono, mensaje) : null;
+
+  return (
+    <div className="flex flex-col gap-4">
+      <div className={CARD}>
+        <h3 className="text-[15px] font-semibold">Revisión de cuenta</h3>
+        <p className="mb-3 mt-1 text-[13px] text-ink-soft">Subí el resumen de Exness en PDF y te marco los errores y el mensaje para el cliente. El archivo no se guarda ni sale de tu dispositivo.</p>
+        <label className="btn-primary inline-flex cursor-pointer items-center gap-2">
+          <FileUp size={15} /> {leyendo ? "Leyendo…" : "Elegir PDF"}
+          <input
+            type="file"
+            accept="application/pdf"
+            className="sr-only"
+            disabled={leyendo}
+            onChange={(e) => {
+              const f = e.target.files?.[0];
+              e.target.value = "";
+              if (f) cargar(f);
+            }}
+          />
+        </label>
+        {error && <p className="mt-3 text-[13px] text-danger">{error}</p>}
+      </div>
+
+      {a && rev && (
+        <>
+          <div className={CARD}>
+            <div className="mb-2 flex flex-wrap items-baseline justify-between gap-2">
+              <h3 className="text-[15px] font-semibold">
+                {rev.cliente ? (
+                  <Link href={`/dashboard/clientes/${rev.cliente.id}`} className="hover:text-accent">
+                    {rev.cliente.nombre}
+                  </Link>
+                ) : (
+                  "Cuenta"
+                )}{" "}
+                <span className="num text-ink-faint">{rev.cuenta}</span>
+              </h3>
+            </div>
+            <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+              {[
+                ["depositó", usd(a.depositado)],
+                ["retiró", usd(a.retirado)],
+                ["resultado operando", usd(a.neto)],
+                [`ganadas de ${a.total}`, String(a.ganadas)],
+              ].map(([l, v]) => (
+                <div key={l} className="rounded-lg bg-surface-2 px-2 py-2">
+                  <div className="num text-[17px] font-bold">{v}</div>
+                  <div className="text-[11px] text-ink-faint">{l}</div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <div className={CARD}>
+            <h3 className="mb-2 text-[15px] font-semibold">Errores, del más grave al menor</h3>
+            {a.hallazgos.length === 0 ? (
+              <p className="text-[13px] text-ink-faint">No encontré errores de manejo claros.</p>
+            ) : (
+              <ol className="list-decimal space-y-2 pl-5">
+                {a.hallazgos.map((h) => (
+                  <li key={h.titulo} className="text-[13px]">
+                    <b>{h.titulo}.</b> <span className="text-ink-soft">{h.detalle}</span>
+                  </li>
+                ))}
+              </ol>
+            )}
+            <p className="mt-3 text-[12px] text-ink-faint">
+              Reglas para darle: {REGLAS.join("; ")}. El resumen muestra el stop con el que se cerró cada operación, no si lo movió antes.
+            </p>
+          </div>
+
+          <div className={CARD}>
+            <h3 className="mb-2 text-[15px] font-semibold">Mensaje para mandarle</h3>
+            <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} rows={14} className="input w-full" aria-label="Mensaje para el cliente" />
+            <div className="mt-2 flex flex-wrap gap-2">
+              <button type="button" onClick={copiar} className="btn-ghost inline-flex items-center gap-1 text-[13px]">
+                <Copy size={14} /> Copiar
+              </button>
+              {wa && (
+                <a href={wa} target="_blank" rel="noopener noreferrer" className="btn-primary inline-flex items-center gap-1 text-[13px]">
+                  <MessageCircle size={14} /> Enviar por WhatsApp
+                </a>
+              )}
+            </div>
+          </div>
+        </>
+      )}
+    </div>
+  );
+}
