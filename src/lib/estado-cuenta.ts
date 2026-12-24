@@ -352,3 +352,27 @@ export function comparar(lista: Resumen[]) {
     simbolos: Array.from(simbolos, ([nombre, v]) => ({ nombre, ...v })).sort((a, b) => b.ops - a.ops),
   };
 }
+
+/** Frase para el cliente por cada error, para las revisiones guardadas sin el detalle. */
+const FRASE_ERROR: Record<Clave, string> = {
+  forzado: "Exness te cerró operaciones porque la cuenta ya no aguantaba: estabas operando demasiado grande.",
+  peores: "Dos operaciones se llevaron buena parte de lo que perdiste.",
+  sin_stop: "Tuviste operaciones perdedoras sin stop.",
+  rescate: "Cargaste plata para aguantar operaciones que venían perdiendo.",
+  tamano: "Arriesgaste demasiado en una sola operación.",
+  doble: "Abriste dos veces la misma operación, así que cuando salió mal dolió el doble.",
+  pierde_mas: "Cuando ganabas, ganabas poco, y cuando perdías, perdías más.",
+  apurado: "Varias veces volviste a entrar enseguida después de perder. Ahí se opera caliente.",
+};
+
+/** El mensaje de una revisión guardada: el que editaste, o el armado a partir de sus errores. */
+export function mensajeGuardado(datos: Resumen & { informe?: Analisis; mensaje?: string }, nombre: string | null) {
+  if (datos.mensaje) return datos.mensaje;
+  if (datos.informe) return mensajeRevision(datos.informe, nombre);
+  return [
+    `Hola${nombre ? ` ${nombre.trim().split(/\s+/)[0]}` : ""}! Estuve mirando tu resumen y te paso lo que vi.`,
+    ...datos.errores.map((e) => FRASE_ERROR[e]),
+    `De ahora en más: ${REGLAS.join(", ")}.`,
+    datos.neto < 0 ? "No cargues nada todavía. Practiquemos una semana en demo y lo vemos juntos, te va?" : "Cuando quieras lo repasamos juntos, te va?",
+  ].join("\n\n");
+}

@@ -47,7 +47,7 @@ export default function Revisar({ userId }: { userId: string }) {
   const [numero, setNumero] = useState("");
 
   /** Guarda solo el resumen de resultados (una fila por cuenta: el PDF nuevo pisa al anterior). */
-  async function guardar(estado: Estado, analisis: Analisis, clienteId: string | null) {
+  async function guardar(estado: Estado, analisis: Analisis, clienteId: string | null, texto: string) {
     if (!estado.cuenta) return false;
     const fecha = (t: number) => new Date(t).toISOString().slice(0, 10);
     const { error } = await supabase.from("revisiones_cuentas").upsert({
@@ -56,7 +56,7 @@ export default function Revisar({ userId }: { userId: string }) {
       cliente_id: clienteId,
       desde: fecha(estado.operaciones[0].abre),
       hasta: fecha(Math.max(...estado.operaciones.map((o) => o.cierra))),
-      datos: { ...resumir(analisis), informe: analisis },
+      datos: { ...resumir(analisis), informe: analisis, mensaje: texto },
       updated_at: new Date().toISOString(),
     });
     return !error;
@@ -72,7 +72,7 @@ export default function Revisar({ userId }: { userId: string }) {
     const cuenta = numero.trim();
     if (!rev || !/^\d{4,}$/.test(cuenta)) return notify("Poné el número de cuenta (solo números).", "error");
     const cliente = await buscarCliente(cuenta);
-    if (await guardar({ ...rev.estado, cuenta }, rev.analisis, cliente?.id ?? null)) {
+    if (await guardar({ ...rev.estado, cuenta }, rev.analisis, cliente?.id ?? null, mensajeRevision(rev.analisis, cliente?.nombre ?? null))) {
       notify("Guardada en la comparación.");
       setVersion((v) => v + 1);
     } else notify("No se pudo guardar. ¿Corriste la migración 087?", "error");
@@ -97,7 +97,7 @@ export default function Revisar({ userId }: { userId: string }) {
         let cliente: Revision["cliente"] = null;
         if (estado.cuenta) cliente = await buscarCliente(estado.cuenta);
         const analisis = analizar(estado);
-        if (await guardar(estado, analisis, cliente?.id ?? null)) guardadas++;
+        if (await guardar(estado, analisis, cliente?.id ?? null, mensajeRevision(analisis, cliente?.nombre ?? null))) guardadas++;
         // Con varios archivos, abajo se muestra el detalle del primero.
         if (!mostrado) {
           mostrado = true;
@@ -186,7 +186,10 @@ export default function Revisar({ userId }: { userId: string }) {
 
           <div className={CARD}>
             <h3 className="mb-2 text-[15px] font-semibold">Mensaje para mandarle</h3>
-            <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} rows={14} className="input w-full" aria-label="Mensaje para el cliente" />
+            <textarea value={mensaje} onChange={(e) => setMensaje(e.target.value)} onBlur={() => {
+              // Lo que edites queda guardado en la ficha.
+              if (rev.cuenta) guardar({ ...rev.estado, cuenta: rev.cuenta }, rev.analisis, rev.cliente?.id ?? null, mensaje);
+            }} rows={14} className="input w-full" aria-label="Mensaje para el cliente" />
             <div className="mt-2 flex flex-wrap gap-2">
               <button type="button" onClick={copiar} className="btn-ghost inline-flex items-center gap-1 text-[13px]">
                 <Copy size={14} /> Copiar
