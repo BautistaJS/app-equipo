@@ -164,6 +164,12 @@ export default function Revisar({ userId }: { userId: string }) {
                 </div>
               ))}
             </div>
+            {a.inicial > 0 && a.desde && (
+              <p className="mt-2 text-[12px] text-warn">
+                Cuando empieza este resumen (primera operación: {new Date(a.desde).toLocaleDateString("es-AR", { timeZone: "UTC" })}) ya había {usd(a.inicial)} en la cuenta, así que esa carga no
+                figura acá. Para verla, descargá el resumen desde que abrió la cuenta.
+              </p>
+            )}
           </div>
 
           <div className={CARD}>

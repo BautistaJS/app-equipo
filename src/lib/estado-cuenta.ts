@@ -11,7 +11,8 @@ export type Operacion = {
 };
 /** `interno`: pasó plata entre sus propias cuentas de Exness; no entró ni salió de su bolsillo. */
 export type Movimiento = { fecha: number; monto: number; interno: boolean };
-export type Estado = { cuenta: string | null; operaciones: Operacion[]; movimientos: Movimiento[] };
+/** `inicial`: lo que ya había en la cuenta cuando empieza el período del resumen. */
+export type Estado = { cuenta: string | null; inicial: number; operaciones: Operacion[]; movimientos: Movimiento[] };
 
 const FECHA = String.raw`(\d{4}-\d{2}-\d{2} \d{2}:\d{2}:\d{2})`;
 const NUM = String.raw`(-?[\d.]+)`;
@@ -29,9 +30,13 @@ export function leerEstado(renglones: string[]): Estado {
   const operaciones: Operacion[] = [];
   const movimientos: Movimiento[] = [];
   let cuenta: string | null = null;
+  let saldoFinal: number | null = null;
+  let compensacion = 0;
   for (const crudo of renglones) {
     const r = crudo.replace(/\s+/g, " ").trim();
     cuenta ??= r.match(/Account: ?(\d+)/)?.[1] ?? null;
+    const s = saldoFinal === null && r.match(/Balance: ?(-?\d{1,3}(?: \d{3})*(?:\.\d+)?)/);
+    if (s) saldoFinal = aNumero(s[1]);
     const op = r.match(OPERACION);
     if (op) {
       const [, tipo, abre, simbolo, , lotes, cierra, , , sl, , comision, impuestos, swap, ganancia] = op;
@@ -48,9 +53,12 @@ export function leerEstado(renglones: string[]): Estado {
     }
     const b = r.match(BALANCE);
     // "D-NULL" es la compensación de Exness por saldo negativo, no plata que puso el cliente.
-    if (b && !/NULL/i.test(b[2])) movimientos.push({ fecha: aFecha(b[1]), monto: aNumero(b[3]), interno: /ALLINT|-INT-/i.test(b[2]) });
+    if (b && /NULL/i.test(b[2])) compensacion += aNumero(b[3]);
+    else if (b) movimientos.push({ fecha: aFecha(b[1]), monto: aNumero(b[3]), interno: /ALLINT|-INT-/i.test(b[2]) });
   }
-  return { cuenta, operaciones: operaciones.sort((a, b) => a.abre - b.abre), movimientos };
+  // Saldo final menos todo lo que pasó en el período = con cuánto arrancó.
+  const antes = saldoFinal === null ? 0 : saldoFinal - compensacion - suma(movimientos.map((m) => m.monto)) - suma(operaciones.map((o) => o.resultado));
+  return { cuenta, inicial: antes >= 1 ? Math.round(antes * 100) / 100 : 0, operaciones: operaciones.sort((a, b) => a.abre - b.abre), movimientos };
 }
 
 const cuantas = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
@@ -64,18 +72,16 @@ export const nombreSimbolo = (s: string) =>
 export type Clave = "peores" | "sin_stop" | "rescate" | "tamano" | "doble" | "pierde_mas" | "apurado";
 export type Hallazgo = { clave: Clave; titulo: string; detalle: string; mensaje: string; peso: number };
 
-export function analizar({ operaciones: ops, movimientos }: Estado) {
+export function analizar({ operaciones: ops, movimientos, inicial }: Estado) {
   const afuera = movimientos.filter((m) => !m.interno);
   const depositado = suma(afuera.filter((m) => m.monto > 0).map((m) => m.monto));
   const retirado = -suma(afuera.filter((m) => m.monto < 0).map((m) => m.monto));
-  const entreCuentas = suma(movimientos.filter((m) => m.interno).map((m) => m.monto));
-  const saldo = depositado - retirado + entreCuentas + suma(ops.map((o) => o.resultado));
   const neto = suma(ops.map((o) => o.resultado));
   const ganadas = ops.filter((o) => o.resultado > 0);
   const perdidas = ops.filter((o) => o.resultado < 0);
   const perdidaBruta = -suma(perdidas.map((o) => o.resultado));
   /** Saldo cerrado justo antes de abrir: depósitos y retiros hasta ahí más lo ya cerrado. */
-  const saldoAl = (t: number) => suma(movimientos.filter((m) => m.fecha <= t).map((m) => m.monto)) + suma(ops.filter((o) => o.cierra < t).map((o) => o.resultado));
+  const saldoAl = (t: number) => inicial + suma(movimientos.filter((m) => m.fecha <= t).map((m) => m.monto)) + suma(ops.filter((o) => o.cierra < t).map((o) => o.resultado));
 
   const hallazgos: Hallazgo[] = [];
 
@@ -196,8 +202,8 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
   }
 
   return {
-    entreCuentas,
-    saldo,
+    inicial,
+    desde: ops[0]?.abre ?? null,
     porSimbolo,
     conStop,
     depositado,
