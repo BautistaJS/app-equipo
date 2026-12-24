@@ -52,6 +52,7 @@ export function leerEstado(renglones: string[]): Estado {
   return { cuenta, operaciones: operaciones.sort((a, b) => a.abre - b.abre), movimientos };
 }
 
+const cuantas = (n: number, una: string, varias: string) => `${n} ${n === 1 ? una : varias}`;
 const suma = (a: number[]) => a.reduce((t, n) => t + n, 0);
 const mediana = (a: number[]) => (a.length ? [...a].sort((x, y) => x - y)[Math.floor(a.length / 2)] : 0);
 const usd = (n: number) => "US$" + Math.abs(n).toLocaleString("es-AR", { maximumFractionDigits: Math.abs(n) < 10 ? 2 : 0 });
@@ -93,7 +94,7 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
     const total = -suma(sinStop.map((o) => o.resultado));
     hallazgos.push({
       titulo: "Pérdidas sin stop loss",
-      detalle: `${sinStop.length} operaciones perdedoras terminaron sin stop y sumaron ${usd(total)}.`,
+      detalle: `${cuantas(sinStop.length, "operación perdedora terminó", "operaciones perdedoras terminaron")} sin stop: ${usd(total)}.`,
       mensaje: `${sinStop.length === 1 ? "Una operación perdedora no tenía" : `${sinStop.length} operaciones perdedoras no tenían`} stop, y ahí se fueron ${usd(total)}.`,
       peso: 90 * Math.min(1, total / (perdidaBruta || 1) + 0.3),
     });
@@ -123,7 +124,7 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
     const pct = Math.min(100, Math.round(g.parte * 100));
     hallazgos.push({
       titulo: "Arriesgó demasiado en una sola operación",
-      detalle: `${grandes.length} operaciones perdieron el 10% del saldo o más. La peor: el ${dia(g.o.abre)} en ${nombreSimbolo(g.o.simbolo)}, ${usd(g.o.resultado)} con ${usd(g.saldo)} en la cuenta (${pct}%).`,
+      detalle: `${cuantas(grandes.length, "operación perdió", "operaciones perdieron")} el 10% del saldo o más. La peor: el ${dia(g.o.abre)} en ${nombreSimbolo(g.o.simbolo)}, ${usd(g.o.resultado)} con ${usd(g.saldo)} en la cuenta (${pct}%).`,
       mensaje: `Arriesgaste demasiado para lo que tenías: el ${dia(g.o.abre)} había ${usd(g.saldo)} y perdiste ${usd(g.o.resultado)} en una sola de ${nombreSimbolo(g.o.simbolo)}.`,
       peso: 70,
     });
@@ -134,7 +135,7 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
   if (dobles.length) {
     hallazgos.push({
       titulo: "Repitió la misma operación",
-      detalle: `${dobles.length} veces abrió otra igual (mismo activo y dirección) con la anterior todavía abierta, y perdió.`,
+      detalle: `${cuantas(dobles.length, "vez", "veces")} abrió otra igual (mismo activo y dirección) con la anterior todavía abierta, y perdió.`,
       mensaje: "Abriste dos veces la misma operación, así que cuando salió mal dolió el doble.",
       peso: 55,
     });
@@ -158,10 +159,10 @@ export function analizar({ operaciones: ops, movimientos }: Estado) {
     return !!previa && previa.resultado < 0 && o.abre - previa.cierra < 180_000;
   }).length;
   const relampago = ops.filter((o) => o.cierra - o.abre < 120_000).length;
-  if (calientes >= 5 || relampago >= ops.length * 0.15) {
+  if (calientes >= 5 || (relampago >= 3 && relampago >= ops.length * 0.15)) {
     hallazgos.push({
       titulo: "Opera apurado",
-      detalle: `${relampago} operaciones duraron menos de 2 minutos y ${calientes} veces volvió a entrar antes de 3 minutos después de perder.`,
+      detalle: `${cuantas(relampago, "operación duró", "operaciones duraron")} menos de 2 minutos y ${cuantas(calientes, "vez", "veces")} volvió a entrar antes de 3 minutos después de perder.`,
       mensaje: "Varias veces volviste a entrar enseguida después de perder. Ahí se opera caliente.",
       peso: 40,
     });
