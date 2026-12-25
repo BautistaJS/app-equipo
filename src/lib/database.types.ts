@@ -18,6 +18,15 @@ export type Profile = {
   created_at: string;
 };
 
+export type InversionAporte = {
+  owner_id: string;
+  activo: "BTC" | "UNI" | "SP500";
+  mes: string;
+  monto: number;
+  unidades: number;
+  created_at: string;
+};
+
 export type Cliente = {
   id: string;
   owner_id: string;
@@ -673,6 +682,7 @@ export type Database = {
         { owner_id: string; cuenta: string; cliente_id?: string | null; desde?: string | null; hasta?: string | null; datos: unknown; updated_at?: string },
         { cliente_id?: string | null; datos?: unknown }
       >;
+      inversion_aportes: TableDef<InversionAporte, Omit<InversionAporte, "created_at">, Partial<InversionAporte>>;
       presupuestos: TableDef<Presupuesto, Presupuesto, Partial<Presupuesto>>;
       exness_eventos: TableDef<ExnessEvento, Partial<ExnessEvento>, Partial<ExnessEvento>>;
       exness_sync_estado: TableDef<ExnessSyncEstado, Partial<ExnessSyncEstado>, Partial<ExnessSyncEstado>>;

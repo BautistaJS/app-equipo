@@ -24,6 +24,7 @@ import SectionIntro from "@/components/section-intro";
 import { TableRowsSkeleton } from "@/components/skeleton";
 import ProgressBar from "@/components/progress-bar";
 import ReporteGastos from "@/components/reporte-gastos";
+import Inversiones from "./inversiones";
 import ImportMovimientos from "./import-movimientos";
 import ImportIngresos from "./import-ingresos";
 import ImportIngresosCaptura from "./import-ingresos-captura";
@@ -83,7 +84,7 @@ export default function FinanzasPage() {
   const [loading, setLoading] = useState(true);
   const [userId, setUserId] = useState<string | null>(null);
 
-  const [tab, setTab] = useState<"ingresos" | "gastos">("ingresos");
+  const [tab, setTab] = useState<"ingresos" | "gastos" | "inversiones">("ingresos");
   const [tipoFiltro, setTipoFiltro] = useState("todos");
   const [mesFiltro, setMesFiltro] = useState("todos");
   const [mesCategorias, setMesCategorias] = useState(currentMonthKey());
@@ -554,6 +555,7 @@ export default function FinanzasPage() {
             [
               ["ingresos", "Ingresos"],
               ["gastos", "Gastos y ahorros"],
+              ["inversiones", "Inversiones"],
             ] as [typeof tab, string][]
           ).map(([id, label]) => (
             <button
@@ -568,7 +570,7 @@ export default function FinanzasPage() {
             </button>
           ))}
         </div>
-        {userId && (
+        {userId && tab !== "inversiones" && (
           <div className="flex flex-wrap items-center gap-2">
             <DensityToggle />
             <ImportIngresos userId={userId} usdRate={userSettings.usd_rate} onDone={load} />
@@ -936,6 +938,8 @@ export default function FinanzasPage() {
         )}
       </div>
       )}
+
+      {tab === "inversiones" && userId && <Inversiones userId={userId} />}
 
       {tab === "gastos" && (
       <>
