@@ -83,8 +83,9 @@ export default function Falta({
   const promGeneral = general && general.ops > 0 ? general.lotes / general.ops : null;
 
   const fila = ({ c, progreso, meta, fraccion }: (typeof base)[number]) => {
-    const cli = clientes.get(c.cuenta);
     const e = est?.porCuenta[c.cuenta];
+    // Puede estar cargado en Clientes con otra de sus cuentas.
+    const cli = clientes.get(c.cuenta) ?? e?.numeros.map((n) => clientes.get(n)).find(Boolean);
     const falta = meta - progreso;
     const propio = !!e && e.lotes > 0 && e.reward > 0;
     const usdLote = propio ? e.reward / e.lotes : usdGeneral;
@@ -101,12 +102,13 @@ export default function Falta({
               <ArrowUpRight size={14} className="shrink-0" />
             </Link>
           ) : (
-            <span className="text-[14px] font-bold">Sin cargar en Clientes</span>
+            <span className="text-[14px] font-bold">{est || errorEst ? "Sin cargar en Clientes" : "Buscando nombre…"}</span>
           )}
           <div className="text-[12px] text-ink-faint">
             {c.primer_deposito ? `Fondeó en ${mesLargo(c.primer_deposito)} · ` : ""}
             {c.cuenta}
           </div>
+          <div className="num text-[12px] font-semibold text-ink-soft">Depósito neto {money(c.neto_acumulado ?? 0)}</div>
           {dias !== null && dias >= 4 && <div className="text-[12px] text-warn">No opera hace {dias} días</div>}
         </div>
 

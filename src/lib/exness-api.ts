@@ -185,6 +185,7 @@ export async function leerOperaciones(dias = 30) {
 export type EstimacionCuenta = {
   /** Cuentas de trading del mismo ID de cliente. */
   cuentas: number;
+  numeros: string[];
   /** Operaciones de BTCUSD cerradas en los últimos 30 días, sus lotes y lo que te pagaron. */
   ops: number;
   lotes: number;
@@ -228,7 +229,7 @@ export async function leerEstimacion(pedidas: string[]) {
     if (!uid) continue;
     const suyas = delCliente.filter((c) => c.client_uid === uid);
     const ultima = suyas.reduce<string>((m, c) => ((c.client_account_last_trade ?? "") > m ? c.client_account_last_trade! : m), "");
-    porCuenta[cuenta] = { cuentas: suyas.length, ...(porUid.get(uid) ?? { ops: 0, lotes: 0, reward: 0 }), ultima: soloFecha(ultima) || null };
+    porCuenta[cuenta] = { cuentas: suyas.length, numeros: suyas.map((c) => String(c.client_account)), ...(porUid.get(uid) ?? { ops: 0, lotes: 0, reward: 0 }), ultima: soloFecha(ultima) || null };
   }
   return { porCuenta, general: total };
 }
