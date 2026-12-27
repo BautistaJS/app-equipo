@@ -63,7 +63,7 @@ export default function SincronizacionPage() {
   const [miNombre, setMiNombre] = useState("Vos");
   const [sincronizando, setSincronizando] = useState(false);
 
-  async function load() {
+  async function load(alVolver = false) {
     const {
       data: { user },
     } = await supabase.auth.getUser();
@@ -79,6 +79,8 @@ export default function SincronizacionPage() {
       supabase.from("revolution_sync_estado").select("*").eq("id", 1).maybeSingle(),
       supabase.rpc("exness_acumulado_cuentas"),
     ]);
+    // Si al volver falla la conexión, se deja lo que ya estaba en pantalla.
+    if (alVolver && error) return;
     setEstadoRevo(estRevo ?? null);
     setVivos(new Map((acum ?? []).map((a) => [a.cuenta, Number(a.reward_usd)])));
     setEsAdmin(!!perfil?.is_admin);
@@ -98,6 +100,22 @@ export default function SincronizacionPage() {
     const t = new URLSearchParams(window.location.search).get("tab");
     if (t === "reporte" || t === "reactivar" || t === "revisar" || t === "equipo" || t === "revolution" || t === "ranking" || t === "falta" || t === "quemadas" || t === "interesados" || t === "clientes") setTab(t);
     load();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
+  // La pestaña puede quedar abierta horas (o volver de una suspensión): se vuelve a leer al regresar y cada 5 minutos.
+  useEffect(() => {
+    const actualizar = () => {
+      if (document.visibilityState === "visible") load(true);
+    };
+    document.addEventListener("visibilitychange", actualizar);
+    window.addEventListener("focus", actualizar);
+    const reloj = setInterval(actualizar, 5 * 60_000);
+    return () => {
+      document.removeEventListener("visibilitychange", actualizar);
+      window.removeEventListener("focus", actualizar);
+      clearInterval(reloj);
+    };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
