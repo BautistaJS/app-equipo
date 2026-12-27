@@ -74,7 +74,14 @@ export default function Falta({
   const desde = `${mesAnterior.getFullYear()}-${String(mesAnterior.getMonth() + 1).padStart(2, "0")}-01`;
 
   const q = busqueda.trim().toLowerCase();
-  const filas = q ? base.filter((f) => f.c.cuenta.includes(q) || (clientes.get(f.c.cuenta)?.nombre ?? "").toLowerCase().includes(q)) : base;
+  /** La ficha puede estar cargada con cualquiera de las cuentas del cliente. */
+  const fichaDe = (cuenta: string) => clientes.get(cuenta) ?? est?.porCuenta[cuenta]?.numeros.map((n) => clientes.get(n)).find(Boolean);
+  const filas = q
+    ? base.filter((f) => {
+        const e = est?.porCuenta[f.c.cuenta];
+        return [f.c.cuenta, e?.id, ...(e?.numeros ?? []), fichaDe(f.c.cuenta)?.nombre].some((v) => v?.toLowerCase().includes(q));
+      })
+    : base;
   const recientes = filas.filter((f) => (f.c.primer_deposito ?? "") >= desde);
   const anteriores = filas.filter((f) => (f.c.primer_deposito ?? "") < desde);
 
@@ -84,8 +91,7 @@ export default function Falta({
 
   const fila = ({ c, progreso, meta, fraccion }: (typeof base)[number]) => {
     const e = est?.porCuenta[c.cuenta];
-    // Puede estar cargado en Clientes con otra de sus cuentas.
-    const cli = clientes.get(c.cuenta) ?? e?.numeros.map((n) => clientes.get(n)).find(Boolean);
+    const cli = fichaDe(c.cuenta);
     const falta = meta - progreso;
     const propio = !!e && e.lotes > 0 && e.reward > 0;
     const usdLote = propio ? e.reward / e.lotes : usdGeneral;
@@ -108,6 +114,8 @@ export default function Falta({
             {c.primer_deposito ? `Fondeó en ${mesLargo(c.primer_deposito)} · ` : ""}
             {c.cuenta}
           </div>
+          {e?.opera && e.opera !== c.cuenta && <div className="text-[12px] font-semibold text-accent">Está operando con la {e.opera}</div>}
+          {e && <div className="text-[11px] text-ink-faint">ID {e.id}</div>}
           <div className="num text-[12px] font-semibold text-ink-soft">Depósito neto {money(c.neto_acumulado ?? 0)}</div>
           {dias !== null && dias >= 4 && <div className="text-[12px] text-warn">No opera hace {dias} días</div>}
         </div>
@@ -165,7 +173,7 @@ export default function Falta({
             Primeros depósitos de {mesCorto(mesAnterior)} y {mesCorto(hoy)} · Menor importe pendiente primero
           </div>
         </div>
-        <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar cuenta o nombre" aria-label="Buscar cuenta o nombre" className="input w-full sm:w-64" />
+        <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar nombre, cuenta o ID" aria-label="Buscar nombre, cuenta o ID" className="input w-full sm:w-64" />
       </div>
 
       <div className="mt-3">

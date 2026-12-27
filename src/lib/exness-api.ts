@@ -186,6 +186,9 @@ export type EstimacionCuenta = {
   /** Cuentas de trading del mismo ID de cliente. */
   cuentas: number;
   numeros: string[];
+  /** ID de cliente (8 caracteres) y la cuenta con la que operó más recientemente. */
+  id: string;
+  opera: string | null;
   /** Operaciones de BTCUSD cerradas en los últimos 30 días, sus lotes y lo que te pagaron. */
   ops: number;
   lotes: number;
@@ -205,6 +208,7 @@ export async function leerEstimacion(pedidas: string[]) {
   const numeros = delCliente.map((c) => String(c.client_account));
   const porUid = new Map<string, { ops: number; lotes: number; reward: number }>();
   const total = { ops: 0, lotes: 0, reward: 0 };
+  const cierres = new Map<string, { cuenta: string; fecha: string }>();
   // El filtro por cuenta de Exness toma una sola por pedido: se consultan de a 8 a la vez.
   for (let i = 0; i < numeros.length; i += 8) {
     const tandas = await Promise.all(
@@ -212,7 +216,9 @@ export async function leerEstimacion(pedidas: string[]) {
     );
     for (const o of tandas.flat()) {
       const uid = uidDe.get(String(o.client_account));
-      if (!uid || !o.symbol.toUpperCase().startsWith("BTCUSD")) continue;
+      if (!uid) continue;
+      if (o.close_date > (cierres.get(uid)?.fecha ?? "")) cierres.set(uid, { cuenta: String(o.client_account), fecha: o.close_date });
+      if (!o.symbol.toUpperCase().startsWith("BTCUSD")) continue;
       const a = porUid.get(uid) ?? { ops: 0, lotes: 0, reward: 0 };
       for (const s of [a, total]) {
         s.ops++;
@@ -229,7 +235,7 @@ export async function leerEstimacion(pedidas: string[]) {
     if (!uid) continue;
     const suyas = delCliente.filter((c) => c.client_uid === uid);
     const ultima = suyas.reduce<string>((m, c) => ((c.client_account_last_trade ?? "") > m ? c.client_account_last_trade! : m), "");
-    porCuenta[cuenta] = { cuentas: suyas.length, numeros: suyas.map((c) => String(c.client_account)), ...(porUid.get(uid) ?? { ops: 0, lotes: 0, reward: 0 }), ultima: soloFecha(ultima) || null };
+    porCuenta[cuenta] = { cuentas: suyas.length, id: idCorto(uid), opera: cierres.get(uid)?.cuenta ?? null, numeros: suyas.map((c) => String(c.client_account)), ...(porUid.get(uid) ?? { ops: 0, lotes: 0, reward: 0 }), ultima: soloFecha(ultima) || null };
   }
   return { porCuenta, general: total };
 }
