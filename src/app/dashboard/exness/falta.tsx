@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { ArrowUpRight, Target } from "lucide-react";
+import { ArrowUpRight, Flag, Target } from "lucide-react";
 import { ORIGEN_EQUIPO, faltaCalificar, type RevolutionCuenta } from "@/lib/revolution";
 import type { EstimacionCuenta } from "@/lib/exness-api";
 import EmptyState from "@/components/empty-state";
@@ -93,6 +93,9 @@ export default function Falta({
     const e = est?.porCuenta[c.cuenta];
     const cli = fichaDe(c.cuenta);
     const falta = meta - progreso;
+    const pct = Math.floor(fraccion * 100);
+    // Ámbar mientras recién empieza; verde desde el 40% (cerca de calificar).
+    const color = fraccion >= 0.4 ? "var(--accent)" : "var(--warn)";
     const propio = !!e && e.lotes > 0 && e.reward > 0;
     const usdLote = propio ? e.reward / e.lotes : usdGeneral;
     const prom = e && e.ops > 0 && e.lotes > 0 ? e.lotes / e.ops : promGeneral;
@@ -121,12 +124,28 @@ export default function Falta({
         </div>
 
         <div>
-          <div className="flex items-baseline justify-between gap-3">
-            <span className="num text-[14px] font-bold">Faltan {money(falta)}</span>
-            <span className="num text-[12px] text-ink-faint">{Math.floor(fraccion * 100)}%</span>
-          </div>
-          <div className="my-1 h-1.5 rounded-full bg-surface-2">
-            <div className="h-1.5 rounded-full bg-accent" style={{ width: `${Math.max(2, fraccion * 100)}%` }} />
+          <span className="num text-[15px] font-bold">Faltan {money(falta)}</span>
+          {/* Barra con un marcador en el avance actual y la meta al final. */}
+          <div className="my-1 flex items-center gap-2">
+            <div
+              role="progressbar"
+              aria-label="Avance para calificar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={pct}
+              className="relative h-7 flex-1"
+            >
+              <div className="absolute inset-x-0 top-[11px] h-1.5 rounded-full bg-surface-2" />
+              <div className="absolute left-0 top-[11px] h-1.5 rounded-full" style={{ width: `${fraccion * 100}%`, background: color }} />
+              <span
+                className="num absolute top-[3px] w-10 rounded-full text-center text-[12px] font-bold leading-[22px] text-[#06281b]"
+                style={{ left: `clamp(0px, calc(${fraccion * 100}% - 20px), calc(100% - 40px))`, background: color }}
+              >
+                {pct}%
+              </span>
+            </div>
+            <Flag size={15} className="shrink-0 text-ink-faint" />
+            <span className="num shrink-0 text-[12px] text-ink-faint">US${meta}</span>
           </div>
           <div className="num text-[11px] text-ink-faint">
             {money(progreso)} de {money(meta)} · Beneficio de Exness
