@@ -204,10 +204,12 @@ export async function leerEstimacion(pedidas: string[]) {
   const numeros = delCliente.map((c) => String(c.client_account));
   const porUid = new Map<string, { ops: number; lotes: number; reward: number }>();
   const total = { ops: 0, lotes: 0, reward: 0 };
-  for (let i = 0; i < numeros.length; i += 40) {
-    const cuentas = numeros.slice(i, i + 40).map((n) => `client_account=${encodeURIComponent(n)}&`).join("");
-    const filas = await reporte<OperacionExness & { reward_usd: number | string }>("orders", `date_from=${desde}&date_to=${hasta}&${cuentas}`);
-    for (const o of filas) {
+  // El filtro por cuenta de Exness toma una sola por pedido: se consultan de a 8 a la vez.
+  for (let i = 0; i < numeros.length; i += 8) {
+    const tandas = await Promise.all(
+      numeros.slice(i, i + 8).map((n) => reporte<OperacionExness & { reward_usd: number | string }>("orders", `date_from=${desde}&date_to=${hasta}&client_account=${encodeURIComponent(n)}&`)),
+    );
+    for (const o of tandas.flat()) {
       const uid = uidDe.get(String(o.client_account));
       if (!uid || !o.symbol.toUpperCase().startsWith("BTCUSD")) continue;
       const a = porUid.get(uid) ?? { ops: 0, lotes: 0, reward: 0 };
