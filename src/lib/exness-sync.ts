@@ -19,6 +19,10 @@ export async function sincronizarExness(secret: string) {
       const acumulado = clientes.filter((c) => c.uid).map((c) => ({ uid: c.uid, reward: c.reward }));
       const { error: errAcum } = await supabase.rpc("exness_guardar_acumulado", { p_secret: secret, p_rows: acumulado });
       if (errAcum) throw new Error(errAcum.message);
+      // Con el beneficio al día, avisa quién llegó a la meta. Si falta la migración 089 no frena nada.
+      const { data: califican, error: errCal } = await supabase.rpc("exness_avisar_calificados", { p_secret: secret });
+      if (errCal) console.error("Calificados:", errCal.message);
+      else await sendPush(supabase, secret, califican ?? [], "/dashboard/exness");
     } catch (e) {
       await supabase.rpc("exness_registrar_error", { p_secret: secret, p_error: `Acumulado de spread: ${(e as Error).message}` });
     }

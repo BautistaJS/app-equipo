@@ -956,6 +956,10 @@ export type Database = {
         Args: Record<string, never>;
         Returns: ExnessCuentaCliente[];
       };
+      exness_avisar_calificados: {
+        Args: { p_secret: string };
+        Returns: { owner_id: string; titulo: string; cuerpo: string }[];
+      };
       scan_clientes_enfriados_cron: {
         Args: { p_secret: string };
         Returns: { owner_id: string; titulo: string; cuerpo: string; cantidad: number }[];

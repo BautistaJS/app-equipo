@@ -8,6 +8,7 @@ import { fmtDateTime } from "@/lib/utils";
 import EmptyState from "@/components/empty-state";
 
 export const TIPOS: Record<string, { label: string; emoji: string }> = {
+  califico: { label: "Calificó", emoji: "🏆" },
   riesgo_falsa: { label: "Riesgo de cuenta falsa", emoji: "🚨" },
   deposito_fallido: { label: "Depósito fallido", emoji: "💳" },
   primer_deposito: { label: "Primer depósito", emoji: "💰" },
