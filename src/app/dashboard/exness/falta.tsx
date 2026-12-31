@@ -3,15 +3,16 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { ArrowUpRight, Flag, Target } from "lucide-react";
-import { ORIGEN_EQUIPO, faltaCalificar, type RevolutionCuenta } from "@/lib/revolution";
+import { createClient } from "@/lib/supabase/client";
+import type { Database } from "@/lib/database.types";
 import type { EstimacionCuenta } from "@/lib/exness-api";
-import EmptyState from "@/components/empty-state";
 
 const CARD = "rounded-xl border border-line bg-surface p-[18px] shadow-[var(--shadow)]";
 const money = (n: number) => "US$" + n.toLocaleString("es-AR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const lote = (n: number) => n.toLocaleString("es-AR", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
 const mesLargo = (fecha: string) => new Date(`${fecha}T12:00:00`).toLocaleDateString("es-AR", { month: "long", year: "numeric" });
 const mesCorto = (d: Date) => d.toLocaleDateString("es-AR", { month: "short" }).replace(".", "");
+const RANGOS = ["sin dato", "US$0 a 10", "US$10 a 50", "US$50 a 250", "US$250 a 1.000", "US$1.000 a 5.000", "más de US$5.000"];
 /** Referencia si no hay ninguna operación de BTC para calcularla. */
 const USD_POR_LOTE = 6;
 
@@ -21,35 +22,41 @@ type Estimacion = {
   hora: string;
 };
 
-/** Quién falta calificar: cuánto le falta a cada cuenta y cuánto tendría que operar en BTC para llegar. */
-export default function Falta({
-  cuentas,
-  clientes,
-  vivos,
-}: {
-  cuentas: RevolutionCuenta[];
-  clientes: Map<string, { id: string; nombre: string }>;
-  vivos: Map<string, number>;
-}) {
+type Fila = Database["public"]["Functions"]["exness_falta_calificar"]["Returns"][number];
+
+/** Quién falta calificar según Exness: cuánto spread le falta a cada cliente y cuánto tendría que operar en BTC. */
+export default function Falta({ version }: { version: string }) {
   const [busqueda, setBusqueda] = useState("");
   const [verAnteriores, setVerAnteriores] = useState(false);
+  const [datos, setDatos] = useState<Fila[] | null>(null);
+  const [error, setError] = useState(false);
   const [est, setEst] = useState<Estimacion | null>(null);
   const [errorEst, setErrorEst] = useState(false);
 
-  // Solo cuentas tuyas que todavía no llegaron a la meta, primero las que menos les falta.
-  const base = faltaCalificar(cuentas, vivos)
-    .filter((f) => f.c.origen !== ORIGEN_EQUIPO && f.fraccion < 1)
-    .sort((a, b) => a.meta - a.progreso - (b.meta - b.progreso));
-  const pedido = base.map((f) => f.c.cuenta).sort().join(",");
+  // Se vuelve a leer con cada sincronización.
+  useEffect(() => {
+    let vigente = true;
+    createClient()
+      .rpc("exness_falta_calificar")
+      .then(({ data, error: err }) => {
+        if (!vigente) return;
+        if (err) return setError(true);
+        setError(false);
+        setDatos(data ?? []);
+      });
+    return () => {
+      vigente = false;
+    };
+  }, [version]);
+
+  // Primero las que menos les falta.
+  const base = (datos ?? []).map((f) => ({ ...f, reward: Number(f.reward) })).sort((a, b) => a.meta - a.reward - (b.meta - b.reward));
+  const pedido = base.map((f) => f.cuenta).sort().join(",");
 
   useEffect(() => {
     if (!pedido) return;
     let vigente = true;
-    fetch("/api/exness/estimacion", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify({ cuentas: pedido.split(",") }),
-    })
+    fetch("/api/exness/estimacion", { method: "POST" })
       .then(async (res) => {
         if (!res.ok) throw new Error();
         const json = await res.json();
@@ -61,37 +68,26 @@ export default function Falta({
     };
   }, [pedido]);
 
-  if (cuentas.length === 0) {
-    return (
-      <div className={CARD}>
-        <EmptyState variant="chart" title="Todavía no hay un corte de Revolution" subtitle="Se carga en la pestaña Revolution (Actualizar ahora)." />
-      </div>
-    );
-  }
+  if (error) return <div className={`${CARD} text-[13px] text-warn`}>Falta activar esta lista en la base de datos (migración 090).</div>;
+  if (!datos) return <div className={`${CARD} text-[13px] text-ink-faint`}>Cargando…</div>;
 
   const hoy = new Date();
   const mesAnterior = new Date(hoy.getFullYear(), hoy.getMonth() - 1, 1);
   const desde = `${mesAnterior.getFullYear()}-${String(mesAnterior.getMonth() + 1).padStart(2, "0")}-01`;
 
   const q = busqueda.trim().toLowerCase();
-  /** La ficha puede estar cargada con cualquiera de las cuentas del cliente. */
-  const fichaDe = (cuenta: string) => clientes.get(cuenta) ?? est?.porCuenta[cuenta]?.numeros.map((n) => clientes.get(n)).find(Boolean);
-  const filas = q
-    ? base.filter((f) => {
-        const e = est?.porCuenta[f.c.cuenta];
-        return [f.c.cuenta, e?.id, ...(e?.numeros ?? []), fichaDe(f.c.cuenta)?.nombre].some((v) => v?.toLowerCase().includes(q));
-      })
-    : base;
-  const recientes = filas.filter((f) => (f.c.primer_deposito ?? "") >= desde);
-  const anteriores = filas.filter((f) => (f.c.primer_deposito ?? "") < desde);
+  const filas = q ? base.filter((f) => [f.nombre, f.client_uid, ...f.cuentas].some((v) => v?.toLowerCase().includes(q))) : base;
+  const recientes = filas.filter((f) => (f.creada ?? "") >= desde);
+  const anteriores = filas.filter((f) => (f.creada ?? "") < desde);
 
   const general = est?.general;
   const usdGeneral = general && general.lotes > 0 ? general.reward / general.lotes : USD_POR_LOTE;
   const promGeneral = general && general.ops > 0 ? general.lotes / general.ops : null;
 
-  const fila = ({ c, progreso, meta, fraccion }: (typeof base)[number]) => {
-    const e = est?.porCuenta[c.cuenta];
-    const cli = fichaDe(c.cuenta);
+  const fila = (f: (typeof base)[number]) => {
+    const { meta, reward: progreso } = f;
+    const fraccion = Math.min(1, Math.max(0, progreso / meta));
+    const e = est?.porCuenta[f.cuenta];
     const falta = meta - progreso;
     const pct = Math.floor(fraccion * 100);
     // Ámbar mientras recién empieza; verde desde el 40% (cerca de calificar).
@@ -103,23 +99,25 @@ export default function Falta({
     const ops = prom ? Math.max(1, Math.ceil(lotes / prom)) : null;
     const dias = e?.ultima ? Math.floor((hoy.getTime() - new Date(`${e.ultima}T12:00:00`).getTime()) / 86_400_000) : null;
     return (
-      <div key={c.cuenta} className="grid gap-x-6 gap-y-2 border-t border-line py-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)] lg:items-center">
+      <div key={f.client_uid} className="grid gap-x-6 gap-y-2 border-t border-line py-3.5 lg:grid-cols-[minmax(0,1fr)_minmax(0,1.2fr)_minmax(0,1.2fr)] lg:items-center">
         <div className="min-w-0">
-          {cli ? (
-            <Link href={`/dashboard/clientes/${cli.id}`} className="inline-flex max-w-full items-center gap-1 text-[14px] font-bold hover:text-accent">
-              <span className="truncate">{cli.nombre}</span>
+          {f.cliente_id ? (
+            <Link href={`/dashboard/clientes/${f.cliente_id}`} className="inline-flex max-w-full items-center gap-1 text-[14px] font-bold hover:text-accent">
+              <span className="truncate">{f.nombre}</span>
               <ArrowUpRight size={14} className="shrink-0" />
             </Link>
           ) : (
-            <span className="text-[14px] font-bold">{est || errorEst ? "Sin cargar en Clientes" : "Buscando nombre…"}</span>
+            <span className="text-[14px] font-bold">Sin cargar en Clientes</span>
           )}
           <div className="text-[12px] text-ink-faint">
-            {c.primer_deposito ? `Fondeó en ${mesLargo(c.primer_deposito)} · ` : ""}
-            {c.cuenta}
+            {f.creada ? `Cuenta abierta en ${mesLargo(f.creada)} · ` : ""}
+            {f.cuenta}
           </div>
-          {e?.opera && e.opera !== c.cuenta && <div className="text-[12px] font-semibold text-accent">Está operando con la {e.opera}</div>}
-          {e && <div className="text-[11px] text-ink-faint">ID {e.id}</div>}
-          <div className="num text-[12px] font-semibold text-ink-soft">Depósito neto {money(c.neto_acumulado ?? 0)}</div>
+          {e?.opera && e.opera !== f.cuenta && <div className="text-[12px] font-semibold text-accent">Está operando con la {e.opera}</div>}
+          <div className="text-[11px] text-ink-faint">ID {f.client_uid}</div>
+          <div className="num text-[12px] font-semibold text-ink-soft">
+            {f.fondeo != null ? `Depósito anotado ${money(Number(f.fondeo))}` : `Depósito según Exness: ${RANGOS[f.rango_deposito ?? 0]}`}
+          </div>
           {dias !== null && dias >= 4 && <div className="text-[12px] text-warn">No opera hace {dias} días</div>}
         </div>
 
@@ -148,7 +146,7 @@ export default function Falta({
             <span className="num shrink-0 text-[12px] text-ink-faint">US${meta}</span>
           </div>
           <div className="num text-[11px] text-ink-faint">
-            {money(progreso)} de {money(meta)} · Beneficio de Exness
+            {money(progreso)} de {money(meta)} · Beneficio de Exness{f.estimada ? " · meta estimada" : ""}
           </div>
           {e && (
             <div className="text-[11px] text-ink-faint">
@@ -189,7 +187,7 @@ export default function Falta({
             <span className="num rounded-full bg-surface-2 px-2 py-0.5 text-[12px]">{recientes.length}</span>
           </div>
           <div className="text-[12px] text-ink-faint">
-            Primeros depósitos de {mesCorto(mesAnterior)} y {mesCorto(hoy)} · Menor importe pendiente primero
+            Cuentas abiertas en {mesCorto(mesAnterior)} y {mesCorto(hoy)} · Menor importe pendiente primero
           </div>
         </div>
         <input value={busqueda} onChange={(e) => setBusqueda(e.target.value)} placeholder="Buscar nombre, cuenta o ID" aria-label="Buscar nombre, cuenta o ID" className="input w-full sm:w-64" />
@@ -197,7 +195,7 @@ export default function Falta({
 
       <div className="mt-3">
         {recientes.length === 0 ? (
-          <p className="border-t border-line py-3.5 text-[13px] text-ink-faint">No hay depósitos de estos dos meses pendientes de calificar.</p>
+          <p className="border-t border-line py-3.5 text-[13px] text-ink-faint">No hay cuentas de estos dos meses pendientes de calificar.</p>
         ) : (
           recientes.map(fila)
         )}
@@ -206,15 +204,16 @@ export default function Falta({
             <button type="button" onClick={() => setVerAnteriores(!verAnteriores)} className="w-full border-t border-line py-3 text-left text-[13px] font-semibold text-accent">
               {verAnteriores || q ? "Anteriores" : "Ver anteriores"} · {anteriores.length}
             </button>
-            {(verAnteriores || q) && anteriores.map(fila)}
+            {(verAnteriores || !!q) && anteriores.map(fila)}
           </>
         )}
       </div>
 
       <p className="mt-3 border-t border-line pt-3 text-[12px] text-ink-faint">
-        El beneficio es lo que te pagó Exness por todas las cuentas del mismo cliente. Los lotes y operaciones son una estimación según
-        sus operaciones de BTCUSD de los últimos 30 días; sin historial se usa {money(usdGeneral)} por lote. La meta depende de lo
-        depositado: de 100 a 599 → US$15, de 600 a 999 → US$25, desde 1.000 → US$35.
+        Sale de Exness: el avance es lo que te pagó de spread por todas las cuentas del mismo cliente. La meta depende del depósito:
+        de 100 a 599 → US$15, de 600 a 999 → US$25, desde 1.000 → US$35. Exness solo informa el rango del depósito, así que cargá el
+        fondeo en la ficha para que la meta sea exacta. Los lotes y operaciones son una estimación según sus operaciones de BTCUSD de
+        los últimos 30 días; sin historial se usa {money(usdGeneral)} por lote.
       </p>
     </div>
   );

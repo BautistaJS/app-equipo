@@ -960,6 +960,23 @@ export type Database = {
         Args: { p_secret: string };
         Returns: { owner_id: string; titulo: string; cuerpo: string }[];
       };
+      exness_falta_calificar: {
+        Args: Record<string, never>;
+        Returns: {
+          client_uid: string;
+          cliente_id: string | null;
+          nombre: string | null;
+          cuenta: string;
+          cuentas: string[];
+          creada: string | null;
+          ultima: string | null;
+          fondeo: number | null;
+          rango_deposito: number | null;
+          reward: number;
+          meta: number;
+          estimada: boolean;
+        }[];
+      };
       scan_clientes_enfriados_cron: {
         Args: { p_secret: string };
         Returns: { owner_id: string; titulo: string; cuerpo: string; cantidad: number }[];

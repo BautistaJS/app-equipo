@@ -190,7 +190,7 @@ export default function SincronizacionPage() {
       {tab === "reactivar" && userId && <Reactivar userId={userId} cuentas={cuentas} />}
       {tab === "revisar" && userId && <Revisar userId={userId} />}
       {tab === "ranking" && <Ranking />}
-      {tab === "falta" && <Falta cuentas={revolution} clientes={fichas} vivos={vivos} />}
+      {tab === "falta" && <Falta version={estado?.ultima ?? ""} />}
       {tab === "quemadas" && userId && <Quemadas userId={userId} esAdmin={esAdmin} />}
       {tab === "revolution" && userId && <Revolution userId={userId} cuentas={revolution} nombres={nombres} recargar={load} estado={estadoRevo} esAdmin={esAdmin} />}
       {tab === "equipo" && userId && <Equipo userId={userId} cuentas={revolution} miNombre={miNombre} vivos={vivos} />}
