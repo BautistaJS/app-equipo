@@ -60,6 +60,8 @@ export default function SincronizacionPage() {
   const [nombres, setNombres] = useState<Map<string, string>>(new Map());
   const [vivos, setVivos] = useState<Map<string, number>>(new Map());
   const [esAdmin, setEsAdmin] = useState(false);
+  // El primer administrador usa la clave general; todos los demás (admins incluidos) pueden conectar la suya.
+  const [usaClaveGeneral, setUsaClaveGeneral] = useState(true);
   const [miNombre, setMiNombre] = useState("Vos");
   const [sincronizando, setSincronizando] = useState(false);
   // Cambia en cada lectura para que la tarjeta de conexión y "Falta calificar" se vuelvan a leer.
@@ -83,6 +85,8 @@ export default function SincronizacionPage() {
     ]);
     // Si al volver falla la conexión, se deja lo que ya estaba en pantalla.
     if (alVolver && error) return;
+    const { data: principal } = await supabase.from("profiles").select("id").eq("is_admin", true).order("created_at").limit(1);
+    setUsaClaveGeneral(principal?.[0]?.id === user.id);
     setEstadoRevo(estRevo ?? null);
     setVivos(new Map((acum ?? []).map((a) => [a.cuenta, Number(a.reward_usd)])));
     setEsAdmin(!!perfil?.is_admin);
@@ -173,7 +177,7 @@ export default function SincronizacionPage() {
         </div>
       )}
 
-      {!esAdmin && <Conexion version={lectura} alCambiar={() => load(true)} />}
+      {!usaClaveGeneral && <Conexion version={lectura} alCambiar={() => load(true)} />}
 
       <div className="mb-4 flex flex-wrap gap-0.5 self-start rounded-lg bg-surface-2 p-[3px]">
         {tabs.map(([id, label]) => (
