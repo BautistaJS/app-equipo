@@ -58,7 +58,6 @@ export default function SincronizacionPage() {
   const [estadoRevo, setEstadoRevo] = useState<EstadoRevolution | null>(null);
   const [nombres, setNombres] = useState<Map<string, string>>(new Map());
   const [vivos, setVivos] = useState<Map<string, number>>(new Map());
-  const [fichas, setFichas] = useState<Map<string, { id: string; nombre: string }>>(new Map());
   const [esAdmin, setEsAdmin] = useState(false);
   const [miNombre, setMiNombre] = useState("Vos");
   const [sincronizando, setSincronizando] = useState(false);
@@ -91,7 +90,6 @@ export default function SincronizacionPage() {
     setCuentas(ctas ?? []);
     setRevolution(rev ?? []);
     setNombres(new Map((cli ?? []).filter((c) => c.cuenta?.trim()).map((c) => [c.cuenta!.trim(), c.nombre])));
-    setFichas(new Map((cli ?? []).filter((c) => c.cuenta?.trim()).map((c) => [c.cuenta!.trim(), { id: c.id, nombre: c.nombre }])));
     setCargando(false);
   }
 
