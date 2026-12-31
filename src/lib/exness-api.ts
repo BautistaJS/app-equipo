@@ -43,18 +43,39 @@ export function exnessConfigurado() {
   return !!(process.env.EXNESS_API_KEY && process.env.EXNESS_API_SECRET && process.env.EXNESS_API_HOST);
 }
 
+/** Credenciales de la API: la general (variables de Vercel) o la que cargó cada persona. */
+export type Credenciales = { apiKey: string; secreto: string; host: string };
+
+export const credencialesGenerales = (): Credenciales => ({
+  apiKey: process.env.EXNESS_API_KEY ?? "",
+  secreto: process.env.EXNESS_API_SECRET ?? "",
+  host: process.env.EXNESS_API_HOST ?? "",
+});
+
+const limpiarHost = (h: string) => h.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
+
+/** Una página de un reporte, firmada con las credenciales dadas. */
+async function pedir<T>(cred: Credenciales, path: string): Promise<T[]> {
+  const res = await fetch(`https://${limpiarHost(cred.host)}${path}`, {
+    headers: encabezados(cred.apiKey.trim(), clavePrivada(cred.secreto), path),
+    cache: "no-store",
+    redirect: "error",
+  });
+  if (!res.ok) throw new Error(`Exness respondió ${res.status}: ${(await res.text()).slice(0, 200)}`);
+  return (await res.json()).data ?? [];
+}
+
+/** Pedido mínimo para comprobar que la clave, la firma y el host funcionan. */
+export async function probarCredenciales(cred: Credenciales) {
+  await pedir(cred, "/v1/partnership/reports/clients?limit=1&offset=0");
+}
+
 /** Trae todas las páginas de un reporte. */
-async function reporte<T>(ruta: string, filtros = ""): Promise<T[]> {
-  const host = process.env.EXNESS_API_HOST!.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
-  const apiKey = process.env.EXNESS_API_KEY!.trim();
-  const clave = clavePrivada(process.env.EXNESS_API_SECRET!);
+async function reporte<T>(ruta: string, filtros = "", cred = credencialesGenerales()): Promise<T[]> {
   const filas: T[] = [];
   const limit = 1000;
   for (let offset = 0; offset < 100_000; offset += limit) {
-    const path = `/v1/partnership/reports/${ruta}?${filtros}limit=${limit}&offset=${offset}`;
-    const res = await fetch(`https://${host}${path}`, { headers: encabezados(apiKey, clave, path), cache: "no-store" });
-    if (!res.ok) throw new Error(`Exness respondió ${res.status}: ${(await res.text()).slice(0, 200)}`);
-    const data: T[] = (await res.json()).data ?? [];
+    const data = await pedir<T>(cred, `/v1/partnership/reports/${ruta}?${filtros}limit=${limit}&offset=${offset}`);
     filas.push(...data);
     if (data.length < limit) break;
   }
@@ -86,10 +107,10 @@ type ClienteExness = {
 const idCorto = (uid: string | null) => (uid ? uid.slice(0, 8) : "");
 const soloFecha = (f: string | null) => (f ? f.slice(0, 10) : "");
 
-export async function leerExness() {
+export async function leerExness(cred = credencialesGenerales()) {
   const [cuentas, clientes] = await Promise.all([
-    reporte<CuentaExness>("clients/accounts"),
-    reporte<ClienteExness>("clients"),
+    reporte<CuentaExness>("clients/accounts", "", cred),
+    reporte<ClienteExness>("clients", "", cred),
   ]);
   return {
     cuentas: cuentas.map((c) => ({
@@ -129,11 +150,11 @@ export function mesDeRecompensa(fecha: string) {
 }
 
 /** Lo que Exness te pagó de spread por cada cliente, este mes y el anterior (se paga todos los días). */
-export async function leerRecompensas() {
+export async function leerRecompensas(cred = credencialesGenerales()) {
   const hoy = new Date();
   const desde = new Date(Date.UTC(hoy.getUTCFullYear(), hoy.getUTCMonth() - 1, 1)).toISOString().slice(0, 10);
   const hasta = hoy.toISOString().slice(0, 10);
-  const filas = await reporte<RecompensaExness>("rewards", `aggregate_by=month&reward_date_from=${desde}&reward_date_to=${hasta}&`);
+  const filas = await reporte<RecompensaExness>("rewards", `aggregate_by=month&reward_date_from=${desde}&reward_date_to=${hasta}&`, cred);
   return filas.map((r) => ({
     cuenta: r.client_account ?? "",
     uid: idCorto(r.client_uid),
@@ -153,16 +174,9 @@ type OperacionExness = {
 
 /** Como `reporte`, pero pide varias páginas a la vez (las operaciones son decenas de miles de filas). */
 async function reporteParalelo<T>(ruta: string, filtros: string): Promise<T[]> {
-  const host = process.env.EXNESS_API_HOST!.trim().replace(/^https?:\/\//, "").replace(/\/+$/, "");
-  const apiKey = process.env.EXNESS_API_KEY!.trim();
-  const clave = clavePrivada(process.env.EXNESS_API_SECRET!);
+  const cred = credencialesGenerales();
   const limit = 1000;
-  async function pagina(offset: number): Promise<T[]> {
-    const path = `/v1/partnership/reports/${ruta}?${filtros}limit=${limit}&offset=${offset}`;
-    const res = await fetch(`https://${host}${path}`, { headers: encabezados(apiKey, clave, path), cache: "no-store" });
-    if (!res.ok) throw new Error(`Exness respondió ${res.status}: ${(await res.text()).slice(0, 200)}`);
-    return (await res.json()).data ?? [];
-  }
+  const pagina = (offset: number) => pedir<T>(cred, `/v1/partnership/reports/${ruta}?${filtros}limit=${limit}&offset=${offset}`);
   const filas: T[] = [];
   const SIMULTANEAS = 5;
   for (let offset = 0; offset < 500_000; offset += limit * SIMULTANEAS) {
@@ -197,8 +211,8 @@ export type EstimacionCuenta = {
 };
 
 /** Cómo viene operando BTC cada cliente pendiente, para estimar cuánto le falta operar para calificar. */
-export async function leerEstimacion(pedidas: string[]) {
-  const todas = await reporte<CuentaExness>("clients/accounts");
+export async function leerEstimacion(pedidas: string[], cred = credencialesGenerales()) {
+  const todas = await reporte<CuentaExness>("clients/accounts", "", cred);
   const uidDe = new Map(todas.map((c) => [String(c.client_account), c.client_uid ?? ""]));
   const uids = new Set(pedidas.map((c) => uidDe.get(c)).filter(Boolean));
   const delCliente = todas.filter((c) => c.client_uid && uids.has(c.client_uid));
@@ -212,7 +226,7 @@ export async function leerEstimacion(pedidas: string[]) {
   // El filtro por cuenta de Exness toma una sola por pedido: se consultan de a 8 a la vez.
   for (let i = 0; i < numeros.length; i += 8) {
     const tandas = await Promise.all(
-      numeros.slice(i, i + 8).map((n) => reporte<OperacionExness & { reward_usd: number | string }>("orders", `date_from=${desde}&date_to=${hasta}&client_account=${encodeURIComponent(n)}&`)),
+      numeros.slice(i, i + 8).map((n) => reporte<OperacionExness & { reward_usd: number | string }>("orders", `date_from=${desde}&date_to=${hasta}&client_account=${encodeURIComponent(n)}&`, cred)),
     );
     for (const o of tandas.flat()) {
       const uid = uidDe.get(String(o.client_account));

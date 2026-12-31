@@ -10,6 +10,7 @@ import { useToast } from "@/components/toast-provider";
 import SectionCover from "@/components/section-cover";
 import { PageSkeleton } from "@/components/skeleton";
 import Avisos from "./avisos";
+import Conexion from "./conexion";
 import Interesados from "./interesados";
 import Quemadas from "./quemadas";
 import Equipo from "./equipo";
@@ -61,6 +62,8 @@ export default function SincronizacionPage() {
   const [esAdmin, setEsAdmin] = useState(false);
   const [miNombre, setMiNombre] = useState("Vos");
   const [sincronizando, setSincronizando] = useState(false);
+  // Cambia en cada lectura para que la tarjeta de conexión y "Falta calificar" se vuelvan a leer.
+  const [lectura, setLectura] = useState(0);
 
   async function load(alVolver = false) {
     const {
@@ -90,6 +93,7 @@ export default function SincronizacionPage() {
     setCuentas(ctas ?? []);
     setRevolution(rev ?? []);
     setNombres(new Map((cli ?? []).filter((c) => c.cuenta?.trim()).map((c) => [c.cuenta!.trim(), c.nombre])));
+    setLectura((n) => n + 1);
     setCargando(false);
   }
 
@@ -169,6 +173,8 @@ export default function SincronizacionPage() {
         </div>
       )}
 
+      {!esAdmin && <Conexion version={lectura} alCambiar={() => load(true)} />}
+
       <div className="mb-4 flex flex-wrap gap-0.5 self-start rounded-lg bg-surface-2 p-[3px]">
         {tabs.map(([id, label]) => (
           <button
@@ -188,7 +194,7 @@ export default function SincronizacionPage() {
       {tab === "reactivar" && userId && <Reactivar userId={userId} cuentas={cuentas} />}
       {tab === "revisar" && userId && <Revisar userId={userId} />}
       {tab === "ranking" && <Ranking />}
-      {tab === "falta" && <Falta version={estado?.ultima ?? ""} />}
+      {tab === "falta" && <Falta version={`${estado?.ultima ?? ""}-${lectura}`} />}
       {tab === "quemadas" && userId && <Quemadas userId={userId} esAdmin={esAdmin} />}
       {tab === "revolution" && userId && <Revolution userId={userId} cuentas={revolution} nombres={nombres} recargar={load} estado={estadoRevo} esAdmin={esAdmin} />}
       {tab === "equipo" && userId && <Equipo userId={userId} cuentas={revolution} miNombre={miNombre} vivos={vivos} />}

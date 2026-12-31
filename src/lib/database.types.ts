@@ -960,6 +960,30 @@ export type Database = {
         Args: { p_secret: string };
         Returns: { owner_id: string; titulo: string; cuerpo: string }[];
       };
+      exness_cred_estado: {
+        Args: Record<string, never>;
+        Returns: { api_key_final: string; host: string; ultima: string | null; cuentas: number | null; clientes: number | null; error: string | null }[];
+      };
+      exness_cred_guardar: {
+        Args: { p_secret: string; p_owner: string; p_key: string; p_cifrado: string; p_host: string };
+        Returns: undefined;
+      };
+      exness_cred_leer: {
+        Args: { p_secret: string };
+        Returns: { owner_id: string; api_key: string; secreto_cifrado: string; host: string }[];
+      };
+      exness_cred_borrar: {
+        Args: { p_secret: string; p_owner: string };
+        Returns: undefined;
+      };
+      exness_cred_error: {
+        Args: { p_secret: string; p_owner: string; p_error: string };
+        Returns: undefined;
+      };
+      exness_sincronizar_propio: {
+        Args: { p_secret: string; p_owner: string; p_cuentas: unknown; p_clientes: unknown; p_rewards: unknown };
+        Returns: { owner_id: string; titulo: string; cuerpo: string }[];
+      };
       exness_falta_calificar: {
         Args: Record<string, never>;
         Returns: {
